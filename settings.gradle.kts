@@ -29,4 +29,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":androidApp", ":noteparser")
+include(":androidApp", ":lint", ":noteparser")
