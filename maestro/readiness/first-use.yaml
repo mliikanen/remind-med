@@ -1,0 +1,12 @@
+# The need for notifications is explained before Android asks.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- assertVisible: "Allow reminders"
+- tapOn: "Continue"
+- tapOn: "Allow"
+- assertVisible: "Nothing due"
+- assertNotVisible: "Notifications are off.*"

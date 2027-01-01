@@ -1,0 +1,48 @@
+-- Readable before the phone is first unlocked: no med names or doses here, only random med IDs.
+CREATE TABLE plannedDose (
+    med TEXT NOT NULL,
+    planned TEXT NOT NULL,
+    PRIMARY KEY (med, planned)
+);
+
+CREATE TABLE dose (
+    med TEXT NOT NULL,
+    planned TEXT NOT NULL,
+    status TEXT NOT NULL,
+    answeredAt INTEGER,
+    PRIMARY KEY (med, planned)
+);
+
+-- One row: what the active reminder is doing.
+CREATE TABLE phase (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    kind TEXT NOT NULL,
+    moment INTEGER,
+    presses INTEGER,
+    lastPress INTEGER,
+    missedReminders INTEGER NOT NULL
+);
+
+selectPlanned:
+SELECT * FROM plannedDose ORDER BY planned, rowid;
+
+deletePlanned:
+DELETE FROM plannedDose;
+
+insertPlanned:
+INSERT INTO plannedDose(med, planned) VALUES (?, ?);
+
+selectDoses:
+SELECT * FROM dose ORDER BY planned, rowid;
+
+insertDose:
+INSERT INTO dose(med, planned, status, answeredAt) VALUES (?, ?, ?, ?);
+
+deleteDoses:
+DELETE FROM dose;
+
+selectPhase:
+SELECT * FROM phase;
+
+replacePhase:
+INSERT OR REPLACE INTO phase(id, kind, moment, presses, lastPress, missedReminders) VALUES (0, ?, ?, ?, ?, ?);

@@ -1,0 +1,100 @@
+# Spec Delta
+
+## Purpose
+
+Makes a due medication reminder impossible to overlook: it rings on time, returns until every med in it is answered, and records each answer.
+
+## ADDED Requirements
+
+### Requirement: A due reminder rings on time
+The system SHALL start ringing within 3 minutes of a reminder's due time, never before it, with alarm sound and vibration, without a network connection and whether or not the app is open.
+
+#### Scenario: Phone is idle
+- **WHEN** a reminder comes due while the phone is locked, idle and offline
+- **THEN** it starts ringing within 3 minutes of the due time
+
+#### Scenario: App is not running
+- **WHEN** a reminder comes due after the app was swiped away from recent apps
+- **THEN** it rings as usual
+
+### Requirement: The alarm takes over a locked phone
+On a locked phone, the system SHALL turn the screen on and show the ringing reminder over the lock screen, usable without unlocking.
+
+#### Scenario: Screen is off
+- **WHEN** a reminder starts ringing while the phone is locked with its screen off
+- **THEN** the screen turns on and shows the due time, the meds and the ways to answer or snooze
+
+### Requirement: The alarm is reachable on an unlocked phone
+On an unlocked phone in use, the system SHALL show a ringing reminder as a notification that stays on screen, offers snooze, and opens the ringing screen when tapped.
+
+#### Scenario: Another app is open
+- **WHEN** a reminder starts ringing while another app is in use
+- **THEN** the alarm sounds and its notification stays on screen with a snooze action
+
+### Requirement: Each med is answered separately
+The system SHALL let the user mark each med in a reminder as taken or skipped, and SHALL offer one action that marks all unanswered meds as taken.
+
+#### Scenario: Take all
+- **WHEN** the user chooses to take all in a reminder with two unanswered meds
+- **THEN** both are recorded as taken and the reminder ends
+
+#### Scenario: Mixed answers
+- **WHEN** the user marks one med as taken and the other as skipped
+- **THEN** each answer is recorded for its own med and the reminder ends
+
+### Requirement: Only answers end a reminder
+A reminder SHALL end only when every med in it is taken, skipped or missed. Leaving the ringing screen, or the screen turning off, SHALL NOT end it.
+
+#### Scenario: Screen times out
+- **WHEN** a reminder rings while another app is in use and the screen turns off by itself
+- **THEN** the alarm continues, and the ringing screen is shown within 5 seconds
+
+#### Scenario: Notification dismissed
+- **WHEN** the user swipes away the notification of an unanswered reminder
+- **THEN** the reminder stays active and rings again as planned
+
+### Requirement: An unanswered reminder returns
+A reminder that is neither answered nor snoozed SHALL ring for 5 minutes, pause for 5 minutes and ring again, repeating until it ends.
+
+#### Scenario: Nobody reacts
+- **WHEN** a reminder has rung for 5 minutes without a reaction
+- **THEN** it goes quiet, and rings again 5 minutes later
+
+#### Scenario: Partly answered
+- **WHEN** one of two meds is answered and the reminder later rings again
+- **THEN** only the unanswered med is asked for
+
+### Requirement: Overlapping reminders ring as one
+When a reminder comes due while an earlier one is unanswered, the system SHALL ring them as one reminder listing every unanswered med.
+
+#### Scenario: Different meds
+- **WHEN** a reminder for med B comes due while med A from an earlier reminder is unanswered
+- **THEN** one alarm rings and asks for both A and B
+
+### Requirement: An earlier dose gives way to the next dose of the same med
+When a dose comes due while an earlier dose of the same med is unanswered, the system SHALL record the earlier dose as missed and ask only for the new one.
+
+#### Scenario: Same med comes due again
+- **WHEN** the evening dose of med A comes due while its morning dose is unanswered
+- **THEN** the morning dose is recorded as missed and the alarm asks for one dose of A
+
+### Requirement: An answer given elsewhere stops the alarm
+The system SHALL stop a ringing or snoozed reminder as soon as its last unanswered med is answered anywhere, not only on the ringing screen.
+
+#### Scenario: Answered in the app
+- **WHEN** a reminder is ringing and its last unanswered med is marked as taken on the app's home screen
+- **THEN** the sound, vibration, notification and ringing screen end
+
+### Requirement: Answers are recorded with their context
+For each dose the system SHALL keep the med's name and dose as they were when it came due, the planned time, the answer and the time of the answer.
+
+#### Scenario: Answer after a delay
+- **WHEN** a dose planned for 20:00 is marked as taken at 20:25
+- **THEN** the record shows taken, planned 20:00 and answered 20:25
+
+### Requirement: Med details stay hidden before the first unlock
+After a restart and before the phone is first unlocked, the system SHALL ring without showing med names or doses, and SHALL still accept answers for the whole reminder.
+
+#### Scenario: Ringing before first unlock
+- **WHEN** a reminder with two meds rings after a restart, before the first unlock
+- **THEN** the screen shows "2 meds due" without names and offers to take all, skip all or snooze

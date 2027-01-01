@@ -1,0 +1,11 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Signing material lives outside the repository; these are a safety net.
+*.jks
+keystore.properties
+google-services.json

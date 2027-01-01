@@ -1,0 +1,7 @@
+# The app opens on a fresh install. Run with: maestro/run.sh launch
+flows:
+  - "launch/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - open

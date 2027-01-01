@@ -1,0 +1,24 @@
+# While the phone is in use, the notification snoozes.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: home
+- extendedWaitUntil:
+    visible: "Snooze 10 minutes"
+    timeout: 15000
+- tapOn: "Snooze 10 minutes"
+- launchApp:
+    stopApp: false
+    permissions:
+      all: unset
+      notifications: allow
+- assertVisible: "Snoozed 10 minutes"
+- tapOn: "Take all"
+- assertVisible: "Nothing due"

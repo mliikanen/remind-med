@@ -1,0 +1,115 @@
+package com.mikonoma.remindmed.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.mikonoma.remindmed.DueMed
+import com.mikonoma.remindmed.R
+import com.mikonoma.remindmed.ReminderView
+import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.Phase
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.Date
+
+typealias OnAnswer = (Set<DoseId>, Answer) -> Unit
+
+/** The unanswered meds with their answers: the part the ringing screen and the home screen share. */
+@Composable
+fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer, modifier: Modifier = Modifier) {
+    val count = reminder.doses.size
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val meds = reminder.meds
+        if (meds == null) {
+            Text(pluralStringResource(R.plurals.meds_due, count, count), style = MaterialTheme.typography.headlineMedium)
+        } else {
+            meds.forEach { med -> MedCard(med, onAnswer = { onAnswer(setOf(med.id), it) }) }
+        }
+        if (meds == null || count > 1) {
+            LargeButton(stringResource(R.string.take_all)) { onAnswer(reminder.doses, Answer.TAKEN) }
+        }
+        if (meds == null) {
+            OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.skip_all))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MedCard(med: DueMed, onAnswer: (Answer) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Text(med.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text(med.amount, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f)) { Text(stringResource(R.string.taken)) }
+                OutlinedButton(onClick = { onAnswer(Answer.SKIPPED) }, Modifier.weight(1f)) { Text(stringResource(R.string.skip)) }
+            }
+        }
+    }
+}
+
+/** When the reminder was due, when it rings again if it is quiet, and what was missed before it. */
+@Composable
+fun ReminderStatus(reminder: ReminderView) {
+    val lines = buildList {
+        reminder.dueAt?.let { add(stringResource(R.string.due_at, timeText(it))) }
+        when (val phase = reminder.phase) {
+            is Phase.Snoozed -> {
+                val minutes = reminder.snoozeStep.multipliedBy(phase.presses.toLong()).toMinutes().toInt()
+                add(pluralStringResource(R.plurals.snoozed, minutes, minutes))
+                add(stringResource(R.string.rings_again_at, timeText(phase.until)))
+            }
+
+            is Phase.Paused -> add(stringResource(R.string.rings_again_at, timeText(phase.until)))
+
+            is Phase.Ringing, Phase.Idle -> Unit
+        }
+        val missed = reminder.missedReminders
+        if (missed > 0) add(pluralStringResource(R.plurals.reminders_missed, missed, missed))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        lines.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+@Composable
+fun SnoozeButton(reminder: ReminderView, onSnooze: () -> Unit) {
+    val minutes = reminder.snoozeStep.toMinutes().toInt()
+    FilledTonalButton(onClick = onSnooze, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        Text(pluralStringResource(R.plurals.snooze, minutes, minutes), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+fun LargeButton(text: String, onClick: () -> Unit) {
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp)) { Text(text, style = MaterialTheme.typography.titleMedium) }
+}
+
+/** In the user's 12 or 24 hour format. */
+@Composable
+fun timeText(time: Instant): String = DateFormat.getTimeFormat(LocalContext.current).format(Date.from(time))
+
+@Composable
+fun timeText(time: LocalDateTime): String = timeText(time.atZone(ZoneId.systemDefault()).toInstant())

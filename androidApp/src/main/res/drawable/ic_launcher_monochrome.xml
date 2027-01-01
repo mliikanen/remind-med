@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The outlines of the launcher icon, for themed icons. Source and license: THIRD_PARTY_NOTICES.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.12671"
+        android:scaleY="0.12671"
+        android:translateX="23.00"
+        android:translateY="22.51">
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M0,202.597h15.291v84.098h-15.291z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M282.872,151.051l-259.937,56.86v73.66l22.936,4.3v8.467c0,29.509,24.008,53.517,53.517,53.517 c25.607,0,47.06-18.082,52.289-42.146l131.196,24.599L282.872,151.051L282.872,151.051z M99.388,332.564 c-21.078,0-38.226-17.147-38.226-38.225v-5.6l75.475,14.151C132.742,319.863,117.526,332.564,99.388,332.564z M267.581,311.885 L38.227,268.882v-48.664l229.354-50.171V311.885z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M489.291,359.323H321.097v-88.576l-26.103-26.102l26.103-26.102v-88.576h168.194V359.323z M336.388,344.033H474V145.259H336.388v79.619l-19.769,19.768l19.769,19.768V344.033z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,160.549h91.741v15.291h-91.741z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,191.129h22.936v15.291h-22.936z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M428.13,221.71h22.934v15.291h-22.934z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,252.29h38.226v15.291h-38.226z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,282.871h91.741v15.291h-91.741z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,313.451h91.741v15.291h-91.741z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M397.549,191.129h53.516v15.291h-53.516z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M359.323,221.71h53.516v15.291h-53.516z" />
+        <path
+            android:fillColor="#1D1D1B"
+            android:pathData="M412.839,252.29h38.225v15.291h-38.225z" />
+    </group>
+</vector>

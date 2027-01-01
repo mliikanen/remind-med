@@ -1,0 +1,28 @@
+package com.mikonoma.remindmed.reminder
+
+import java.time.Instant
+import java.time.LocalDateTime
+
+@JvmInline
+value class MedId(val value: String)
+
+/** One med at one planned local time. Every phone derives the same ID, and a time zone change doesn't create a new dose. */
+data class DoseId(val med: MedId, val planned: LocalDateTime)
+
+enum class DoseStatus { UNANSWERED, TAKEN, SKIPPED, MISSED }
+
+enum class Answer(val status: DoseStatus) {
+    TAKEN(DoseStatus.TAKEN),
+    SKIPPED(DoseStatus.SKIPPED),
+}
+
+/** A dose that has come due. */
+data class Dose(val id: DoseId, val status: DoseStatus = DoseStatus.UNANSWERED, val answeredAt: Instant? = null) {
+    val isUnanswered get() = status == DoseStatus.UNANSWERED
+
+    /** Only an unanswered or missed dose takes an answer: one already given stays. */
+    fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
+
+    /** An answer given by the user is never replaced by missed. */
+    fun missed(): Dose = if (isUnanswered) copy(status = DoseStatus.MISSED) else this
+}

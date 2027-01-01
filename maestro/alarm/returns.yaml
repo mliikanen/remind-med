@@ -1,0 +1,34 @@
+# An unanswered reminder goes quiet and returns, asking only for what is unanswered.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      ringSeconds: 12
+      pauseSeconds: 14
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 20000
+- tapOn:
+    text: "Taken"
+    below: "Vitamin D"
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 20000
+- assertVisible: "Rings again at .*"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 20000
+- assertVisible: "Magnesium"
+- assertNotVisible: "Vitamin D"
+- tapOn: "Taken"
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 20000

@@ -1,0 +1,29 @@
+# A volume key on the lock screen silences the reminder, and it returns.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      snoozeSeconds: 8
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 15000
+- pressKey: volume down
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 15000
+- assertVisible: "Rings again at .*"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 15000
+- tapOn: "Take all"
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 15000

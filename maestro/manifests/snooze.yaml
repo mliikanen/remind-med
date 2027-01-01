@@ -1,0 +1,10 @@
+# Snoozing. Run with: maestro/run.sh snooze
+flows:
+  - "snooze/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - volume-key
+    - power-button
+    - presses-add-up
+    - notification-button

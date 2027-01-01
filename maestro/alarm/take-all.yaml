@@ -1,0 +1,21 @@
+# A reminder rings over the lock screen, and take all ends it.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Time for your meds"
+    timeout: 15000
+- assertVisible: "Vitamin D"
+- assertVisible: "Magnesium"
+- tapOn: "Take all"
+- extendedWaitUntil:
+    notVisible: "Time for your meds"
+    timeout: 15000

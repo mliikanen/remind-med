@@ -1,0 +1,24 @@
+# Remind Med
+
+An Android app that reminds you to take your meds, reliably. Specs and planned changes are in `openspec/`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `./gradlew assembleDebug` | Builds the `production` and `fake` apps |
+| `./gradlew testFakeDebugUnitTest` | Unit tests |
+| `./gradlew codeQuality` | ktlint, detekt and Android lint. `./gradlew ktlintFormat` fixes formatting |
+| `scripts/validate-specs.sh` | Validates specs and changes |
+| `maestro/run.sh <area>...` or `--all` | Maestro flows on a running emulator. They clear the app's data |
+
+`production` is the real app. `fake` is the same app plus test controls, and is what Maestro uses. Both have the same
+application ID, so installing one replaces the other.
+
+Before running Maestro, install the `fake` app on an emulator:
+
+```
+./gradlew :androidApp:installFakeDebug
+```
+
+See also `docs/test-strategy.md` and `docs/pixel-checklist.md`.

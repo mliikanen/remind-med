@@ -1,0 +1,24 @@
+# A reminder that comes due while another is unanswered joins it.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Vitamin D; 14: Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Time for your meds"
+    timeout: 15000
+- assertNotVisible: "Magnesium"
+- extendedWaitUntil:
+    visible: "Magnesium"
+    timeout: 15000
+- assertVisible: "Vitamin D"
+- tapOn: "Take all"
+- extendedWaitUntil:
+    notVisible: "Time for your meds"
+    timeout: 15000

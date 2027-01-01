@@ -1,0 +1,31 @@
+# Two presses snooze for 20 minutes, which the power button keeps. The reminder can be answered meanwhile.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 15000
+- pressKey: volume down
+- pressKey: volume up
+- pressKey: power
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 15000
+- pressKey: power
+- launchApp:
+    stopApp: false
+    permissions:
+      all: unset
+      notifications: allow
+- assertVisible: "Snoozed 20 minutes"
+- assertVisible: "Rings again at .*"
+- tapOn: "Take all"
+- assertVisible: "Nothing due"

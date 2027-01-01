@@ -1,0 +1,10 @@
+# The app opens.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- assertVisible: "Remind Med"
+- assertVisible: "Nothing due"

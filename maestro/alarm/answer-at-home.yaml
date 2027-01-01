@@ -1,0 +1,17 @@
+# Answering on the home screen stops the alarm.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- extendedWaitUntil:
+    visible: "Take all"
+    timeout: 15000
+- tapOn: "Take all"
+- assertVisible: "Nothing due"
+- assertNotVisible: "Time for your meds"

@@ -1,0 +1,37 @@
+# Test strategy
+
+A check goes in the lowest level that can make it.
+
+| Level | Covers | Run |
+|---|---|---|
+| Unit tests | Time rules, answers, snooze, recovery | `./gradlew testFakeDebugUnitTest` |
+| Maestro flows | Each feature end to end, in the `fake` app | `maestro/run.sh <area>` |
+| `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
+| By hand on the Pixel | Real sound, overnight idle, physical buttons | `docs/pixel-checklist.md` |
+
+Every feature has Maestro flows, and isn't done until they pass.
+
+## What Maestro can do on a locked phone
+
+Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, with a PIN set:
+
+- `pressKey: volume down` and `volume up` reach the ringing screen. No `adb` fallback is needed.
+- `pressKey: power` locks the phone, and turns the screen off while ringing.
+- **`pressKey: lock` reports success but does nothing.** Use `power`.
+- Text on the ringing screen can be read and tapped over the lock screen.
+- A held key can't be sent. `adb shell input keyevent --longpress VOLUME_UP` can.
+
+## Writing flows
+
+- Start from an unlocked phone. If it is locked, the app opens behind the lock screen and nothing is found.
+- Every `launchApp` has `permissions: { all: unset }`, followed by the permissions the flow needs. Otherwise Maestro
+  grants all of them, and a missing request goes unnoticed.
+- To check that the ringing screen closed, look for its hint "Or press the volume...". The home screen behind it has the
+  same title.
+- Android doesn't fire an alarm less than 5 seconds ahead on time, so keep pauses and snoozes longer than that.
+
+## Writing `adb` scripts
+
+- Source `maestro/device.sh`. It refuses to run on a phone, because the scripts clear the app and restart the device.
+- Undo settings in an `EXIT` trap, so that a failed check doesn't leave a PIN or a denied permission behind.
+- Before the first unlock `/sdcard` isn't available. Use `/data/local/tmp`.

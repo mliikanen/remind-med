@@ -1,0 +1,11 @@
+# Ringing and answering. Run with: maestro/run.sh alarm
+flows:
+  - "alarm/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - take-all
+    - mixed-answers
+    - returns
+    - overlap
+    - answer-at-home

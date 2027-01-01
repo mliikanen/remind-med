@@ -1,0 +1,8 @@
+# Permissions and phone settings. Run with: maestro/run.sh readiness
+flows:
+  - "readiness/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - first-use
+    - refused

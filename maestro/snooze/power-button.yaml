@@ -1,0 +1,27 @@
+# The power button silences the reminder, and it returns.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      snoozeSeconds: 8
+      reminders: "6: Vitamin D, Magnesium"
+- assertVisible: "Nothing due"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 15000
+- pressKey: power
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 15000
+- tapOn: "Take all"
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 15000

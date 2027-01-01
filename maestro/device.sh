@@ -1,0 +1,38 @@
+# Helpers for the area scripts that need adb. Source it; ANDROID_SERIAL is set by run.sh.
+set -euo pipefail
+export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
+: "${ANDROID_SERIAL:?set ANDROID_SERIAL to an emulator: these scripts clear the app and restart the device}"
+case "$ANDROID_SERIAL" in emulator-*) ;; *) echo "refusing to run on a phone: $ANDROID_SERIAL"; exit 1 ;; esac
+APP=com.mikonoma.remindmed
+
+fail() { echo "FAIL: $*"; exit 1; }
+ok() { echo "ok: $*"; }
+# start <am start extras>: a fresh app, with notifications allowed.
+start() {
+  adb shell pm clear "$APP" >/dev/null
+  adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
+  # Written at once: otherwise a restart brings back what an earlier test had set.
+  adb shell appops reset "$APP" >/dev/null; adb shell appops write-settings
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+  adb shell "am start -W -n $APP/.MainActivity $*" >/dev/null
+}
+open_app() { adb shell am start -W -n "$APP/.MainActivity" >/dev/null; }
+# Whether the alarm sound is being played, which is what matters, not only whether the service runs.
+sounding() { adb shell dumpsys audio | grep -E 'AudioPlaybackConfiguration.*USAGE_ALARM' | grep -q 'state:started'; }
+# within <seconds> <command>: waits for the command to succeed.
+within() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 0.5; done; }
+silent() { ! sounding; }
+screen() { adb shell 'uiautomator dump /data/local/tmp/screen.xml >/dev/null 2>&1; cat /data/local/tmp/screen.xml'; }
+shows() { screen | grep -qF "text=\"$1\""; }
+tap() {
+  local at; at="$(screen | grep -oP "text=\"$1\".*?bounds=\"\K[^\"]+" | head -1 | tr '[],' '   ' | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }')"
+  [ -n "$at" ] || fail "no \"$1\" on the screen"
+  # shellcheck disable=SC2086 # two coordinates
+  adb shell input tap $at
+}
+reboot() {
+  adb reboot; adb wait-for-device
+  within 90 booted || fail "the device didn't restart"
+}
+booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+next_alarm() { adb shell dumpsys alarm | grep -A1 'Next alarm clock' | grep -oP '= \K[0-9-]+ [0-9:]+' | head -1 || true; }

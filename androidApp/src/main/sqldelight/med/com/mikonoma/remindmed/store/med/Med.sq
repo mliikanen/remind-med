@@ -1,0 +1,28 @@
+-- Encrypted until the phone is first unlocked.
+CREATE TABLE med (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    amount TEXT NOT NULL
+);
+
+-- What the med was called, and how much of it, when the dose came due.
+CREATE TABLE doseDetails (
+    med TEXT NOT NULL,
+    planned TEXT NOT NULL,
+    name TEXT NOT NULL,
+    amount TEXT NOT NULL,
+    PRIMARY KEY (med, planned)
+);
+
+selectMeds:
+SELECT * FROM med ORDER BY name;
+
+upsertMed:
+INSERT OR REPLACE INTO med(id, name, amount) VALUES (?, ?, ?);
+
+keepDetails:
+INSERT OR IGNORE INTO doseDetails(med, planned, name, amount)
+SELECT id, :planned, name, amount FROM med WHERE id = :med;
+
+selectDetails:
+SELECT * FROM doseDetails;
