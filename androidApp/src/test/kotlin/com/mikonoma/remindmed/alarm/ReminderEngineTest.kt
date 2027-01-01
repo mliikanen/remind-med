@@ -113,7 +113,7 @@ class ReminderEngineTest {
         now = due.minusMillis(1)
         val engine = engine().apply { plan(dose) }
         val schedule = engine.state.value.schedules.single()
-        engine.edit(before = { now = due.plusMillis(20) }) { state, now, zone -> save(state, schedule.copy(end = null), now, zone) }
+        engine.edit(before = { _, _ -> now = due.plusMillis(20) }) { state, now, zone -> save(state, schedule.copy(end = null), now, zone) }
         engine.wake()
         assertIs<Phase.Ringing>(engine.state.value.phase)
     }

@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneId
 
 const val REMINDER_CHANNEL = "reminders"
@@ -101,9 +100,6 @@ class RemindMedApp : Application() {
         val details = store.detailsOf(state)
         Overview(state, store.meds(state.schedules), details, alarmTiming(readableBeforeUnlock).group, Instant.now(), ZoneId.systemDefault())
     }
-
-    /** Also keeps the names and amounts of doses that have come due, as they are now. */
-    private fun MedStore.detailsOf(state: AlarmState) = detailsOf(state, LocalDateTime.now())
 }
 
 /** Now, and at the start of each minute. */

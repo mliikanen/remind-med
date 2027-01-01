@@ -147,7 +147,7 @@ class StoresTest {
             it.add(Med(id.med, "Ibu", mapOf(EVENING to "100 mg"), revision = "2"))
             it.keepDetails(state.copy(schedules = listOf(schedule.copy(revision = "2"))))
         }
-        assertEquals(mapOf(id to DoseDetails("Ibuprofen", "400 mg")), databases.meds { it.detailsOf(AlarmState(doses = listOf(Dose(id))), LocalDateTime.MAX) })
+        assertEquals(mapOf(id to DoseDetails("Ibuprofen", "400 mg")), databases.meds { it.detailsOf(AlarmState(doses = listOf(Dose(id)))) })
     }
 }
 
@@ -159,10 +159,10 @@ class ForgottenDetailsTest {
         val old = id.copy(planned = id.planned.minusDays(99))
         val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING)), DAY)
         meds.add(Med(id.med, "Iron", mapOf(EVENING to "1 tablet")))
-        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(id), Dose(old))), id.planned.plusDays(1))
-        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(old))), DAY.atTime(12, 0))
+        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(id), Dose(old))))
+        meds.forgetEarlyDetails(AlarmState(listOf(schedule), listOf(Dose(old))), DAY.atTime(12, 0))
         meds.add(Med(id.med, "Iron", mapOf(EVENING to "2 tablets"), revision = "2"))
-        val details = meds.detailsOf(AlarmState(listOf(schedule.copy(revision = "2")), listOf(Dose(id), Dose(old))), id.planned)
+        val details = meds.detailsOf(AlarmState(listOf(schedule.copy(revision = "2")), listOf(Dose(id), Dose(old))))
         assertEquals(listOf("2 tablets", "1 tablet"), listOf(id, old).map { details[it]?.amount })
     }
 }
@@ -204,7 +204,7 @@ class MigrationTest {
         assertEquals(
             mapOf(id to DoseDetails("Vitamin D", "1 tablet")),
             databases.meds {
-                it.detailsOf(AlarmState(doses = listOf(Dose(id))), LocalDateTime.MAX)
+                it.detailsOf(AlarmState(doses = listOf(Dose(id))))
             },
         )
 
@@ -285,7 +285,7 @@ class MedEditorTest {
     }
 
     private fun keepsMorningDose(meds: MedStore) = DoseId(med, DAY.atTime(morning)).let {
-        meds.detailsOf(AlarmState(doses = listOf(Dose(it))), DAY.atTime(12, 0))[it]
+        meds.detailsOf(AlarmState(doses = listOf(Dose(it))))[it]
     }?.let { assertEquals(DoseDetails("Iron", "1 tablet"), it) }
 
     @Test

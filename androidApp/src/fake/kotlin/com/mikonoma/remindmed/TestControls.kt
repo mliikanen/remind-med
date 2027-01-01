@@ -49,7 +49,7 @@ private fun RemindMedApp.addMed(name: String, at: LocalDateTime) {
     // Not through the editor, which never lets a dose in the past come due.
     val time = DoseTime(UUID.randomUUID().toString(), at.toLocalTime())
     val schedule = Schedule(med.id, listOf(time), start = at.toLocalDate(), end = at.toLocalDate(), waitAfter = wait)
-    engine.edit(before = { checkNotNull(meds).add(med) }) { state, _, _ -> state.copy(schedules = state.schedules + schedule) }
+    engine.edit(before = { _, _ -> checkNotNull(meds).add(med) }) { state, _, _ -> state.copy(schedules = state.schedules + schedule) }
 }
 
 /** [context] must be readable before the phone is first unlocked. */

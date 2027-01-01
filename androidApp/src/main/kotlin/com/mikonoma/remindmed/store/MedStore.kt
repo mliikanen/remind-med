@@ -57,16 +57,20 @@ class MedStore(driver: SqlDriver) {
     }
 
     /**
-     * The details of the doses of [state], which are all that have come due lately. Those kept for other doses still ahead of [now] are forgotten:
-     * they came due only because the clock was wrong, and will again.
+     * Forgets the details of doses still ahead of [now] that [state] doesn't have: they came due only because the clock was wrong, and
+     * will again. Needed before a med changes, or they would come due with what it was before.
      */
-    fun detailsOf(state: AlarmState, now: LocalDateTime): Map<DoseId, DoseDetails> = queries.transactionWithResult {
+    fun forgetEarlyDetails(state: AlarmState, now: LocalDateTime) = queries.transaction {
         val doses = state.doses.mapTo(mutableSetOf()) { it.id }
         queries.selectUpcomingDetails(now.toString(), ::doseId).executeAsList()
             .filter { it !in doses }
             .forEach { queries.deleteDetails(it.med.value, it.planned.toString()) }
+    }
+
+    /** The details of the doses of [state], which are all that have come due lately. */
+    fun detailsOf(state: AlarmState): Map<DoseId, DoseDetails> = queries.transactionWithResult {
         keepDetails(state)
-        val since = doses.minOfOrNull { it.planned } ?: now
+        val since = state.doses.minOfOrNull { it.id.planned } ?: return@transactionWithResult emptyMap()
         queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }.executeAsList().toMap()
     }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** What the engine needs from Android. */
@@ -46,13 +47,14 @@ class ReminderEngine(
 
     /**
      * Changes schedules. First everything is brought up to date, so that a dose due by now comes due as it was planned. [before] gets
-     * that state, and runs before the change is saved.
+     * that state and the local time, and runs before the change is saved.
      */
-    fun edit(before: (AlarmState) -> Unit = {}, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) = update { state, now, zone ->
-        val upToDate = rules().reconcile(state, now, zone).state
-        before(upToDate)
-        rules().change(upToDate, now, zone)
-    }
+    fun edit(before: (AlarmState, LocalDateTime) -> Unit = { _, _ -> }, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) =
+        update { state, now, zone ->
+            val upToDate = rules().reconcile(state, now, zone).state
+            before(upToDate, now.local(zone))
+            rules().change(upToDate, now, zone)
+        }
 
     fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, _ -> rules().answer(state, doses, answer, now) }
 

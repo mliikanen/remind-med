@@ -59,10 +59,10 @@ class Overview(
     }
 
     /** When the next reminder rings that isn't due yet. */
-    val next: LocalDateTime? = plan.next(now).firstOrNull()?.ringTime()
+    val next: LocalDateTime? = nextOf(null)
 
     val meds: List<MedItem> = meds.mapNotNull { med ->
-        state.schedules.find { it.med == med.id }?.let { MedItem(med, it, plan.next(now, med.id).firstOrNull()?.ringTime()) }
+        state.schedules.find { it.med == med.id }?.let { MedItem(med, it, nextOf(med.id)) }
     }
 
     /** For each time of [draft], by its ID, when it would ring next if it was saved now. */
@@ -80,6 +80,12 @@ class Overview(
                 put(time.id, Proposal(next.rings, doses.filter { it.ringsWith(next) }.map { name(it.id.med) }.sorted()))
             }
         }
+    }
+
+    /** The next time anything rings that isn't due yet, or [med]. Doses that are being held back ring when their wait ends. */
+    private fun nextOf(med: MedId?): LocalDateTime? {
+        val held = state.waiting.until?.takeIf { med == null || state.waiting.doses.any { it.med == med } }?.local(zone)
+        return listOfNotNull(held, plan.next(now, med).firstOrNull()?.ringTime()).minOrNull()
     }
 
     /** When it will ring, which is later than planned if a wait is still running then. */

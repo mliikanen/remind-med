@@ -65,6 +65,9 @@ class OverviewTest {
         val state = AlarmState(schedules = listOf(schedule("Thyroxine", "07:30", wait = window), schedule("Iron", "07:45")))
             .at("07:30").answer("07:32", Answer.TAKEN, id("Thyroxine", "07:30"))
         assertEquals(day.atTime(8, 2), overview(state, "07:33").next)
+        val held = overview(state.at("07:50"), "07:50")
+        assertEquals(day.atTime(8, 2), held.next)
+        assertEquals(mapOf("Thyroxine" to day.plusDays(1).atTime(7, 30), "Iron" to day.atTime(8, 2)), held.meds.associate { it.med.name to it.next })
     }
 
     @Test

@@ -20,7 +20,8 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
 
     fun save(med: Med, schedule: Schedule) {
         val revision = UUID.randomUUID().toString()
-        engine.edit(before = { state ->
+        engine.edit(before = { state, now ->
+            meds.forgetEarlyDetails(state, now)
             // Doses that have come due keep the name and amount they had.
             meds.keepDetails(state)
             meds.add(med.copy(revision = revision))
@@ -33,7 +34,7 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
     fun resume(med: MedId) = engine.edit { state, now, zone -> resume(state, med, now, zone) }
 
     fun delete(med: MedId) {
-        engine.edit(before = meds::keepDetails) { state, now, _ -> delete(state, med, now) }
+        engine.edit(before = { state, _ -> meds.keepDetails(state) }) { state, now, _ -> delete(state, med, now) }
         cleanUp()
     }
 
