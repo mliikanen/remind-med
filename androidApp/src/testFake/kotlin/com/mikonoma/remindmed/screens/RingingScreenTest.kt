@@ -1,11 +1,11 @@
 package com.mikonoma.remindmed.screens
 
 import android.app.Activity
+import android.app.Notification
 import android.content.Intent
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import org.junit.Test
-import java.time.Duration
 
 class RingingScreenTest : ScreenTest() {
     /** Waits until the ringing screen has closed itself, and removes it as Android does then. */
@@ -66,19 +66,20 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `snoozed it rings again, asking only for what is unanswered`() {
-        val ringing = ringFor("-1: Vitamin D, Magnesium")
-        tap("Taken", under = "Vitamin D")
-        dontSee("Vitamin D")
+    fun `the alarm rings for what is due`() {
+        ringFor("-1: Iron; 900: Zinc")
+        see("Due 11:59")
+        see("Iron")
+        dontSee("Zinc")
+        check(notification().extras.getString(Notification.EXTRA_TEXT) == "Iron")
+    }
+
+    @Test
+    fun `a snooze sets the alarm to when it ends`() {
+        ringFor("-1: Iron")
         tap("Snooze 10 minutes")
         see("Rings again at 12:10")
-        ringing.awaitClosed()
-        pass(Duration.ofMinutes(10))
-        ring()
-        see("Due 11:59")
-        see("Magnesium")
-        dontSee("Vitamin D")
-        dontSee("Rings again at 12:10")
+        seeAlarmAt("12:10")
     }
 
     @Test

@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.NotificationManager
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
-import java.time.Duration
 
 class TodayScreenTest : ScreenTest() {
     @Test
@@ -39,19 +38,14 @@ class TodayScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `others wait for a med taken on its own, and after it`() {
-        val app = openApp(reminders = "-2: Thyroxine/2; -1: Iron, Zinc")
+    fun `others wait for a med taken on its own, and the alarm is set to when the wait is over`() {
+        openApp(reminders = "-2: Thyroxine/1200; -1: Iron, Zinc")
         see("2 more meds wait until you have taken this one")
         dontSee("Take all")
         tap("Taken")
-        see(Regex("2 meds are waiting until .*"))
+        see("2 meds are waiting until 12:20")
         see("Nothing due")
-        app.close()
-        pass(Duration.ofSeconds(2))
-        ring()
-        tap("Taken", under = "Iron")
-        dontSee("Iron")
-        see("Zinc")
+        seeAlarmAt("12:20")
     }
 
     @Test

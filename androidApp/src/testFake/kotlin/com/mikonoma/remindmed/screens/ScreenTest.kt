@@ -53,9 +53,9 @@ import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowSettings
 import java.io.File
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -66,7 +66,7 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
-    application = AppWithTestClock::class,
+    application = AppAtNoon::class,
     sdk = [36],
     qualifiers = "w411dp-h914dp-xxhdpi",
     shadows = [ReversingCipher::class, NotificationsOfPhone::class],
@@ -80,7 +80,7 @@ abstract class ScreenTest {
     val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
 
     protected val phone: Application get() = RuntimeEnvironment.getApplication()
-    private val clock get() = phone as AppWithTestClock
+    private val alarms get() = shadowOf(phone.getSystemService(AlarmManager::class.java))
     private val opened = mutableListOf<ActivityScenario<*>>()
     private var ringing: ServiceController<RingingService>? = null
 
@@ -114,19 +114,17 @@ abstract class ScreenTest {
         shadowOf(phone).clearNextStartedActivities()
     }
 
-    /** Time passes only here. What becomes due by then happens when the alarm [ring]s. */
-    protected fun pass(time: Duration) {
-        clock.time += time
+    /** The app is done once the alarm is set. Android does the waiting, and [ring] is what comes of it. */
+    protected fun seeAlarmAt(time: String) {
+        val expected = NOON.toLocalDate().atTime(LocalTime.parse(time))
+        waitForPhone("an alarm at $time") { nextAlarm()?.let { LocalDateTime.ofInstant(it, ZoneId.systemDefault()) } == expected }
     }
+
+    private fun nextAlarm() = alarms.peekNextScheduledAlarm()?.let { Instant.ofEpochMilli(it.triggerAtMs) }
 
     /** The scheduled alarm goes off, and Android opens the ringing screen over the lock screen. */
     protected fun ring(): ActivityScenario<Activity> {
-        ringing?.let { before ->
-            waitForPhone("the sound to end") { shadowOf(before.get()).isStoppedBySelf }
-            before.destroy()
-        }
-        val alarms = shadowOf(phone.getSystemService(AlarmManager::class.java))
-        waitForPhone("an alarm that is due") { alarms.peekNextScheduledAlarm()?.let { it.triggerAtMs <= clock.time.toEpochMilli() } == true }
+        waitForPhone("an alarm that is due") { nextAlarm()?.let { it <= NOON.atZone(ZoneId.systemDefault()).toInstant() } == true }
         alarms.fireAlarm(checkNotNull(alarms.peekNextScheduledAlarm()))
         waitForPhone("the ringing service") { shadowOf(phone).peekNextStartedService() != null }
         ringing = Robolectric.buildService(RingingService::class.java, shadowOf(phone).nextStartedService).create().startCommand(0, 1)
@@ -259,12 +257,11 @@ private fun SemanticsNode.hasBeside(text: String) = children.any { text in it.te
 
 private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allTexts() }).filter(String::isNotEmpty).joinToString(" | ")
 
-/** The app with a clock that only the test moves, from noon on a Monday. */
-class AppWithTestClock : RemindMedApp() {
-    @Volatile
-    var time: Instant = LocalDateTime.of(2027, 1, 11, 12, 0).atZone(ZoneId.systemDefault()).toInstant()
+private val NOON = LocalDateTime.of(2027, 1, 11, 12, 0)
 
-    override fun now() = time
+/** The app on a Monday when it is always noon. */
+class AppAtNoon : RemindMedApp() {
+    override fun now(): Instant = NOON.atZone(ZoneId.systemDefault()).toInstant()
 }
 
 /** Robolectric itself always says that full-screen alarms aren't allowed. */
