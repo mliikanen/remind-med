@@ -23,10 +23,13 @@ private fun at(time: String, day: LocalDate = DAY, zone: ZoneId = HELSINKI): Ins
 
 private fun minutes(n: Long) = Duration.ofMinutes(n)
 
-/** Drives the rules as the app does, each trigger followed by a reconcile. */
+/** A med taken once. */
+private fun DoseId.once() = Schedule(med, listOf(DoseTime("$this", planned.toLocalTime())), planned.toLocalDate(), planned.toLocalDate())
+
+/** Drives the rules as the app does, each trigger followed by a reconcile. Here only doses of the same minute are grouped. */
 private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
-    val rules = ReminderRules()
-    var outcome = Outcome(AlarmState(planned = planned.toList()), null)
+    val rules = ReminderRules(Timing(group = Duration.ZERO))
+    var outcome = Outcome(AlarmState(schedules = planned.map { it.once() }), null)
     val state get() = outcome.state
     val rings get() = outcome.isRinging
     val asked get() = state.unanswered.map { it.id }
@@ -34,7 +37,7 @@ private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
     fun wake(now: Instant) = apply { outcome = rules.reconcile(state, now, zone) }
 
     fun answer(now: Instant, answer: Answer, vararg doses: DoseId) = apply {
-        outcome = Outcome(rules.answer(state, doses.toSet(), answer, now), null)
+        outcome = Outcome(rules.answer(state, doses.toSet(), answer, now, zone), null)
         wake(now)
     }
 
@@ -326,7 +329,7 @@ class ClockTest {
     @Test
     fun `an answered dose isn't asked for again when it is planned again`() {
         val phone = Phone(a).wake(at("20:00")).answer(at("20:01"), Answer.TAKEN, a)
-        phone.outcome = phone.outcome.copy(state = phone.state.copy(planned = listOf(a)))
+        phone.outcome = phone.outcome.copy(state = phone.state.copy(schedules = listOf(a.once(), a.once())))
         assertFalse(phone.wake(at("20:02")).rings)
     }
 
@@ -340,6 +343,19 @@ class ClockTest {
     }
 
     @Test
+    fun `a clock set a month ahead and back costs no reminder`() {
+        val daily = Schedule(A, listOf(DoseTime("t", LocalTime.of(20, 0))), DAY)
+        val phone = Phone()
+        phone.outcome = Outcome(AlarmState(schedules = listOf(daily)), null)
+        phone.wake(at("12:00")).wake(at("12:00", DAY.plusDays(30)))
+        assertTrue(phone.rings)
+        phone.wake(at("12:01"))
+        assertFalse(phone.rings)
+        assertEquals(at("20:00"), phone.outcome.wakeAt)
+        assertTrue(phone.wake(at("20:00")).rings)
+    }
+
+    @Test
     fun `a time that daylight saving skips rings an hour later`() {
         val day = LocalDate.of(2027, 3, 28)
         val phone = Phone(dose(A, "03:30", day)).wake(at("01:00", day))
@@ -349,7 +365,7 @@ class ClockTest {
     @Test
     fun `a time that daylight saving repeats rings once`() {
         val night = dose(A, "03:30", LocalDate.of(2027, 10, 31))
-        val first = night.dueAt(HELSINKI)
+        val first = night.planned.at(HELSINKI)
         val phone = Phone(night).wake(first).answer(first + minutes(1), Answer.TAKEN, night)
         assertFalse(phone.wake(first + minutes(60)).rings)
     }

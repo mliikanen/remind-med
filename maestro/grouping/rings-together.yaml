@@ -1,0 +1,19 @@
+# Meds close in time ring once, at the time of the first.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      groupSeconds: 30
+      reminders: "6: Vitamin D; 25: Iron"
+- extendedWaitUntil:
+    visible: "Time for your meds"
+    timeout: 15000
+- assertVisible: "Vitamin D"
+- assertVisible: "Iron"
+- tapOn: "Take all"
+- assertVisible: "Nothing due"
+- assertVisible: "Nothing more today."

@@ -1,0 +1,28 @@
+# The form shows which meds a time would ring with, and lets the med ring on its own.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Vitamin D"
+- hideKeyboard
+- assertVisible: "Next: .* at 08:00, alone"
+- tapOn: "Save"
+- tapOn: "Meds"
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Iron"
+- hideKeyboard
+- assertVisible: "Next: .* at 08:00, with Vitamin D"
+- scrollUntilVisible:
+    element: "Take on its own"
+- tapOn: "Take on its own"
+- scrollUntilVisible:
+    element: "No wait"
+- scrollUntilVisible:
+    element: "Next: .* at 08:00, alone"
+    direction: UP

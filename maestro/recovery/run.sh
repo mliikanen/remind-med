@@ -43,6 +43,23 @@ restart_snoozed() {
   ok "a snooze survives a restart"
 }
 
+# Meds that wait for one taken on its own ring when the wait was to end, not later.
+restart_waiting() {
+  start "--es reminders '4: Thyroxine/50; 6: Iron, Zinc'"
+  within 15 sounding || fail "not ringing"
+  within 10 shows "2 more meds wait until you have taken this one" || fail "the waiting meds aren't mentioned"
+  tap "Taken"
+  within 5 silent || fail "the others ring during the wait"
+  local due; due="$(next_alarm)"
+  reboot
+  scheduled() { [ -n "$(next_alarm)" ]; }
+  within 20 scheduled || fail "nothing scheduled after the restart"
+  [ "$(next_alarm)" = "$due" ] || fail "the end of the wait moved from $due to $(next_alarm)"
+  silent || fail "rings during the wait"
+  within 60 sounding || fail "doesn't ring after the wait"
+  ok "a wait survives a restart"
+}
+
 kill_ringing() {
   start "--es reminders '3: Iron, Zinc'"
   within 15 sounding || fail "not ringing"
@@ -51,7 +68,7 @@ kill_ringing() {
   within 5 silent || fail "the process wasn't killed"
   within 120 sounding || fail "a crash ended the alarm"
   open_app; within 5 shows "Zinc" || fail "the unanswered med is gone"
-  ! shows "Iron" || fail "the answer given before the crash is gone"
+  ! shows "Take all" || fail "the answer given before the crash is gone"
   ok "a crash while ringing doesn't end the alarm"
 }
 
@@ -105,6 +122,6 @@ clock() {
   ok "a reminder follows clock changes, and an answered one doesn't return"
 }
 
-[ $# -gt 0 ] || set -- kill_ringing update force_stop time_zone clock restart_snoozed restart_locked
+[ $# -gt 0 ] || set -- kill_ringing update force_stop time_zone clock restart_snoozed restart_waiting restart_locked
 for scenario in "$@"; do "$scenario"; done
 adb shell pm clear "$APP" >/dev/null

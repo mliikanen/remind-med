@@ -2,40 +2,113 @@ package com.mikonoma.remindmed.store
 
 import app.cash.sqldelight.db.SqlDriver
 import com.mikonoma.remindmed.reminder.AlarmState
+import com.mikonoma.remindmed.reminder.Days
 import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseStatus
+import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** Keeps the [AlarmState], in storage that is readable before the phone is first unlocked. */
 class AlarmStore(driver: SqlDriver) {
     private val queries = AlarmDatabase(driver).alarmQueries
+    private var saved = AlarmState()
 
-    fun load(): AlarmState = queries.transactionWithResult {
+    /** The state with the doses planned from [since] on, and any older unanswered one. */
+    fun load(since: LocalDateTime): AlarmState = queries.transactionWithResult {
         val phase = queries.selectPhase().executeAsOneOrNull()
+        val times = queries.selectTimes { id, med, time, effectiveFrom ->
+            med to DoseTime(id, LocalTime.parse(time), LocalDateTime.parse(effectiveFrom))
+        }.executeAsList().groupBy({ it.first }, { it.second })
         AlarmState(
-            planned = queries.selectPlanned { med, planned -> doseId(med, planned) }.executeAsList(),
-            doses = queries.selectDoses { med, planned, status, answeredAt ->
-                Dose(doseId(med, planned), DoseStatus.valueOf(status), answeredAt?.let(Instant::ofEpochMilli))
+            schedules = queries.selectSchedules { med, revision, days, start, end, pausedUntil, waitAfter ->
+                Schedule(
+                    MedId(med),
+                    times[med].orEmpty(),
+                    LocalDate.parse(start),
+                    end?.let(LocalDate::parse),
+                    days.toDays(),
+                    pausedUntil?.let(LocalDate::parse),
+                    waitAfter?.let(Duration::ofMillis),
+                    revision,
+                )
+            }.executeAsList(),
+            doses = queries.selectRecentDoses(since.toString()) { med, planned, status, answeredAt, rings, waitAfter ->
+                val id = doseId(med, planned)
+                Dose(
+                    id,
+                    DoseStatus.valueOf(status),
+                    answeredAt?.let(Instant::ofEpochMilli),
+                    rings?.let(LocalDateTime::parse) ?: id.planned,
+                    waitAfter?.let(Duration::ofMillis),
+                )
             }.executeAsList(),
             phase = phase?.run { toPhase(kind, moment, presses, lastPress) } ?: Phase.Idle,
             missedReminders = phase?.missedReminders?.toInt() ?: 0,
         )
+    }.also { saved = it }
+
+    /** Every dose of [med] on record that was planned until [until], however old. */
+    fun dosesOf(med: MedId, until: LocalDateTime): List<DoseId> =
+        queries.selectPlannedUntil(med.value, until.toString()).executeAsList().map { doseId(med.value, it) }
+
+    /** Writes what differs from the state last loaded or saved. Doses older than that state stay as they are. */
+    fun save(state: AlarmState) {
+        queries.transaction {
+            saveSchedules(state.schedules)
+            val doses = state.doses.mapTo(mutableSetOf()) { it.id }
+            saved.doses.filter { it.id !in doses }.forEach { queries.deleteDose(it.id.med.value, it.id.planned.toString()) }
+            (state.doses - saved.doses.toSet()).forEach {
+                queries.replaceDose(
+                    it.id.med.value,
+                    it.id.planned.toString(),
+                    it.status.name,
+                    it.answeredAt?.toEpochMilli(),
+                    it.rings.toString(),
+                    it.waitAfter?.toMillis(),
+                )
+            }
+            savePhase(state.phase, state.missedReminders.toLong())
+        }
+        saved = state
     }
 
-    fun save(state: AlarmState) = queries.transaction {
-        queries.deletePlanned()
-        state.planned.forEach { queries.insertPlanned(it.med.value, it.planned.toString()) }
-        queries.deleteDoses()
-        state.doses.forEach {
-            queries.insertDose(it.id.med.value, it.id.planned.toString(), it.status.name, it.answeredAt?.toEpochMilli())
+    fun clear() {
+        save(AlarmState())
+        queries.deleteAllDoses()
+    }
+
+    private fun saveSchedules(schedules: List<Schedule>) {
+        (saved.schedules - schedules.toSet()).forEach {
+            queries.deleteSchedule(it.med.value)
+            queries.deleteTimes(it.med.value)
         }
-        val missed = state.missedReminders.toLong()
-        when (val phase = state.phase) {
+        (schedules - saved.schedules.toSet()).forEach { schedule ->
+            val med = schedule.med.value
+            queries.replaceSchedule(
+                med,
+                schedule.revision,
+                schedule.days.toText(),
+                schedule.start.toString(),
+                schedule.end?.toString(),
+                schedule.pausedUntil?.toString(),
+                schedule.waitAfter?.toMillis(),
+            )
+            schedule.times.forEach { queries.insertTime(it.id, med, it.time.toString(), it.effectiveFrom.toString()) }
+        }
+    }
+
+    private fun savePhase(phase: Phase, missed: Long) {
+        when (phase) {
             Phase.Idle -> queries.replacePhase(IDLE, null, null, null, missed)
 
             is Phase.Ringing -> queries.replacePhase(RINGING, phase.since.toEpochMilli(), null, null, missed)
@@ -66,3 +139,23 @@ class AlarmStore(driver: SqlDriver) {
 }
 
 internal fun doseId(med: String, planned: String) = DoseId(MedId(med), LocalDateTime.parse(planned))
+
+// Days as one short text: "every", "week 1 3 5" (from Monday), "interval 2" or "cycle 21 7".
+private fun Days.toText() = when (this) {
+    Days.Every -> "every"
+    is Days.OfWeek -> "week " + days.sorted().joinToString(" ") { "${it.value}" }
+    is Days.Interval -> "interval $every"
+    is Days.Cycle -> "cycle $on $off"
+}
+
+private fun String.toDays(): Days {
+    val words = split(" ")
+    val numbers = words.drop(1).map(String::toInt)
+    return when (words.first()) {
+        "every" -> Days.Every
+        "week" -> Days.OfWeek(numbers.mapTo(mutableSetOf(), DayOfWeek::of))
+        "interval" -> Days.Interval(numbers.single())
+        "cycle" -> Days.Cycle(numbers.first(), numbers.last())
+        else -> error("unknown days: $this")
+    }
+}

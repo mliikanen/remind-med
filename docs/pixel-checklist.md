@@ -35,17 +35,8 @@ alarm and returned 0.8 s after power.
 
 Still open from `add-reliable-alarm-core`, which was archived without waiting for it. If a check fails, the fix is a new change.
 
-Install the released build from Firebase App Distribution and use **Ring in 1 minute**. For check 3, restart right after tapping it.
-
-Check 2 is the exception: only the `fake` app can plan a reminder hours ahead. It has the same alarm code, but is a local debug
-build, so uninstall the released one first. Swipe the app away before planning, because it reads the reminders only when it opens;
-they are added to any already planned. The number is the seconds from now, here 8 hours.
-
-```
-./gradlew :androidApp:assembleFakeDebug
-~/Android/Sdk/platform-tools/adb -d install -r androidApp/build/outputs/apk/fake/debug/androidApp-fake-debug.apk
-~/Android/Sdk/platform-tools/adb -d shell "am start -n com.mikonoma.remindmed/.MainActivity --es reminders '28800: Vitamin D, Magnesium'"
-```
+Install the released build from Firebase App Distribution. For each check, add a med with a time one or two minutes ahead, swipe
+the app away from recent apps and lock the phone. For check 2, give it a time in the morning. For check 3, restart right after saving.
 
 | # | Check | Result |
 |---|---|---|
@@ -55,3 +46,17 @@ they are added to any already planned. The number is the seconds from now, here 
 | 4 | Three volume presses snooze for 30 minutes | |
 | 5 | Power snoozes for 10 minutes, and the screen stays off | |
 | 6 | Holding a volume key counts as one press | |
+
+## Part 3: real schedules, with the released app
+
+From `add-med-schedules`. Do check 1 first: it needs the previous version on the phone.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Update from the previous version, and open the app | It opens with "No meds yet". Vitamin D and Magnesium from **Ring in 1 minute** are not among the meds | |
+| 2 | Add your own meds | The list says in words when you take each, and when the next dose is | |
+| 3 | Look at the clock app or the lock screen's next alarm | It shows the time of the next reminder | |
+| 4 | Give two meds times 10 minutes apart | The form of the second says it rings with the first. Both ring once, at the earlier time | |
+| 5 | Set a med to be taken on its own with a wait of 15 minutes, and another for 5 minutes later. Mark the first as taken | The other rings 15 minutes after that | |
+| 6 | Pause a med until tomorrow | It doesn't ring today, and does tomorrow | |
+| 7 | Use the app for a week | Every dose rings, and none rings twice | |

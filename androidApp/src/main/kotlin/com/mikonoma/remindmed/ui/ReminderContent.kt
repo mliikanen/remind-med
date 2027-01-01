@@ -88,9 +88,22 @@ fun ReminderStatus(reminder: ReminderView) {
         }
         val missed = reminder.missedReminders
         if (missed > 0) add(pluralStringResource(R.plurals.reminders_missed, missed, missed))
+        waitingText(reminder)?.let { add(it) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+/** Which meds wait for one taken on its own, and until when if that is known. */
+@Composable
+fun waitingText(reminder: ReminderView): String? {
+    val (doses, until) = reminder.waiting
+    val count = doses.size
+    return when {
+        count == 0 -> null
+        until == null -> pluralStringResource(R.plurals.waiting_for_answer, count, count)
+        else -> pluralStringResource(R.plurals.waiting_until, count, count, timeText(until))
     }
 }
 

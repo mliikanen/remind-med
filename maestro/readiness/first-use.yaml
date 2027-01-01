@@ -8,5 +8,5 @@ appId: com.mikonoma.remindmed
 - assertVisible: "Allow reminders"
 - tapOn: "Continue"
 - tapOn: "Allow"
-- assertVisible: "Nothing due"
+- assertVisible: "No meds yet"
 - assertNotVisible: "Notifications are off.*"

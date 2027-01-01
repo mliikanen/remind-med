@@ -1,11 +1,16 @@
 package com.mikonoma.remindmed.store
 
 import app.cash.sqldelight.db.SqlDriver
+import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.store.med.MedDatabase
+import java.time.LocalDateTime
+import java.time.LocalTime
 
-data class Med(val id: MedId, val name: String, val amount: String)
+/** What a med is called, and how much of it is taken at each time of day. It counts while the med's schedule names its [revision]. */
+data class Med(val id: MedId, val name: String, val amounts: Map<LocalTime, String>, val revision: String = "")
 
 data class DoseDetails(val name: String, val amount: String)
 
@@ -13,17 +18,71 @@ data class DoseDetails(val name: String, val amount: String)
 class MedStore(driver: SqlDriver) {
     private val queries = MedDatabase(driver).medQueries
 
-    fun meds(): List<Med> = queries.selectMeds { id, name, amount -> Med(MedId(id), name, amount) }.executeAsList()
-
-    fun save(med: Med) {
-        queries.upsertMed(med.id.value, med.name, med.amount)
+    /** The meds of [schedules], as they were saved together. */
+    fun meds(schedules: List<Schedule>): List<Med> {
+        val revisions = schedules.revisions()
+        return allRevisions().filter { revisions[it.id] == it.revision }
     }
 
-    /** Keeps the name and amount each dose has now, unless they were kept before. */
-    fun keepDetails(doses: Collection<DoseId>) = queries.transaction {
-        doses.forEach { queries.keepDetails(planned = it.planned.toString(), med = it.med.value) }
+    /** Adds a revision of [med]. It doesn't count before the schedule with the same revision is saved. */
+    fun add(med: Med) = queries.transaction {
+        queries.insertMed(med.id.value, med.revision, med.name)
+        med.amounts.forEach { (time, amount) -> queries.insertAmount(med.id.value, med.revision, time.toString(), amount) }
     }
 
-    fun details(): Map<DoseId, DoseDetails> =
-        queries.selectDetails { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }.executeAsList().toMap()
+    /** Deletes everything that the [schedules] don't name. */
+    fun deleteOthers(schedules: List<Schedule>) = queries.transaction {
+        val revisions = schedules.revisions()
+        allRevisions().filter { revisions[it.id] != it.revision }.forEach {
+            queries.deleteMed(it.id.value, it.revision)
+            queries.deleteAmounts(it.id.value, it.revision)
+        }
+    }
+
+    private fun allRevisions(): List<Med> = queries.transactionWithResult {
+        val amounts = queries.selectAmounts().executeAsList().groupBy { it.med to it.revision }
+        queries.selectMeds { id, revision, name ->
+            Med(MedId(id), name, amounts[id to revision].orEmpty().associate { LocalTime.parse(it.time) to it.amount }, revision)
+        }.executeAsList()
+    }
+
+    private fun List<Schedule>.revisions() = associate { it.med to it.revision }
+
+    /**
+     * Keeps the name and amount that each dose of [state], and of [older] ones, has now, unless they were kept before. Needed before a
+     * med changes, and only with the engine's current state.
+     */
+    fun keepDetails(state: AlarmState, older: List<DoseId> = emptyList()) = queries.transaction {
+        val revisions = state.schedules.revisions()
+        (state.doses.map { it.id } + older).forEach { id ->
+            revisions[id.med]?.let { queries.keepDetails(planned = id.planned.toString(), med = id.med.value, revision = it) }
+        }
+    }
+
+    /**
+     * Forgets the details of doses still ahead of [now] that [state] doesn't have: they came due only because the clock was wrong, and
+     * will again. Needed before a med changes, or they would come due with what it was before.
+     */
+    fun forgetEarlyDetails(state: AlarmState, now: LocalDateTime) = queries.transaction {
+        val doses = state.doses.mapTo(mutableSetOf()) { it.id }
+        queries.selectUpcomingDetails(now.toString(), ::doseId).executeAsList()
+            .filter { it !in doses }
+            .forEach { queries.deleteDetails(it.med.value, it.planned.toString()) }
+    }
+
+    /**
+     * What each dose of [state] is called, and how much of it: as it was kept, or else as the med is now. This only reads, as [state] may
+     * be out of date by now.
+     */
+    fun detailsOf(state: AlarmState): Map<DoseId, DoseDetails> = queries.transactionWithResult {
+        val since = state.doses.minOfOrNull { it.id.planned } ?: return@transactionWithResult emptyMap()
+        val kept = queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }
+            .executeAsList().toMap()
+        val meds = meds(state.schedules).associateBy { it.id }
+        val current = state.doses.map { it.id }.filter { it.med in meds }.associateWith { dose ->
+            val med = meds.getValue(dose.med)
+            DoseDetails(med.name, med.amounts[dose.planned.toLocalTime()].orEmpty())
+        }
+        current + kept
+    }
 }

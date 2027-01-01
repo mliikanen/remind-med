@@ -1,0 +1,18 @@
+# Meds opens from the navigation bar, and back leads to Today.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "600: Iron"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 5000
+- assertVisible: "Next reminder: .*"
+- tapOn: "Meds"
+- assertVisible: "Every day at .*"
+- back
+- assertVisible: "Upcoming"

@@ -7,15 +7,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import com.mikonoma.remindmed.ui.HomeScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mikonoma.remindmed.ui.AppNavigation
 import com.mikonoma.remindmed.ui.NotificationsNeededDialog
 import com.mikonoma.remindmed.ui.RemindMedTheme
-import java.time.LocalDateTime
 
 class MainActivity : ComponentActivity() {
     private val preferences by lazy { getSharedPreferences("first-use", MODE_PRIVATE) }
@@ -30,16 +29,18 @@ class MainActivity : ComponentActivity() {
         explainNotifications = !preferences.getBoolean(ASKED, false) &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         setContent {
-            val reminder by app.reminder.collectAsState()
+            val reminder by app.reminder.collectAsStateWithLifecycle()
+            val overview by app.overview.collectAsStateWithLifecycle()
             RemindMedTheme {
-                HomeScreen(
+                AppNavigation(
                     reminder = reminder,
+                    overview = overview,
                     // Not while Android is still to ask: the answer may solve it.
                     problems = if (explainNotifications) emptyList() else problems,
                     onFix = { startActivity(it.settings(this)) },
                     onAnswer = app.engine::answer,
                     onSnooze = app.engine::snooze,
-                    onRingInOneMinute = ::ringInOneMinute,
+                    onEdit = app::edit,
                 )
                 if (explainNotifications) NotificationsNeededDialog(onContinue = ::requestNotifications)
             }
@@ -59,10 +60,6 @@ class MainActivity : ComponentActivity() {
         preferences.edit { putBoolean(ASKED, true) }
         explainNotifications = false
         askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-
-    private fun ringInOneMinute() {
-        planReminder(app.engine, app.meds ?: return, SAMPLE_MEDS, LocalDateTime.now().plusMinutes(1))
     }
 
     private companion object {

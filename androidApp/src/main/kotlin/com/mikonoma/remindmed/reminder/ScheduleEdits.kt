@@ -1,0 +1,27 @@
+package com.mikonoma.remindmed.reminder
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+// What the user changes about schedules. Reconcile before each of these, so that nothing due by now is lost, and afterwards.
+
+/** Adds [schedule], or replaces the one of the same med. */
+fun ReminderRules.save(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId): AlarmState {
+    val old = state.schedules.find { it.med == schedule.med }
+    return state.copy(schedules = state.schedules.filter { it.med != schedule.med } + schedule.replacing(old, state.doses, now.local(zone)))
+}
+
+/** Pauses [med] until the start of [until]. Like [delete], this ends its ringing dose as skipped. */
+fun ReminderRules.pause(state: AlarmState, med: MedId, until: LocalDate, now: Instant, zone: ZoneId): AlarmState =
+    skipDue(state, med, now, zone).change(med) { it.copy(pausedUntil = until) }
+
+fun ReminderRules.resume(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState = state.change(med) { it.resumed(now.local(zone)) }
+
+fun ReminderRules.delete(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState =
+    skipDue(state, med, now, zone).let { it.copy(schedules = it.schedules.filter { schedule -> schedule.med != med }) }
+
+private fun ReminderRules.skipDue(state: AlarmState, med: MedId, now: Instant, zone: ZoneId) =
+    answer(state, state.unanswered.map { it.id }.filterTo(mutableSetOf()) { it.med == med }, Answer.SKIPPED, now, zone)
+
+private fun AlarmState.change(med: MedId, change: (Schedule) -> Schedule) = copy(schedules = schedules.map { if (it.med == med) change(it) else it })

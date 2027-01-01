@@ -1,0 +1,38 @@
+# Pausing a med that rings ends the alarm. It can be resumed, paused until a date, and deleted.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Iron"
+- extendedWaitUntil:
+    visible: "Time for your meds"
+    timeout: 15000
+- tapOn: "Meds"
+- tapOn: "More for Iron"
+- tapOn: "Pause"
+- assertVisible: "Until further notice"
+- tapOn: "Pause"
+- assertVisible: "Paused"
+- tapOn: "Today"
+- assertVisible: "Skipped"
+- assertVisible: "Nothing due"
+- tapOn: "Meds"
+- tapOn: "More for Iron"
+- tapOn: "Resume"
+- assertNotVisible: "Paused"
+- tapOn: "More for Iron"
+- tapOn: "Pause"
+- tapOn: "Until a date"
+- tapOn: "OK"
+- assertVisible: "Resumes tomorrow"
+- tapOn: "Pause"
+- assertVisible: "Paused until tomorrow"
+- tapOn: "More for Iron"
+- tapOn: "Delete"
+- assertVisible: "Delete Iron[?]"
+- tapOn: "Delete"
+- assertVisible: "No meds yet"

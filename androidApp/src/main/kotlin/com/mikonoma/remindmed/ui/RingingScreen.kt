@@ -21,6 +21,7 @@ import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.reminder.Waiting
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -53,7 +54,7 @@ private val previewReminder = ReminderView(
     dueAt = previewTime,
     phase = Phase.Ringing(Instant.EPOCH),
     missedReminders = 2,
-    nextPlanned = null,
+    waiting = Waiting(),
     snoozeStep = Duration.ofMinutes(10),
 )
 

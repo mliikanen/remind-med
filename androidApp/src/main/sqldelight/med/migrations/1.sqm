@@ -1,0 +1,17 @@
+-- Only the sample meds can be here: meds could not be added before. What was taken of them stays in doseDetails.
+DROP TABLE med;
+
+CREATE TABLE med (
+    id TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (id, revision)
+);
+
+CREATE TABLE amount (
+    med TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    time TEXT NOT NULL,
+    amount TEXT NOT NULL,
+    PRIMARY KEY (med, revision, time)
+);

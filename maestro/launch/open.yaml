@@ -6,5 +6,5 @@ appId: com.mikonoma.remindmed
     permissions:
       all: unset
       notifications: allow
-- assertVisible: "Remind Med"
-- assertVisible: "Nothing due"
+- assertVisible: "Today"
+- assertVisible: "No meds yet"

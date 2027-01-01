@@ -12,6 +12,8 @@ data class Timing(
     val watchdog: Duration = Duration.ofMinutes(1),
     /** A reminder first seen later than this after its due time came due while the app couldn't run. */
     val late: Duration = Duration.ofMinutes(3),
+    /** Meds planned this close after the first one ring together with it. */
+    val group: Duration = Duration.ofMinutes(30),
 )
 
 /** What the active reminder, made of every unanswered dose, is doing. */
@@ -27,16 +29,28 @@ sealed interface Phase {
 
 /** Everything the alarm must remember. It is saved before anything acts on it, so losing the process loses nothing. */
 data class AlarmState(
-    /** Doses that haven't come due yet. */
-    val planned: List<DoseId> = emptyList(),
-    /** Doses that have. The unanswered ones make up the active reminder. */
+    val schedules: List<Schedule> = emptyList(),
+    /** Doses that have come due. The unanswered ones that aren't held back make up the active reminder. */
     val doses: List<Dose> = emptyList(),
     val phase: Phase = Phase.Idle,
     /** How many older reminders became missed when the active one was recovered. */
     val missedReminders: Int = 0,
+    /** What waits for a med taken on its own. Worked out anew each time, and not saved. */
+    val waiting: Waiting = Waiting(),
 ) {
     val unanswered: List<Dose> get() = doses.filter { it.isUnanswered }
+
+    /** The doses the active reminder asks for. */
+    val asked: List<Dose> get() = unanswered.filter { it.id !in waiting.doses }
+
+    /** When the wait after the last med taken on its own ends or ended. Nothing rings before that. */
+    val waitEnd: Instant? get() = doses.filter { it.status == DoseStatus.TAKEN && it.waitAfter != null }
+        .mapNotNull { dose -> dose.answeredAt?.plus(dose.waitAfter) }
+        .maxOrNull()
 }
+
+/** Doses held back, and until when. That is unknown while the med they wait for is unanswered. */
+data class Waiting(val doses: Set<DoseId> = emptySet(), val until: Instant? = null)
 
 /** What to do now: be ringing or quiet, and when to look again. */
 data class Outcome(val state: AlarmState, val wakeAt: Instant?) {
