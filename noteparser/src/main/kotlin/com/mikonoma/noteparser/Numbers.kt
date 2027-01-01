@@ -26,8 +26,8 @@ private val WORDS = listOf(
     "10" to listOf("kymmenen", "kymmentä", "ten "),
 )
 
-/** "a tablet" is one, but "twice a day" says nothing of an amount. */
-private val ARTICLE = Regex("""(?<!\p{L})an? (?!day|week|month|night|time|meal)\p{L}""")
+/** "a tablet" is one, but "twice a day" says nothing of an amount, and in "half a tablet" and "a half tablet" it isn't one. */
+private val ARTICLE = Regex("""(?<!\p{L})(?<!half )(?<!half of )(?<!quarter )(?<!quarter of )an? (?!day|week|month|night|time|meal|half|quarter)\p{L}""")
 private val NUMBER = Regex("""(?:(\d+) )?(\d+)/(\d+)|\d+(?:[.,]\d+)?""")
 private val CLOCK = Regex("""(?<!\d)(\d{1,2})(?:[:.](\d{2}))?(?!\d)""")
 private val AFTER_NOON = Regex("""(?<!\p{L})(ilta|illa|illoin|ip(?!\p{L})|pm(?!\p{L})|p\.m|evening|afternoon|night|bedtime)|(?<=\d)pm""")

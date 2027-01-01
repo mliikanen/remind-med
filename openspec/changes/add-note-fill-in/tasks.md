@@ -24,9 +24,9 @@
 - [x] 4.2 Adapters for Gemini, Mistral, OpenAI and Anthropic with recorded replies; they stay candidates
 - [x] 4.3 Adapter for OpenRouter with recorded replies, which demands companies that don't keep notes
 - [x] 4.4 Give an engine several models with a cost and a status each, and a connection by sign-in or pasted key; the shared tests cover both, and check the saved results of each tested model
-- [ ] 4.5 Let `--save` continue an unfinished run on another day; test it
+- [x] 4.5 Let `--save` continue an unfinished run on another day; test it
 - [ ] 4.6 Evaluate the free GLM-5.3, and measure how often it answers over a few days
-- [ ] 4.7 Evaluate a few cheap paid models, which needs credit on the developer's account
+- [x] 4.7 Evaluate a few cheap paid models, which needs credit on the developer's account
 - [ ] 4.8 Read OpenRouter's live lists of models and of private endpoints, and group them by design decision 9; tests with a recorded, shortened list for each group, those left out, and an end date
 - [ ] 4.9 Ask a model about reasoning only if it supports that; test both requests, and evaluate one model of each kind
 - [ ] 4.10 Go through the results with the user, and settle the bar, the verdicts, and whether "promising" predicts anything
@@ -60,5 +60,5 @@
 
 ## 8. Docs
 
-- [ ] 8.1 Write `docs/adding-an-engine.md`: the steps for a provider and for a model, both ways to connect, why there is no default model, the evals, what the results prove and don't, and safe keys
-- [ ] 8.2 Update `README.md`, `docs/debugging.md` and `docs/test-strategy.md`; add keys and a real label to `docs/pixel-checklist.md`
+- [x] 8.1 Write `docs/adding-an-engine.md`: the steps for a provider and for a model, both ways to connect, why there is no default model, the evals, what the results prove and don't, and safe keys
+- [x] 8.2 Update `README.md`, `docs/debugging.md` and `docs/test-strategy.md`; add keys and a real label to `docs/pixel-checklist.md`

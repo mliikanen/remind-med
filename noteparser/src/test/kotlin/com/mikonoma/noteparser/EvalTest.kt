@@ -161,6 +161,16 @@ class ResultsTest {
     }
 
     @Test
+    fun `an unfinished run goes on with what is missing`() {
+        val all = passing()
+        assertEquals(emptyList(), all.missing(cases, RUNS))
+        assertEquals(cases.size * RUNS, null.missing(cases, RUNS).size)
+        val (one, two) = cases
+        val unfinished = all.copy(notes = all.notes.drop(2) + NoteResult(two.note, all.notes[1].replies.take(1)))
+        assertEquals(List(RUNS) { one } + List(RUNS - 1) { two }, unfinished.missing(cases, RUNS))
+    }
+
+    @Test
     fun `the fingerprint changes with the model and not with the run`() {
         assertEquals(engine.fingerprint(model), engine.fingerprint(model.copy(name = "Renamed")))
         assertNotEquals(engine.fingerprint(model), engine.fingerprint(model.copy(id = "another")))

@@ -170,6 +170,7 @@ class SuggestionTest {
         refusesAmount("2 tablets", "Take one tablet")
         refusesAmount("1 tablet", "Take tablets three times a day")
         refusesAmount("2 tablettia", "Puolikas tabletti kolmesti")
+        for (half in listOf("half a tablet", "half of a tablet", "a half tablet", "a quarter of a tablet")) refusesAmount("1 tablet", "Take $half")
     }
 
     @Test

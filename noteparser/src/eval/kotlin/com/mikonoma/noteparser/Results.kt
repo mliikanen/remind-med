@@ -36,6 +36,12 @@ fun Engine.fingerprint(model: Model): String {
     return MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
 }
 
+/** The cases that still need replies, each as many times as it does. */
+fun Results?.missing(cases: List<Case>, runs: Int): List<Case> = cases.flatMap { case ->
+    val replies = this?.notes?.find { it.note == case.note }?.replies.orEmpty().size
+    List(maxOf(0, runs - replies)) { case }
+}
+
 class Scored(val case: Case, val reply: ReplyResult, val score: Score)
 
 /** Scores the replies with the checks and cases as they are now. Notes that are no longer a case are left out. */

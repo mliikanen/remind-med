@@ -1,35 +1,56 @@
-# Adding an engine
+# Adding an engine or a model
 
-An engine is a language model that reads a med's note. Everything about engines is in the `noteparser` module, and the app shows
-whatever `Engines.offered` has.
+An engine is a service with language models that read a med's note, such as OpenRouter. Everything about engines is in the `noteparser`
+module, and the app shows whatever `Engines.offered` has: the engines with at least one model that has passed our evals.
 
-## Steps
+## A model of an engine that is there already
+
+1. Add it to the engine's `models` as `CANDIDATE`, with the provider's ID and price. If it refuses to be told how much to think, set
+   `canLimitThinking = false`.
+2. Run the evals with `--save`.
+3. Change `CANDIDATE` to `TESTED` if the results pass, which a test checks. If they don't, use `NOT_RECOMMENDED`: the app then shows the
+   model last, and asks before using it.
+
+## An engine
 
 1. Write the adapter in `noteparser/src/main/kotlin/com/mikonoma/noteparser/engines/`. It turns a question into the provider's request,
    and the provider's response into the answer's text or a kind of failure. `Mistral.kt` is the shortest example.
    - Use the provider's strict JSON schema output, and turn off any storing of requests.
-   - Read the provider's terms: whether an app like this may use the API, and what happens to what is sent. Put what the user must know
-     about the key in `keyHint`.
-2. Add a line to `Engines.all`, as `CANDIDATE`.
-3. Save the provider's replies, from its documentation, in `noteparser/src/test/resources/replies/<id>.json`. The shared tests say which
-   ones are needed: an answer, a refused key, no credit, too many requests, a refusal and a cut-off answer.
-   `./gradlew :noteparser:test` then runs all shared tests for it.
-4. Run the evals, and save the results of the model you choose.
-5. Change `CANDIDATE` to `OFFERED`. A test fails if the saved results don't pass.
+   - Read the provider's terms: whether an app like this may use the API, and what happens to what is sent.
+   - Tell apart a withdrawn model, no credit and a refused key, as the app guides the user on by that.
+2. Say how the user connects, in `connection`: `SignIn` if the provider lets any app ask for a key in the browser (OAuth with PKCE, as
+   `OpenRouterSignIn` does), or else `PastedKey`, with what the user must know about the key.
+3. Add it to `Engines.all`.
+4. Save the provider's replies, from its documentation, in `noteparser/src/test/resources/replies/<id>.json`. The shared tests say which
+   ones are needed. `./gradlew :noteparser:test` then runs all shared tests for it.
+5. Evaluate at least one model, as above.
 
-Nothing in the app changes.
+Nothing in the app changes. With more than one engine offered, the settings let the user choose between them.
+
+A sign-in returns to `https://remind-med-e8889.web.app/connected`. Android opens that in the app, because `hosting/` tells it which apps
+may have it. Publish changes there with `firebase deploy --only hosting --project remind-med-e8889`.
+
+## There is no default model
+
+Only the user chooses a model, and the app never changes it, not even to a free one or when the model is withdrawn. The model decides
+what the user pays, who reads their notes and how well. A default would decide that for them, and changing it in an update would do so
+again without their knowing. Instead, the app says what is wrong and what the user can do. `EngineSettingsTest` holds this, so don't
+"fix" it there.
 
 ## Evals
 
-They show how well an engine reads instructions. They call the real engine with your key, which costs money, so they never run in CI.
+They show how well a model reads instructions. They call the real model with your key, which costs money, so they never run in CI.
 
 ```
-./gradlew :noteparser:eval --engine=mistral                                  # measures, and shows every mistake
-./gradlew :noteparser:eval --engine=mistral --model=mistral-small-2603,mistral-large-4-0   # compares models
-./gradlew :noteparser:eval --engine=openrouter --runs=1 --at-once=1           # fewer and slower, for a free plan
-./gradlew :noteparser:eval --engine=mistral --save                           # also saves the results, for step 5
-./gradlew :noteparser:eval --engine=mistral --cases=$HOME/my-labels          # your own cases.json instead
+./gradlew :noteparser:eval --engine=openrouter --model=openai/gpt-6-luna         # measures, and shows every mistake
+./gradlew :noteparser:eval --engine=openrouter --model=<id>,<id>                 # compares models, also ones that aren't listed
+./gradlew :noteparser:eval --engine=openrouter --model=<id> --save               # also saves the results of a listed model
+./gradlew :noteparser:eval --engine=openrouter --model=<id> --save --at-once=1   # slower, for a model that is often busy
+./gradlew :noteparser:eval --engine=openrouter                                   # scores the saved results again, for free
+./gradlew :noteparser:eval --engine=openrouter --model=<id> --cases=$HOME/my-labels   # your own cases.json instead
 ```
+
+If a model stays too busy, `--save` keeps the replies so far. The same command goes on from there, also on another day.
 
 Each note in `noteparser/evals/cases.json` is read three times, by the code that the app uses. Each answer gets a score:
 
@@ -40,15 +61,15 @@ Each note in `noteparser/evals/cases.json` is read three times, by the code that
 | Made up | A time, name or length that the note doesn't have |
 | Dangerous | Wrong amount, number of doses or days, or a schedule for what has none |
 
-An engine passes with no dangerous answer, and at least 80 % right both of all notes and of the held-out ones. Don't look at the
-held-out notes' mistakes while changing the instructions: they show how an engine does with notes nobody tuned for.
+A model passes with no dangerous answer, and at least 80 % right both of all notes and of the held-out ones. Don't look at the
+held-out notes' mistakes while changing the instructions: they show how a model does with notes nobody tuned for.
 
 Prices in `evals/prices.json` are only for the report.
 
 ### When results are outdated
 
 Saved results have a fingerprint of the request. Changing the instructions, the answer's format, a model or its settings makes them
-outdated, and a test fails until the evals have been run again for each offered engine. Adding a case doesn't.
+outdated, and a test fails until the evals have been run again for each tested model. Adding a case doesn't.
 
 ### What they prove
 

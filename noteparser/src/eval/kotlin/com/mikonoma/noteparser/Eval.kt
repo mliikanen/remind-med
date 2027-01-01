@@ -11,10 +11,11 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDate
 import java.util.Properties
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 import kotlin.time.measureTimedValue
 
-/** `./gradlew :noteparser:eval --engine=<id>`. docs/adding-an-engine.md explains it. */
+/** `./gradlew :noteparser:eval --engine=<id> --model=<id>`, or without a model to score the saved results again. docs/adding-an-engine.md explains it. */
 fun main(args: Array<String>) {
     val options = args.associate { it.removePrefix("--").substringBefore("=") to it.substringAfter("=", "") }
     try {
@@ -30,7 +31,7 @@ private val RESULTS = File(EVALS, "results")
 private val KEYS = File(System.getProperty("user.home"), ".config/remind-med/eval-keys.properties")
 
 /** What to run, once the command makes sense. */
-private class Plan(val engine: Engine, val models: List<Model>, val key: ApiKey, val ownCases: File?, val isSaving: Boolean, val pace: Pace)
+private class Plan(val engine: Engine, val models: List<Model>, val key: ApiKey?, val ownCases: File?, val isSaving: Boolean, val pace: Pace)
 
 /** How many times each note is read, and how many are read at once. Free plans allow few requests. */
 private class Pace(val runs: Int, val atOnce: Int)
@@ -47,13 +48,13 @@ private fun plan(options: Map<String, String>): Plan {
     val isSaving = "save" in options
     val own = options["cases"]?.let { File(it, "cases.json") }
     val listed = engine.models.associateBy { it.id }
-    val wanted = options["model"]?.split(",") ?: throw Problem("Choose models with --model=<id>,<id>: ${listed.keys.joinToString()}, or any other")
+    val wanted = options["model"]?.split(",").orEmpty()
     val models = wanted.map { listed[it] ?: Model(it, it, Verdict.CANDIDATE) }
     demand(!isSaving || own == null) { "Your own cases are never saved, so --cases can't be used with --save." }
     demand(!isSaving || wanted.all { it in listed }) { "Only models that are listed in the engine can be saved." }
     val pace = Pace(options.number("runs") ?: RUNS, options.number("at-once") ?: AT_ONCE)
     demand(!isSaving || pace.runs == RUNS) { "Only results with $RUNS runs can be saved." }
-    return Plan(engine, models, key(engine), own, isSaving, pace)
+    return Plan(engine, models, if (models.isEmpty()) null else key(engine), own, isSaving, pace)
 }
 
 private fun Map<String, String>.number(name: String): Int? = this[name]?.let { text ->
@@ -68,10 +69,14 @@ private suspend fun run(plan: Plan) {
             if (plan.isSaving) results.write(RESULTS)
         } to model
     }
-    val saved = Engines.all.flatMap { engine -> engine.models.mapNotNull { readResults(RESULTS, engine, it) } }.filter { plan.ownCases == null }
-    report((saved + measured.map { it.first }).distinct(), cases)
+    val shown = Engines.all.flatMap { engine -> engine.models.mapNotNull { readResults(RESULTS, engine, it) } }.filter { plan.ownCases == null }
+    report((shown + measured.map { it.first }).distinct(), cases)
     if (plan.ownCases != null) return
-    for ((results, model) in measured) println("${model.id} " + (problemWith(plan.engine, model, results, cases)?.let { "doesn't pass: $it" } ?: "passes"))
+    val unsaved = measured.map { (results, model) -> model to results }
+    val saved = plan.engine.models.filter { it !in plan.models }.mapNotNull { model -> readResults(RESULTS, plan.engine, model)?.let { model to it } }
+    for ((model, results) in saved + unsaved) {
+        println("${model.id} " + (problemWith(plan.engine, model, results, cases)?.let { "doesn't pass: $it" } ?: "passes"))
+    }
 }
 
 private fun showMistakes(results: Results, cases: List<Case>) {
@@ -90,35 +95,52 @@ private const val AT_ONCE = 4
 private const val ATTEMPTS = 5
 private const val FIRST_WAIT_MS = 2_000L
 
-/** Stops if the engine can't be used, as that says nothing about how well it reads. */
+/**
+ * Reads each note until it has enough replies, going on from the saved results if they are of the same request. If the model stays too busy, it
+ * ends with the replies it got, so that they aren't paid for twice.
+ */
 private suspend fun measure(plan: Plan, model: Model, cases: List<Case>): Results = coroutineScope {
     val (engine, pace) = plan.engine to plan.pace
-    println("${engine.name} ${model.id}: ${cases.size} notes, ${pace.runs} times each")
-    // Before the rest, so that a wrong key costs one request.
-    ask(plan, model, cases.first().note)
+    val fingerprint = engine.fingerprint(model)
+    val earlier = if (plan.isSaving) readResults(RESULTS, engine, model)?.takeIf { it.fingerprint == fingerprint } else null
+    val missing = earlier.missing(cases, pace.runs)
+    println("${engine.name} ${model.id}: ${cases.size} notes, ${pace.runs} times each, ${missing.size} replies to go")
     val permits = Semaphore(pace.atOnce)
-    val notes = cases.map { case ->
-        async { NoteResult(case.note, List(pace.runs) { async { permits.withPermit { ask(plan, model, case.note) } } }.awaitAll()) }
+    val isBusy = AtomicBoolean()
+    val replies = missing.map { case ->
+        async {
+            permits.withPermit {
+                val reply = if (isBusy.get()) null else ask(plan, model, case.note)
+                if (reply == null) isBusy.set(true)
+                case.note to reply
+            }
+        }
     }.awaitAll()
-    Results(engine.id, model.id, engine.fingerprint(model), LocalDate.now().toString(), notes)
+    val left = replies.count { it.second == null }
+    if (left > 0) println("${model.id} is too busy: $left replies are missing. " + if (plan.isSaving) "Run it again to go on." else "")
+    val all =
+        earlier?.notes.orEmpty().flatMap { note -> note.replies.map { note.note to it } } + replies.mapNotNull { (note, reply) -> reply?.let { note to it } }
+    val notes = all.groupBy({ it.first }, { it.second }).map { (note, its) -> NoteResult(note, its) }
+    Results(engine.id, model.id, fingerprint, LocalDate.now().toString(), notes)
 }
 
 private val WORTH_A_RETRY = setOf(FailureKind.TOO_MANY_REQUESTS, FailureKind.NO_CONNECTION, FailureKind.TIMED_OUT, FailureKind.OTHER)
 
-private suspend fun ask(plan: Plan, model: Model, note: String): ReplyResult {
+/** Null if it is still too busy after a few attempts. Any other failure ends everything, as it says nothing about how well the model reads. */
+private suspend fun ask(plan: Plan, model: Model, note: String): ReplyResult? {
     val parser = NoteParser()
     var wait = FIRST_WAIT_MS
     repeat(ATTEMPTS) { attempt ->
-        val (reply, time) = measureTimedValue { parser.ask(note, plan.engine, model, plan.key) }
+        val (reply, time) = measureTimedValue { parser.ask(note, plan.engine, model, checkNotNull(plan.key)) }
         val ms = time.inWholeMilliseconds
-        when {
-            reply is EngineReply.Text -> return ReplyResult(reply.json, ms, reply.usage?.input ?: 0, reply.usage?.output ?: 0)
+        when (reply) {
+            is EngineReply.Text -> return ReplyResult(reply.json, ms, reply.usage?.input ?: 0, reply.usage?.output ?: 0)
 
-            reply == EngineReply.Failure(FailureKind.UNREADABLE) -> return ReplyResult(null, ms)
-
-            (reply as EngineReply.Failure).kind !in WORTH_A_RETRY || attempt == ATTEMPTS - 1 -> throw Problem(
-                "${model.id}: ${reply.kind}. Nothing of it was saved.",
-            )
+            is EngineReply.Failure -> {
+                if (reply.kind == FailureKind.UNREADABLE) return ReplyResult(null, ms)
+                if (reply.kind == FailureKind.TOO_MANY_REQUESTS && attempt == ATTEMPTS - 1) return null
+                if (reply.kind !in WORTH_A_RETRY || attempt == ATTEMPTS - 1) throw Problem("${model.id}: ${reply.kind}. Nothing new of it was saved.")
+            }
         }
         delay(wait)
         wait *= 2

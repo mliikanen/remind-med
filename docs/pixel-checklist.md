@@ -64,12 +64,14 @@ From `add-med-schedules`. Do check 1 first: it needs the previous version on the
 
 ## Part 4: notes, with the released app
 
-From `add-note-fill-in`. Needs an API key for one of the offered engines.
+From `add-note-fill-in`. Needs an OpenRouter account, with credit for a paid model.
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 1 | In Meds, open the settings, choose an engine, and save a wrong key. **Test** | It says that the key was refused | |
-| 2 | Save your real key. **Test** | It works, and only the key's last four characters show | |
-| 3 | Add a med, type a real label as its note, **Fill in from note** | The form has what the label says, and the list shows each change | |
+| 1 | Add a med, type a real label as its note, **Fill in from note**, connect, and approve in the browser | The app comes back by itself, with the form as it was and a list of models, none of them chosen | |
+| 2 | Choose a model | The form has what the label says, and the list shows each change | |
+| 3 | Fill in another med from its note | It works at once, without signing in | |
 | 4 | The same in flight mode | It says there is no connection, and the med can be saved | |
-| 5 | Restart the phone, unlock it, and **Test** again | It still works, without entering the key again | |
+| 5 | Restart the phone, unlock it, and fill in again | It works, without signing in | |
+| 6 | Delete the key at openrouter.ai/keys, and fill in again | It says that the key is no longer accepted, and **Connect again** works. The model is still chosen | |
+| 7 | In the settings, **Disconnect** | Filling in asks to connect | |
