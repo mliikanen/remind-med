@@ -1,6 +1,5 @@
 package com.mikonoma.remindmed.screens
 
-import android.content.Intent
 import androidx.test.core.app.ActivityScenario
 import com.mikonoma.remindmed.MainActivity
 import com.mikonoma.remindmed.ScriptedApproval

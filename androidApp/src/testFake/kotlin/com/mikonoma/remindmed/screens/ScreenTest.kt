@@ -14,10 +14,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -49,6 +51,9 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowSettings
 import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 /**
@@ -66,6 +71,7 @@ abstract class ScreenTest {
     val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
 
     protected val phone: Application get() = RuntimeEnvironment.getApplication()
+    private val zone = TimeZone.getDefault()
     private val opened = mutableListOf<ActivityScenario<*>>()
     private var ringing: ServiceController<RingingService>? = null
 
@@ -76,6 +82,8 @@ abstract class ScreenTest {
     }
 
     private fun setUpPhone() {
+        // Where it is around noon now, so that no test runs into midnight.
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(NOON - Instant.now().atOffset(ZoneOffset.UTC).hour)))
         ShadowSettings.set24HourTimeFormat(true)
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
         shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -85,6 +93,7 @@ abstract class ScreenTest {
     private fun closeApp() {
         opened.asReversed().forEach { it.close() }
         ringing?.destroy()
+        TimeZone.setDefault(zone)
     }
 
     /** Opens the app, with the arguments that flows give it (`TestControls`). */
@@ -175,7 +184,21 @@ abstract class ScreenTest {
         }
     }
 
-    private fun see(wanted: SemanticsMatcher, name: String) = waitUntil(name) { exists(wanted) }
+    /** In the part of the screen that is visible, after scrolling there as a user would. */
+    private fun see(wanted: SemanticsMatcher, name: String) = waitUntil(name) {
+        val all = compose.onAllNodes(wanted)
+        all.fetchSemanticsNodes(atLeastOneRootRequired = false).indices.any {
+            isSeen(all[it], isInScroll = exists(wanted and hasAnyAncestor(hasScrollAction())))
+        }
+    }
+
+    private fun isSeen(node: SemanticsNodeInteraction, isInScroll: Boolean) = try {
+        if (isInScroll) node.performScrollTo()
+        node.isDisplayed()
+    } catch (_: AssertionError) {
+        // It is gone meanwhile, or isn't the one that scrolls.
+        false
+    }
 
     /** What was tapped before may still be changing the screen. */
     private fun awaitOne(wanted: SemanticsMatcher, name: String) =
@@ -190,6 +213,7 @@ abstract class ScreenTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val STEP_MS = 20L
+        const val NOON = 12
     }
 }
 

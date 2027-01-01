@@ -24,7 +24,7 @@ all of them pass.
 - They are in `src/testFake`, as they use the `fake` app's test controls and Scripted engine, like the flows.
 - A failed test saves a screenshot. `androidApp/build/reports/roborazzi/fakeDebug/index.html` shows it, and the test's own report says where it is.
   CI keeps both as `test-report`, on the run's page.
-- The app runs on the real clock here. Don't let a test depend on the time of day, and leave waiting to the processor tests.
+- The app runs on the real clock, in a time zone where it is around noon. Leave waiting to the processor tests.
 - Robolectric isn't a phone. `ScreenTest` does what Android does between the app's parts, such as opening the ringing screen, and replaces the
   secure hardware that encrypts a key. Only Maestro covers those, and the keyboard.
 
