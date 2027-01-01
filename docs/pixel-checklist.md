@@ -9,8 +9,9 @@ Install the app on the phone connected by USB, with USB debugging on:
 ~/Android/Sdk/platform-tools/adb -d install -r androidApp/build/outputs/apk/production/debug/androidApp-production-debug.apk
 ```
 
-These builds are signed with this computer's debug key, and testers' builds with the release key. Android doesn't install one
-over the other: uninstall the app first when switching, which deletes its data.
+It is called Remind Med Debug, and has data of its own beside the released app. Both can ring, so keep real meds in only one.
+Debug builds from before they had their own ID are called Remind Med too. Android doesn't install the released app over such a
+build: uninstall it first, which deletes its data.
 
 ## Part 1: before building further
 

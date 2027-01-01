@@ -1,5 +1,5 @@
 # The day's doses with what became of them, and the next reminder.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

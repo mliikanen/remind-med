@@ -1,5 +1,5 @@
 # Pausing a med that rings ends the alarm. It can be resumed, paused until a date, and deleted.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true
