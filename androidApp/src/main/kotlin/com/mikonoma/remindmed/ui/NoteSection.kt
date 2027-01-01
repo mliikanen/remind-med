@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +74,10 @@ fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
 @Composable
 private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) {
     val fillIn = state.fillIn ?: return
-    Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+    // The same as the values' own, which shows what that means.
+    val hasChanges = !state.changes.isNullOrEmpty()
+    val colors = if (hasChanges) CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer) else CardDefaults.cardColors()
+    Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (fillIn) {
                 is FillIn.Done -> {
@@ -114,7 +118,10 @@ private fun ColumnScope.Changes(changes: List<DraftChange>, words: Words, onUndo
         Text(stringResource(R.string.filled_in_nothing))
         return
     }
-    Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledInIcon(description = null)
+        Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+    }
     changes.forEach { Text(words.change(it)) }
     TextButton(onUndo, Modifier.align(Alignment.End)) { Text(stringResource(R.string.undo)) }
 }

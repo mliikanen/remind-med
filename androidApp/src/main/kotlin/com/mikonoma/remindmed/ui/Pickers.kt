@@ -83,12 +83,13 @@ private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOff
 
 /** One of several choices, with the whole row to tap. */
 @Composable
-fun Choice(text: String, isSelected: Boolean, onSelect: () -> Unit) {
+fun Choice(text: String, isSelected: Boolean, isHighlighted: Boolean = false, onSelect: () -> Unit) = Highlight(isHighlighted, padding = 0.dp) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(isSelected, role = Role.RadioButton, onClick = onSelect),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(isSelected, onClick = null)
-        Text(text, Modifier.padding(start = 16.dp))
+        Text(text, Modifier.weight(1f).padding(start = 16.dp))
+        if (isHighlighted) FilledInIcon(Modifier.padding(end = 12.dp))
     }
 }

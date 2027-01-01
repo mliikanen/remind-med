@@ -23,9 +23,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private fun answer(kind: String = "schedule", timesADay: Int? = null, amount: String? = null) =
-    """{"kind":"$kind","name":"Thyroxine","days":"every_day","weekdays":[],"every_days":null,"days_on":null,"days_off":null,"doses":[],""" +
-        """"times_a_day":$timesADay,"amount_each_time":${amount?.let { "\"$it\"" }},"for_days":null,"apart_from_others":false,"others_wait_minutes":null}"""
+private fun answer(kind: String = "schedule", timesADay: Int? = null, amount: String? = null, doses: String = "", forDays: Int? = null) =
+    """{"kind":"$kind","name":"Thyroxine","days":"every_day","weekdays":[],"every_days":null,"days_on":null,"days_off":null,"doses":[$doses],""" +
+        """"times_a_day":$timesADay,"amount_each_time":${amount?.let { "\"$it\"" }},"for_days":$forDays,"apart_from_others":false,"others_wait_minutes":null}"""
 
 /** Filling in the med form, with everything real but the engine's answers. */
 class FillInFromNoteTest {
@@ -119,12 +119,73 @@ class FillInFromNoteTest {
         assertEquals(changed, form.draft)
     }
 
+    private val MedFormProcessor.highlighted
+        get() = state.highlights.run {
+            val (clocks, amounts) = draft.times.filter { it.id in clockTimes }.map { "${it.time}" } to draft.times.filter { it.id in amounts }.map { it.amount }
+            fields.map { it.name } + clocks + amounts
+        }
+
+    @Test
+    fun `a new med's filled in values are highlighted, and not what the user entered or the form had`() {
+        app.onNote = {
+            HttpResponse(
+                200,
+                answer(doses = """{"at":"morning","clock":null,"amount":"1 tabletti"},{"at":"evening","clock":null,"amount":"2 tablettia"}""", forDays = 10),
+            )
+        }
+        val form = form(med = null, note = "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan")
+        form.dispatch(MedFormIntent.Change(form.draft.copy(name = "Kefalex")))
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("LAST_DAY", "08:00", "20:00", "1 tabletti", "2 tablettia"), form.highlighted)
+
+        form.dispatch(MedFormIntent.Save)
+        val again = form(med = form.draft.id)
+        assertEquals("Kefalex", again.draft.name)
+        assertEquals(emptyList(), again.highlighted)
+    }
+
+    @Test
+    fun `times that the app chose are highlighted too`() {
+        val form = form(med = null, note = "Thyroxine $note")
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("NAME", "08:00", "20:00", "2 tablettia", "2 tablettia"), form.highlighted)
+    }
+
+    @Test
+    fun `highlights stay until their value is changed, or filling in is undone`() {
+        val form = form()
+        assertEquals(emptyList(), form.highlighted)
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("2 tablettia", "2 tablettia"), form.highlighted)
+        form.dispatch(MedFormIntent.Change(form.draft.run { with(times.first().copy(amount = "1 tabletti")) }))
+        assertEquals(listOf("2 tablettia"), form.highlighted)
+
+        // The first amount is filled in again, and undoing that leaves the second one as it was.
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("2 tablettia", "2 tablettia"), form.highlighted)
+        form.dispatch(MedFormIntent.UndoFillIn)
+        assertEquals(listOf("07:00 1 tabletti", "19:00 2 tablettia"), form.doses)
+        assertEquals(listOf("2 tablettia"), form.highlighted)
+        assertEquals(form.highlighted, restored(form).highlighted)
+    }
+
+    @Test
+    fun `filling in twice, and failing to, keep the highlights`() {
+        val form = form()
+        repeat(2) { form.dispatch(MedFormIntent.FillInFromNote) }
+        assertEquals(emptyList(), form.state.changes)
+        app.onNote = { throw IOException() }
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("2 tablettia", "2 tablettia"), form.highlighted)
+    }
+
     @Test
     fun `nothing to change`() {
         val form = form(note = "1 tablet 2 kertaa")
         app.onNote = { HttpResponse(200, answer(timesADay = 2, amount = "1 tablet")) }
         form.dispatch(MedFormIntent.FillInFromNote)
         assertEquals(emptyList(), form.state.changes)
+        assertEquals(emptyList(), form.highlighted)
     }
 
     @Test
