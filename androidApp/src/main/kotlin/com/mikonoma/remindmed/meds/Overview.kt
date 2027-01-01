@@ -13,6 +13,7 @@ import com.mikonoma.remindmed.store.DoseDetails
 import com.mikonoma.remindmed.store.Med
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -39,7 +40,9 @@ class Overview(
 ) {
     private val medsById = meds.associateBy { it.id }
     private val plan = Plan(state.schedules, groupWindow, zone, state.doses)
-    private val day = now.atZone(zone).toLocalDate()
+
+    /** The day it is now. */
+    val day: LocalDate = now.atZone(zone).toLocalDate()
 
     val today: List<DoseGroup> = run {
         val recorded = state.doses.filter { it.id.planned.toLocalDate() == day }.map { dose ->

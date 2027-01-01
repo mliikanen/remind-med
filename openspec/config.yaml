@@ -1,32 +1,17 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  All view work uses Kide MVI (org.fuusio.kide), and the view layer's architecture follows Kide's recommendations
+  (https://github.com/Fuusio/kide/tree/main/skills/kide):
+  - Each screen has a contract (ViewState, ViewIntents, SideEffects), a PresentationProcessor and a ScreenNavKey. Composables only
+    show the state and dispatch intents. Whatever outlives a frame, including "now" and today's date, comes from the state.
+  - Processors are given what they need by their constructor: repositories such as Reminders, never a store, Android's Context or
+    anything global. Only what Android creates itself (activities, receivers, services) may look up the AppGraph.
+  - New data sources, such as sync, go behind the repositories, so that the screens don't change with them.
+  - Kide's debug tools are kept out of release builds when building, never by a setting in the running app.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  design:
+    - For each new or changed screen, name its state, intents and side effects, and the repository its processor uses.
+  tasks:
+    - For each new or changed processor, include unit tests that run without Android, besides the Maestro flows.

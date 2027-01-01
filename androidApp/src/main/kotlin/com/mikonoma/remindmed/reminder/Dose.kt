@@ -1,10 +1,12 @@
 package com.mikonoma.remindmed.reminder
 
+import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 
 @JvmInline
+@Serializable
 value class MedId(val value: String)
 
 /** One med at one planned local time. Every phone derives the same ID, and a time zone change doesn't create a new dose. */

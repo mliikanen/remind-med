@@ -31,6 +31,9 @@ jobs:
         run: ./gradlew testFakeDebugUnitTest
       - name: Debug build
         run: ./gradlew :androidApp:assembleDebug
+      # No debug tools in a release. Building one runs this too, but that needs the signing key.
+      - name: Release contents
+        run: ./gradlew :androidApp:checkProductionReleaseContents
 
   # Needs only Node and the OpenSpec CLI, so it reports in well under a minute.
   spec-validation:

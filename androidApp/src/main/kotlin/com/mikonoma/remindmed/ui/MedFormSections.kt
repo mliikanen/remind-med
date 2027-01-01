@@ -34,6 +34,7 @@ import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.meds.DaysKind
 import com.mikonoma.remindmed.meds.DraftProblem
 import com.mikonoma.remindmed.meds.MedDraft
+import com.mikonoma.remindmed.meds.Words
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -48,7 +49,7 @@ fun FormSection(@StringRes title: Int, @StringRes problem: Int?, content: @Compo
 }
 
 @Composable
-fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, onChange: (MedDraft) -> Unit) {
+fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, words: Words, onChange: (MedDraft) -> Unit) {
     val problem = when {
         DraftProblem.NO_WEEKDAY in problems -> R.string.problem_no_weekday
         DraftProblem.BAD_INTERVAL in problems -> R.string.problem_interval
@@ -60,7 +61,7 @@ fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, onChange: (MedDraf
         when (draft.kind) {
             DaysKind.EVERY_DAY -> Unit
 
-            DaysKind.WEEKDAYS -> Weekdays(draft.weekdays) { onChange(draft.copy(weekdays = it)) }
+            DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, words) { onChange(draft.copy(weekdays = it)) }
 
             DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, Modifier.fillMaxWidth()) { onChange(draft.copy(interval = it)) }
 
@@ -80,8 +81,7 @@ private val DaysKind.label get() = when (this) {
 }
 
 @Composable
-private fun Weekdays(chosen: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
-    val words = rememberWords()
+private fun Weekdays(chosen: Set<DayOfWeek>, words: Words, onChange: (Set<DayOfWeek>) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
             val isChosen = day in chosen
@@ -103,9 +103,9 @@ private fun NumberField(@StringRes label: Int, number: String, modifier: Modifie
 private enum class EditedDate { FIRST, LAST }
 
 @Composable
-fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, onChange: (MedDraft) -> Unit) {
+fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, today: LocalDate, onChange: (MedDraft) -> Unit) {
     var edited by rememberSaveable { mutableStateOf<EditedDate?>(null) }
-    val words = rememberWords()
+    val words = rememberWords(today)
     Column {
         DateRow(R.string.first_day, words.day(draft.start), onChoose = { edited = EditedDate.FIRST })
         val end = draft.end
@@ -123,7 +123,7 @@ fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, onChange: (MedDra
             onChange(draft.copy(start = it))
         }
 
-        EditedDate.LAST -> DateDialog(draft.end ?: maxOf(draft.start, LocalDate.now()), earliest = draft.start, onDismiss = { edited = null }) {
+        EditedDate.LAST -> DateDialog(draft.end ?: maxOf(draft.start, today), earliest = draft.start, onDismiss = { edited = null }) {
             edited = null
             onChange(draft.copy(end = it))
         }

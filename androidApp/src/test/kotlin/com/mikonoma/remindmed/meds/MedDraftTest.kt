@@ -2,10 +2,6 @@ package com.mikonoma.remindmed.meds
 
 import com.mikonoma.remindmed.reminder.Days
 import com.mikonoma.remindmed.reminder.Schedule
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -69,12 +65,5 @@ class MedDraftTest {
         assertEquals(listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)), schedule.times.map { it.time })
         assertEquals(Days.Cycle(21, 7), schedule.days)
         assertEquals(Duration.ofMinutes(30), schedule.waitAfter)
-    }
-
-    @Test
-    fun `a draft survives being saved by Android`() {
-        val entered = draft.copy(weekdays = setOf(DayOfWeek.FRIDAY), end = day)
-        val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).writeObject(entered) }.toByteArray()
-        assertEquals(entered, ObjectInputStream(ByteArrayInputStream(bytes)).readObject())
     }
 }

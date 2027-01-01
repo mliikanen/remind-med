@@ -5,7 +5,7 @@ import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.store.Med
-import java.io.Serializable
+import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -14,16 +14,14 @@ import java.util.UUID
 
 enum class DaysKind { EVERY_DAY, WEEKDAYS, INTERVAL, CYCLE }
 
-data class DraftTime(val time: LocalTime, val amount: String, val id: String = newId()) : Serializable {
-    private companion object {
-        const val serialVersionUID = 1L
-    }
-}
+@Serializable
+data class DraftTime(@Serializable(LocalTimeSerializer::class) val time: LocalTime, val amount: String, val id: String = newId())
 
 /** What keeps a draft from being saved. */
 enum class DraftProblem { NO_NAME, SAME_TIME_TWICE, NO_WEEKDAY, BAD_INTERVAL, BAD_CYCLE, ENDS_BEFORE_START }
 
-/** What the user has entered in the med form, valid or not. Serializable, so that it is kept when Android ends the process. */
+/** What the user has entered in the med form, valid or not. It can be saved, so that it is kept when Android ends the process. */
+@Serializable
 data class MedDraft(
     val id: String = newId(),
     val name: String = "",
@@ -33,12 +31,12 @@ data class MedDraft(
     val interval: String = "2",
     val daysOn: String = "21",
     val daysOff: String = "7",
-    val start: LocalDate,
-    val end: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val start: LocalDate,
+    @Serializable(LocalDateSerializer::class) val end: LocalDate? = null,
     val isAlone: Boolean = false,
     val waitMinutes: Long = DEFAULT_WAIT,
-    val pausedUntil: LocalDate? = null,
-) : Serializable {
+    @Serializable(LocalDateSerializer::class) val pausedUntil: LocalDate? = null,
+) {
 
     val problems: Set<DraftProblem>
         get() = buildSet {
@@ -85,7 +83,6 @@ data class MedDraft(
 
     companion object {
         val WAITS = listOf(0L, 15L, 30L, 45L, 60L, 90L, 120L)
-        private const val serialVersionUID = 1L
         private val MORNING = LocalTime.of(8, 0)
         private const val DEFAULT_WAIT = 30L
         private const val LONGEST_INTERVAL = 365

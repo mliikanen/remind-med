@@ -5,6 +5,7 @@ A check goes in the lowest level that can make it.
 | Level | Covers | Run |
 |---|---|---|
 | Unit tests | Schedules, grouping, waiting, answers, snooze, recovery, storage and its migrations | `./gradlew testFakeDebugUnitTest` |
+| Processor tests | What each screen shows and does, without Android: `TestApp` has the real app below it, with a clock the test moves | `./gradlew testFakeDebugUnitTest` |
 | Maestro flows | Each feature end to end, in the `fake` app | `maestro/run.sh <area>` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
 | By hand on the Pixel | Real sound, overnight idle, physical buttons | `docs/pixel-checklist.md` |
