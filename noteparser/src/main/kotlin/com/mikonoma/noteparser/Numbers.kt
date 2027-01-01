@@ -45,7 +45,10 @@ private val ARTICLES = setOf("a", "an")
 
 /** "Twice a day" says nothing of an amount, and "a half tablet" isn't one. */
 private val NOT_ONE = Regex("day|week|month|night|time|meal|half|quarter")
-private val FRACTION = Regex("""(?:(\d+)[ \t\u00A0]+)?(\d+)[ \t\u00A0]*/[ \t\u00A0]*(\d+)""")
+
+/** The number after "klo" is an hour, and not part of the amount that follows. Not so the "at" that ends "otat". */
+private const val NOT_AN_HOUR = """(?<!(?<!\p{L})(?:klo|kello|kl|at)\.?[ \u00A0]?)"""
+private val FRACTION = Regex("""(?:$NOT_AN_HOUR(?<!\d)(\d+)[ \t\u00A0]+)?(\d+)[ \t\u00A0]*/[ \t\u00A0]*(\d+)""")
 
 /** The "quarters" of "three quarters". Of several, it has to be in the plural: "two half tablets" are something else. */
 private val PARTS = listOf(2 to "half|puolik\\p{L}*", 3 to "third|kolmasosa|kolmannes", 4 to "quarter|neljäsosa|neljännes").map { (of, word) ->
@@ -65,7 +68,7 @@ private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3}){2,}|(?:\.\d{3}){2,}|(
  * "1,000" is a thousand in the US and one in Finland, and "1.000" is the other way around. "1 500 mg" is 1500 mg, or one of 500 mg.
  * "0,125" is clear, and so is the 8 of "klo 8 100 mg".
  */
-private val AMBIGUOUS = Regex("""(?<![\d.,])(?<!(?:klo|kello|kl|at)\.?[ \u00A0]?)[1-9]\d{0,2}[., \u00A0]\d{3}(?![\d.,]\d|\d)""")
+private val AMBIGUOUS = Regex("""(?<![\d.,])$NOT_AN_HOUR[1-9]\d{0,2}[., \u00A0]\d{3}(?![\d.,]\d|\d)""")
 private val NEGATIVE = Regex("""(?<![^\s(])[-–−]\s*[\d.,]""")
 private val TOKEN = Regex("""${FRACTION.pattern}|${THOUSANDS.pattern}|${AMBIGUOUS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
 

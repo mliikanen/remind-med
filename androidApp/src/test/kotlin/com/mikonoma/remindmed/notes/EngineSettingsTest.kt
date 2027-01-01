@@ -10,11 +10,14 @@ import com.mikonoma.remindmed.TestApp.Companion.KEY
 import com.mikonoma.remindmed.TestApp.TestEngine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -127,6 +130,42 @@ class EngineSettingsTest {
         }
         app.notes.read("1 tabletti")
         assertNull(item().problem)
+    }
+
+    /** The user's choice comes just after the answer was found to be about the chosen model, and before its problem is saved. */
+    @Test
+    fun `a choice made while an answer is being saved isn't given the problem of the one before`() {
+        val stored = ConcurrentHashMap<String, String>()
+        val values = object : PrivateValues {
+            override fun get(name: String) = stored[name]
+
+            override fun set(name: String, value: String?) {
+                if (value == null) stored.remove(name) else stored[name] = value
+            }
+        }
+        var onKeyRead = {}
+        val cipher = object : KeyCipher {
+            override fun encrypt(text: String) = text
+
+            override fun decrypt(text: String) = text.also { onKeyRead() }
+        }
+        val settings = EngineSettings(listOf(TestEngine()), SavedSetup(values, cipher), Dispatchers.IO)
+        runBlocking {
+            settings.connect("one", key)
+            settings.chooseModel("one", tested)
+            val used = assertNotNull(settings.ready())
+            var choosing: Job? = null
+            onKeyRead = {
+                onKeyRead = {}
+                choosing = launch(Dispatchers.IO) { settings.chooseModel("one", ChosenModel("candidate", "Candidate 1")) }
+                // It has to wait for its turn, so this runs out. Without turns it would be done by then.
+                runBlocking { withTimeoutOrNull(300) { choosing.join() } }
+            }
+            settings.saveProblem(used, FailureKind.MODEL_GONE)
+            assertNotNull(choosing).join()
+        }
+        assertEquals("Candidate 1", item(settings).model?.name)
+        assertNull(item(settings).problem)
     }
 
     @Test

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -74,6 +76,7 @@ class EngineSettings(
     private val now: () -> Instant = Instant::now,
 ) {
     private val changes = MutableStateFlow(0)
+    private val writing = Mutex()
 
     val choice: Flow<EngineChoice> = changes.map { read() }.flowOn(dispatcher)
 
@@ -122,8 +125,9 @@ class EngineSettings(
         saved.key(engine.id)?.let { ReadyEngine(engine, Model(model.id, model.name, verdict, canLimitThinking = model.canLimitThinking), it) }
     }
 
+    /** One at a time, as [saveProblem] first looks at what the user may be changing. */
     private suspend fun change(write: () -> Unit) = withContext(dispatcher) {
-        write()
+        writing.withLock { write() }
         changes.update { it + 1 }
     }
 

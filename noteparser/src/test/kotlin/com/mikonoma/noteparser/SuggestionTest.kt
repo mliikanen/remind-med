@@ -246,6 +246,10 @@ class SuggestionTest {
         val expected = mapOf(
             "1 / 2 tablettia" to numbers("0.5"),
             "1  1/2 tablettia" to numbers("1.5"),
+            "klo 8 1/2 tablettia" to numbers("8", "0.5"),
+            "klo. 18 1½ tablettia" to numbers("18", "1.5"),
+            "at 8 1/2 tablet" to numbers("8", "0.5"),
+            "otat 1 1/2 tablettia" to numbers("1.5"),
             "one half tablet" to numbers("0.5"),
             "1 half tablet" to numbers("0.5"),
             "one quarter tablet" to numbers("0.25"),
@@ -279,6 +283,7 @@ class SuggestionTest {
         accepts("10000 IU", "10 000 IU aamulla")
         accepts("1250000 IU", "1 250 000 IU aamulla")
         accepts("100 mg", "klo 8 100 mg")
+        refusesAmount("1,000 mg", "otat 1 000 mg")
         refusesAmount("1.000 mg", "1,000 mg aamulla")
         refusesAmount("1,000 mg", "1 mg aamulla")
         refusesAmount("1,000 mg", "1000 mg aamulla")
