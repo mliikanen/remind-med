@@ -116,6 +116,14 @@ class EncryptedHttpTest {
     }
 
     @Test
+    fun `without a body it only asks, and a long response is refused`() = runBlocking {
+        server.createContext("/") { it.reply(200, it.requestMethod + "x".repeat(100)) }
+        assertEquals("GET" + "x".repeat(100), http.send(HttpRequest("$address/", emptyMap(), body = null)).body)
+        assertFailsWith<IOException> { http.send(HttpRequest("$address/", emptyMap(), body = null, maxBytes = 50)) }
+        Unit
+    }
+
+    @Test
     fun `an error's body is returned too`() = runBlocking {
         for (status in listOf(400, 402, 429, 500)) {
             server.createContext("/$status") { it.reply(status, "why") }

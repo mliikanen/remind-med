@@ -1,0 +1,81 @@
+{
+  "data": [
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "provider_name": "Google",
+      "supported_parameters": [
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "provider_name": "Amazon Bedrock",
+      "supported_parameters": [
+        "reasoning",
+        "response_format"
+      ]
+    },
+    {
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "provider_name": "Google",
+      "supported_parameters": [
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "provider_name": "Amazon Bedrock",
+      "supported_parameters": [
+        "reasoning",
+        "response_format"
+      ]
+    },
+    {
+      "model_id": "mistralai/mistral-5-flash",
+      "provider_name": "Mistral",
+      "supported_parameters": [
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "model_id": "z-ai/glm-5.3:free",
+      "provider_name": "Decart",
+      "supported_parameters": [
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "model_id": "inclusionai/lingsante-3.1-air-vl",
+      "provider_name": "DeepInfra",
+      "supported_parameters": [
+        "reasoning",
+        "structured_outputs",
+        "response_format"
+      ]
+    },
+    {
+      "model_id": "inference-net/schematron-v2-turbo",
+      "provider_name": "InferenceNet",
+      "supported_parameters": [
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "model_id": "inference-net/schematron-v2-turbo",
+      "provider_name": "InferenceNet",
+      "supported_parameters": [
+        "response_format",
+        "structured_outputs"
+      ]
+    }
+  ]
+}

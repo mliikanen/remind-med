@@ -84,9 +84,9 @@ class EnginesTest {
         for (engine in engines) {
             val request = engine.request(question, engine.models.first(), key)
             assertTrue(request.url.startsWith("https://"), request.url)
-            assertFalse(key.value in request.url || key.value in request.body, engine.id)
+            assertFalse(key.value in request.url || key.value in request.body.orEmpty(), engine.id)
             assertTrue(request.headers.values.any { key.value in it }, engine.id)
-            val parts = Json.parseToJsonElement(request.body).everything()
+            val parts = Json.parseToJsonElement(request.body.orEmpty()).everything()
             for (part in listOf(
                 JsonPrimitive(question.note),
                 JsonPrimitive(question.instructions),
@@ -103,7 +103,7 @@ class EnginesTest {
             assertEquals(engine.models.map { it.id }.distinct(), engine.models.map { it.id })
             val model = engine.models.first()
             val question = NoteParser.question("1 tabletti")
-            val (request, other) = listOf(model, model.copy(id = "other-1")).map { engine.request(question, it, key) }.map { it.url + it.body }
+            val (request, other) = listOf(model, model.copy(id = "other-1")).map { engine.request(question, it, key) }.map { it.url + it.body.orEmpty() }
             assertTrue(model.id in request && "other-1" in other)
             assertFalse("other-1" in request || model.id in other)
         }

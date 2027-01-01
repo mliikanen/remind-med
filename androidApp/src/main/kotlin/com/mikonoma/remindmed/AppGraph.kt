@@ -44,7 +44,7 @@ class AppGraph(private val context: Context) {
 
     val engineSettings by lazy { EngineSettings(noteEngines, savedSetup) }
 
-    private val parser by lazy { NoteParser(noteHttp) }
+    val parser by lazy { NoteParser(noteHttp) }
 
     val notes by lazy { NoteReader(engineSettings, parser) }
 

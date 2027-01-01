@@ -130,7 +130,7 @@ class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcess
 class ModelsNavKey(private val graph: AppGraph) : ScreenNavKey<ModelsProcessor> {
     override val serialKey = "models"
 
-    override fun createProcessor() = ModelsProcessor(graph.engineSettings)
+    override fun createProcessor() = ModelsProcessor(graph.engineSettings, graph.parser)
 
     override val screen: @Composable (ScreenContext<ModelsProcessor>) -> Unit = { context ->
         ModelsScreen(context.processor, onClose = { ifOnTop(context) { onBack() } })

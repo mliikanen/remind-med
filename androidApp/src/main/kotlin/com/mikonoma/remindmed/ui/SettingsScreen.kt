@@ -154,6 +154,7 @@ private fun ChosenModel(service: EngineItem, onIntent: (SettingsIntent) -> Unit)
         Text(stringResource(R.string.connected_no_model, service.name))
     } else {
         Text(stringResource(R.string.connected_with_model, model.name, service.name))
+        Text(costText(model.price), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!service.isModelTested) Text(stringResource(R.string.model_untested))
     }
     FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }) {

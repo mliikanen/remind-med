@@ -1,4 +1,4 @@
-# A model that can't be used stays chosen, and the app says which one it is and why, also after a restart. Only the user changes it.
+# A model that can't be used stays chosen, and the app says which one it is and why, also after a restart. Only the user changes it, also to one that is untested.
 appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
@@ -28,11 +28,23 @@ appId: com.mikonoma.remindmed.fake.debug
 - assertVisible: "Scripted can't be used now"
 - assertVisible: "Notes are read by Scripted Paid.*"
 - tapOn: "Change model"
+- assertNotVisible: "Scripted Careless"
+- tapOn: "More models.*"
+- scrollUntilVisible:
+    element: "Scripted Careless"
 - tapOn: "Scripted Careless"
 - assertVisible: "It made too many mistakes in our tests.*"
 - tapOn: "Cancel"
-- tapOn: "Scripted Free"
-- assertVisible: "Notes are read by Scripted Free.*"
+- scrollUntilVisible:
+    element: "Search models"
+    direction: UP
+- tapOn: "Search models"
+- inputText: "somebody"
+- hideKeyboard
+- assertNotVisible: "Scripted Careless"
+- tapOn: "Somebody's Model"
+- assertVisible: "Notes are read by Somebody's Model.*"
+- assertVisible: "This model hasn't been tested with the app.*"
 - assertNotVisible: "Scripted can't be used now"
 - tapOn: "Disconnect"
 - assertVisible: "Connect Scripted"

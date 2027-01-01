@@ -1,5 +1,6 @@
 package com.mikonoma.noteparser
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -14,6 +15,9 @@ interface Engine {
     /** Those that we have evaluated or mean to. None of them is a default: the user chooses. */
     val models: List<Model>
     val connection: Connection
+
+    /** How to ask what models the provider has now, if it tells. */
+    val catalogue: Catalogue? get() = null
 
     fun request(question: Question, model: Model, key: ApiKey): HttpRequest
 
@@ -36,6 +40,7 @@ enum class Verdict {
 }
 
 /** In dollars for a million tokens. */
+@Serializable
 data class Price(val input: Double, val output: Double) {
     val isFree get() = input == 0.0 && output == 0.0
 
@@ -76,7 +81,8 @@ sealed interface Connection {
 /** Everything an engine is told. [note] is the only thing in it that comes from the user. */
 class Question(val instructions: String, val note: String, val schema: JsonObject)
 
-class HttpRequest(val url: String, val headers: Map<String, String>, val body: String)
+/** Without a [body] it only asks for what is at the [url]. */
+class HttpRequest(val url: String, val headers: Map<String, String>, val body: String?, val maxBytes: Int = 1_000_000)
 
 class HttpResponse(val status: Int, val body: String)
 

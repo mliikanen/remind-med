@@ -2,6 +2,7 @@ package com.mikonoma.remindmed
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Catalogue
 import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
@@ -103,7 +104,7 @@ class TestApp : ExternalResource() {
 
     private val service = TestEngine()
     val engineSettings = settingsWith(service)
-    private val parser = NoteParser { onNote(it.body) }
+    val parser = NoteParser { onNote(it.body.orEmpty()) }
     val notes = NoteReader(engineSettings, parser)
     val connecting = Connecting(listOf(service), engineSettings, saved, parser, dispatcher) { now }
 
@@ -154,6 +155,7 @@ class TestApp : ExternalResource() {
     class TestEngine(
         override val id: String = "one",
         override val models: List<Model> = listOf(Model("tested", "Tested 1", Verdict.TESTED), Model("candidate", "Candidate 1", Verdict.CANDIDATE)),
+        override val catalogue: Catalogue? = null,
     ) : Engine {
         override val name = "Service $id"
         override val connection = object : Connection.SignIn {

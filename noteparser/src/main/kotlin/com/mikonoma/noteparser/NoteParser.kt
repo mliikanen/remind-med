@@ -1,6 +1,9 @@
 package com.mikonoma.noteparser
 
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -26,6 +29,12 @@ class NoteParser(private val http: Http = EncryptedHttp()) {
         send(signIn.exchange(code, attempt.verifier), Connected::Failed) { response ->
             signIn.key(response)?.let { Connected.WithKey(it) } ?: Connected.Failed(FailureKind.OTHER)
         }
+
+    /** What the provider has now, or null if that can't be told. */
+    suspend fun list(catalogue: Catalogue): Listing? {
+        val responses = coroutineScope { catalogue.requests.map { async { send(it, { null }, { response -> response }) } }.awaitAll() }
+        return if (null in responses) null else catalogue.read(responses.filterNotNull())
+    }
 
     private suspend fun <T> send(request: HttpRequest, failed: (FailureKind) -> T, read: (HttpResponse) -> T): T = try {
         read(withTimeout(TIMEOUT_MS) { http.send(request) })

@@ -26,7 +26,7 @@ class OpenRouterTest {
     @Test
     fun `only those who don't keep the note may run the model`() {
         for (model in OpenRouter.models) {
-            val provider = Json.parseToJsonElement(OpenRouter.request(question, model, key).body)["provider"]
+            val provider = Json.parseToJsonElement(OpenRouter.request(question, model, key).body.orEmpty())["provider"]
             assertEquals(listOf("deny", "true", "true"), listOf("data_collection", "zdr", "require_parameters").map { provider[it].text })
         }
     }
@@ -34,7 +34,7 @@ class OpenRouterTest {
     /** OpenRouter would go on to another model by itself if it were given one, and that could cost money the user hasn't agreed to. */
     @Test
     fun `it never names a second model`() {
-        val body = Json.parseToJsonElement(OpenRouter.request(question, OpenRouter.models.first(), key).body)
+        val body = Json.parseToJsonElement(OpenRouter.request(question, OpenRouter.models.first(), key).body.orEmpty())
         assertEquals(null, body["models"])
         assertEquals(null, body["route"])
     }
@@ -42,8 +42,8 @@ class OpenRouterTest {
     @Test
     fun `a model that can't be told how much to think isn't`() {
         val model = OpenRouter.models.first()
-        assertTrue("reasoning" in OpenRouter.request(question, model, key).body)
-        assertFalse("reasoning" in OpenRouter.request(question, model.copy(canLimitThinking = false), key).body)
+        assertTrue("reasoning" in OpenRouter.request(question, model, key).body.orEmpty())
+        assertFalse("reasoning" in OpenRouter.request(question, model.copy(canLimitThinking = false), key).body.orEmpty())
     }
 }
 
@@ -80,7 +80,7 @@ class SignInTest {
     @Test
     fun `the code becomes a key`() {
         val connected = connect { request ->
-            val body = Json.parseToJsonElement(request.body)
+            val body = Json.parseToJsonElement(request.body.orEmpty())
             assertEquals(listOf("code-1", attempt.verifier, "S256"), listOf("code", "code_verifier", "code_challenge_method").map { body[it].text })
             assertTrue(request.url.startsWith("https://openrouter.ai/"))
             HttpResponse(200, """{"key":"sk-or-v1-secret-0123456789","user_id":"user_1"}""")

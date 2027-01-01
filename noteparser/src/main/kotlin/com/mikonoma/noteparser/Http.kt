@@ -43,36 +43,36 @@ class EncryptedHttp internal constructor(private val isAllowed: (URL) -> Boolean
     }
 
     private fun HttpURLConnection.exchange(request: HttpRequest): HttpResponse {
-        val body = request.body.toByteArray()
         instanceFollowRedirects = false
         connectTimeout = TIMEOUT_MS
         readTimeout = TIMEOUT_MS
-        requestMethod = "POST"
-        doOutput = true
         useCaches = false
-        // Also keeps Java from sending the request again by itself.
-        setFixedLengthStreamingMode(body.size)
-        setRequestProperty("Content-Type", "application/json")
         request.headers.forEach { (name, value) -> setRequestProperty(name, value) }
-        outputStream.use { it.write(body) }
+        request.body?.toByteArray()?.let { body ->
+            requestMethod = "POST"
+            doOutput = true
+            // Also keeps Java from sending the request again by itself.
+            setFixedLengthStreamingMode(body.size)
+            setRequestProperty("Content-Type", "application/json")
+            outputStream.use { it.write(body) }
+        }
         val status = responseCode
         val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) inputStream else errorStream
-        return HttpResponse(status, stream?.use { it.readLimited() }.orEmpty())
+        return HttpResponse(status, stream?.use { it.readLimited(request.maxBytes) }.orEmpty())
     }
 
-    private fun InputStream.readLimited(): String {
+    private fun InputStream.readLimited(maxBytes: Int): String {
         val bytes = ByteArrayOutputStream()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         while (true) {
             val count = read(buffer)
             if (count < 0) return bytes.toString("UTF-8")
             bytes.write(buffer, 0, count)
-            if (bytes.size() > MAX_BYTES) throw IOException("The response is too long")
+            if (bytes.size() > maxBytes) throw IOException("The response is too long")
         }
     }
 
     private companion object {
         const val TIMEOUT_MS = 30_000
-        const val MAX_BYTES = 1_000_000
     }
 }

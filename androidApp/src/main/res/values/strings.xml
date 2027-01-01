@@ -189,6 +189,21 @@
     <string name="choose_model_text">The model reads your notes, and its cost is charged to your %1$s account. The app never changes it for you.</string>
     <string name="models_tested">Tested with this app</string>
     <string name="models_not_recommended">Not recommended</string>
+    <string name="models_tested_hint">Passed our tests with made-up notes. The best come first.</string>
+    <string name="models_promising">Promising, not tested</string>
+    <string name="models_promising_hint">Newer or bigger relatives of the tested ones.</string>
+    <string name="models_untested">Not tested</string>
+    <string name="models_untested_hint">We don\'t know how well these read notes.</string>
+    <string name="models_not_recommended_hint">Made too many mistakes in our tests, or will end soon.</string>
+    <string name="models_not_loaded">The list at %1$s couldn\'t be loaded, so prices and other models don\'t show.</string>
+    <string name="more_models">More models (%1$d)</string>
+    <string name="search_models">Search models</string>
+    <string name="model_ends">Ends on %1$s</string>
+    <string name="use_anyway_ends">It will end soon, and you will have to choose another one then.</string>
+    <plurals name="models_left_out">
+        <item quantity="one">%1$d other model isn\'t shown: it can\'t give answers the app can read, or may keep your notes.</item>
+        <item quantity="other">%1$d other models aren\'t shown: they can\'t give answers the app can read, or may keep your notes.</item>
+    </plurals>
     <string name="model_untested">This model hasn\'t been tested with the app. Check what it fills in with extra care.</string>
     <string name="use_anyway">Use anyway</string>
     <string name="use_anyway_title">Use %1$s?</string>

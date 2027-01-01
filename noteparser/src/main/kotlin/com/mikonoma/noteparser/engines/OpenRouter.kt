@@ -28,12 +28,14 @@ object OpenRouter : Engine {
         Model("mistralai/mistral-5-flash", "Mistral 5 Flash", Verdict.CANDIDATE, Price(0.084, 0.24)),
         Model("openai/gpt-6-luna", "GPT-6 Luna", Verdict.CANDIDATE, Price(0.1, 0.5)),
         Model("anthropic/claude-haiku-5.5", "Claude Haiku 5.5", Verdict.CANDIDATE, Price(0.1, 0.5)),
+        Model("mistralai/ministral-14b-2512", "Ministral 3 14B", Verdict.CANDIDATE, Price(0.2, 0.2), canLimitThinking = false),
         Model("openai/gpt-oss-120b", "gpt-oss-120b", Verdict.CANDIDATE, Price(0.09, 0.36)),
         Model("deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", Verdict.CANDIDATE, Price(0.13, 0.59)),
         Model("google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", Verdict.CANDIDATE, Price(0.3, 2.5)),
         Model("google/gemini-3.8-flash", "Gemini 3.8 Flash", Verdict.CANDIDATE, Price(1.65, 8.25)),
     )
     override val connection = OpenRouterSignIn
+    override val catalogue = OpenRouterCatalogue
 
     override fun request(question: Question, model: Model, key: ApiKey): HttpRequest {
         val body = buildJsonObject {

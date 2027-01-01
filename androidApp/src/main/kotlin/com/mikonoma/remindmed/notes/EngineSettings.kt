@@ -1,10 +1,12 @@
 package com.mikonoma.remindmed.notes
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Catalogue
 import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Model
+import com.mikonoma.noteparser.Price
 import com.mikonoma.noteparser.Verdict
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +24,13 @@ import java.time.Instant
  * any more.
  */
 @Serializable
-data class ChosenModel(val id: String, val name: String, val canLimitThinking: Boolean = true)
+data class ChosenModel(
+    val id: String,
+    val name: String,
+    val canLimitThinking: Boolean = true,
+    /** When it was chosen. */
+    val price: Price? = null,
+)
 
 /** Why the service couldn't be used the last time, if that doesn't pass by itself. */
 @Serializable
@@ -33,6 +41,7 @@ data class EngineItem(
     val id: String,
     val name: String,
     val connection: Connection,
+    val catalogue: Catalogue?,
     /** Those that we have evaluated. */
     val models: List<Model>,
     val keyEnding: String?,
@@ -109,6 +118,7 @@ class EngineSettings(
                 engine.id,
                 engine.name,
                 engine.connection,
+                engine.catalogue,
                 engine.models,
                 saved.key(engine.id)?.ending,
                 saved.model(engine.id),

@@ -27,8 +27,8 @@
 - [x] 4.5 Let `--save` continue an unfinished run on another day; test it
 - [ ] 4.6 Evaluate the free GLM-5.3, and measure how often it answers over a few days
 - [x] 4.7 Evaluate a few cheap paid models, which needs credit on the developer's account
-- [ ] 4.8 Read OpenRouter's live lists of models and of private endpoints, and group them by design decision 9; tests with a recorded, shortened list for each group, those left out, and an end date
-- [ ] 4.9 Ask a model about reasoning only if it supports that; test both requests, and evaluate one model of each kind
+- [x] 4.8 Read OpenRouter's live lists of models and of private endpoints, and group them by design decision 9; tests with a recorded, shortened list for each group, those left out, and an end date
+- [x] 4.9 Ask a model about reasoning only if it supports that; test both requests, and evaluate one model of each kind
 - [ ] 4.10 Go through the results with the user, and settle the bar, the verdicts, and whether "promising" predicts anything
 
 ## 5. Connecting and settings
@@ -38,8 +38,8 @@
 - [x] 5.3 Add `EngineSettings` with keys encrypted by Android Keystore; test the repository with a stand-in for the Keystore, including a key that can't be decrypted
 - [x] 5.4 Keep the chosen model in `EngineSettings`, starting with none and set only by the user's choice. Add a unit test that no model is chosen after installing, connecting, a failure, an update with other models, or when only one is offered, and that nothing is sent without one. Write the reasoning of design decision 8 in the test and in `EngineSettings`
 - [x] 5.5 Save the chosen model's name and the last lasting problem with the choice, set from answers and cleared as in design decision 8; tests for each problem, after a restart, for a model that neither the app nor the service knows, and that a problem doesn't block the next try
-- [ ] 5.6 Add the list of models to choose from, shared by the form and the settings, with groups, costs, end dates, search and confirming one that isn't recommended; processor tests, including without a connection
-- [ ] 5.7 Change the settings screen to connecting, the model with its cost, why the service can't be used, and disconnecting, with the choice of engine and the key field only when needed; remove the test button; processor tests, including that no state holds a key
+- [x] 5.6 Add the list of models to choose from, shared by the form and the settings, with groups, costs, end dates, search and confirming one that isn't recommended; processor tests, including without a connection
+- [x] 5.7 Change the settings screen to connecting, the model with its cost, why the service can't be used, and disconnecting, with the choice of engine and the key field only when needed; remove the test button; processor tests, including that no state holds a key
 - [x] 5.8 Move `INTERNET` to the main manifest and change `CheckReleaseContents`; check that it still fails with Kide's debug tools in a release
 
 ## 6. Filling in the form

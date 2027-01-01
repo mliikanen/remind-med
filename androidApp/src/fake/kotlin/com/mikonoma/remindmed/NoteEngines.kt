@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Catalogue
 import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
@@ -8,6 +9,8 @@ import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Http
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
+import com.mikonoma.noteparser.ListedModel
+import com.mikonoma.noteparser.Listing
 import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.Price
 import com.mikonoma.noteparser.Question
@@ -26,6 +29,7 @@ val noteHttp: Http = Http(ScriptedEngine::reply)
 private object ScriptedEngine : Engine {
     private const val URL = "scripted"
     private const val KEY_URL = "scripted-key"
+    private const val LIST_URL = "scripted-list"
     private const val OK = 200
     private const val SLOW_MS = 60_000L
 
@@ -48,13 +52,24 @@ private object ScriptedEngine : Engine {
         override fun key(response: HttpResponse) = ApiKey.of(response.body)
     }
 
+    override val catalogue = object : Catalogue {
+        override val requests = listOf(HttpRequest(LIST_URL, emptyMap(), body = null))
+
+        override fun read(responses: List<HttpResponse>) = Listing(
+            models.map { ListedModel(it.id, it.name, "Scripted", checkNotNull(it.price), canLimitThinking = true, added = 1) } +
+                ListedModel("unknown", "Somebody's Model", "Somebody", Price(0.0, 0.0), canLimitThinking = true, added = 1),
+            leftOut = 2,
+        )
+    }
+
     override fun request(question: Question, model: Model, key: ApiKey) = HttpRequest(URL, mapOf("model" to model.id), question.note)
 
     override fun answer(response: HttpResponse): EngineReply =
         if (response.status == OK) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.valueOf(response.body))
 
     suspend fun reply(request: HttpRequest): HttpResponse {
-        val note = request.body
+        val note = request.body.orEmpty()
+        if (request.url == LIST_URL) return HttpResponse(OK, "")
         if (request.url == KEY_URL) return HttpResponse(OK, "scripted-key-123456")
         if (request.headers["model"] == "withdrawn") return HttpResponse(0, FailureKind.MODEL_GONE.name)
         if (request.headers["model"] == "paid") return HttpResponse(0, FailureKind.NO_CREDIT.name)
