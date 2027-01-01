@@ -37,7 +37,7 @@ private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
     fun wake(now: Instant) = apply { outcome = rules.reconcile(state, now, zone) }
 
     fun answer(now: Instant, answer: Answer, vararg doses: DoseId) = apply {
-        outcome = Outcome(rules.answer(state, doses.toSet(), answer, now), null)
+        outcome = Outcome(rules.answer(state, doses.toSet(), answer, now, zone), null)
         wake(now)
     }
 

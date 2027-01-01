@@ -13,15 +13,15 @@ fun ReminderRules.save(state: AlarmState, schedule: Schedule, now: Instant, zone
 }
 
 /** Pauses [med] until the start of [until]. Like [delete], this ends its ringing dose as skipped. */
-fun ReminderRules.pause(state: AlarmState, med: MedId, until: LocalDate, now: Instant): AlarmState =
-    skipDue(state, med, now).change(med) { it.copy(pausedUntil = until) }
+fun ReminderRules.pause(state: AlarmState, med: MedId, until: LocalDate, now: Instant, zone: ZoneId): AlarmState =
+    skipDue(state, med, now, zone).change(med) { it.copy(pausedUntil = until) }
 
 fun ReminderRules.resume(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState = state.change(med) { it.resumed(now.local(zone)) }
 
-fun ReminderRules.delete(state: AlarmState, med: MedId, now: Instant): AlarmState =
-    skipDue(state, med, now).let { it.copy(schedules = it.schedules.filter { schedule -> schedule.med != med }) }
+fun ReminderRules.delete(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState =
+    skipDue(state, med, now, zone).let { it.copy(schedules = it.schedules.filter { schedule -> schedule.med != med }) }
 
-private fun ReminderRules.skipDue(state: AlarmState, med: MedId, now: Instant) =
-    answer(state, state.unanswered.map { it.id }.filterTo(mutableSetOf()) { it.med == med }, Answer.SKIPPED, now)
+private fun ReminderRules.skipDue(state: AlarmState, med: MedId, now: Instant, zone: ZoneId) =
+    answer(state, state.unanswered.map { it.id }.filterTo(mutableSetOf()) { it.med == med }, Answer.SKIPPED, now, zone)
 
 private fun AlarmState.change(med: MedId, change: (Schedule) -> Schedule) = copy(schedules = schedules.map { if (it.med == med) change(it) else it })

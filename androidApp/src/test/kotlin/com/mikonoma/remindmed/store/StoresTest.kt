@@ -159,11 +159,31 @@ class ForgottenDetailsTest {
         val old = id.copy(planned = id.planned.minusDays(99))
         val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING)), DAY)
         meds.add(Med(id.med, "Iron", mapOf(EVENING to "1 tablet")))
-        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(id), Dose(old))))
+        meds.keepDetails(AlarmState(listOf(schedule), listOf(Dose(id), Dose(old))))
         meds.forgetEarlyDetails(AlarmState(listOf(schedule), listOf(Dose(old))), DAY.atTime(12, 0))
         meds.add(Med(id.med, "Iron", mapOf(EVENING to "2 tablets"), revision = "2"))
         val details = meds.detailsOf(AlarmState(listOf(schedule.copy(revision = "2")), listOf(Dose(id), Dose(old))))
         assertEquals(listOf("2 tablets", "1 tablet"), listOf(id, old).map { details[it]?.amount })
+    }
+}
+
+class ReadDetailsTest {
+    private val meds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
+    private val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
+    private val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING)), DAY)
+
+    @Test
+    fun `reading an out of date state doesn't bring back its details`() {
+        meds.add(Med(id.med, "Iron", mapOf(EVENING to "1 tablet")))
+        val outOfDate = AlarmState(listOf(schedule), listOf(Dose(id)))
+        assertEquals(DoseDetails("Iron", "1 tablet"), meds.detailsOf(outOfDate)[id])
+        meds.forgetEarlyDetails(AlarmState(listOf(schedule)), DAY.atTime(12, 0))
+        meds.add(Med(id.med, "Iron", mapOf(EVENING to "2 tablets"), revision = "2"))
+        // A screen still reads the state from before the edit.
+        meds.detailsOf(outOfDate)
+        val edited = listOf(schedule.copy(revision = "2"))
+        meds.deleteOthers(edited)
+        assertEquals(DoseDetails("Iron", "2 tablets"), meds.detailsOf(AlarmState(edited, listOf(Dose(id))))[id])
     }
 }
 

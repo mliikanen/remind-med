@@ -85,7 +85,7 @@ class Overview(
     /** The next time anything rings that isn't due yet, or [med]. Doses that are being held back ring when their wait ends. */
     private fun nextOf(med: MedId?): LocalDateTime? {
         val held = state.waiting.until?.takeIf { med == null || state.waiting.doses.any { it.med == med } }?.local(zone)
-        return listOfNotNull(held, plan.next(now, med).firstOrNull()?.ringTime()).minOrNull()
+        return listOfNotNull(held, plan.next(now, med).firstOrNull()?.ringTime()).minByOrNull { it.at(zone) }
     }
 
     /** When it will ring, which is later than planned if a wait is still running then. */

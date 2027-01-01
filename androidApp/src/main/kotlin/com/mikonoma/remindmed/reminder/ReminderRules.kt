@@ -32,9 +32,9 @@ class ReminderRules(private val timing: Timing = Timing()) {
     }
 
     /** Records [answer] for those of [doses] that take one. Call [reconcile] afterwards. */
-    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant): AlarmState {
+    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant, zone: ZoneId): AlarmState {
         val asked = state.asked.mapTo(mutableSetOf()) { it.id }
-        val answered = state.copy(doses = state.doses.map { if (it.id in doses) it.answered(answer, at) else it }).withWaiting(at)
+        val answered = state.copy(doses = state.doses.map { if (it.id in doses) it.answered(answer, at) else it }).withWaiting(at, zone)
         // Meds that no longer wait are a new reminder, whatever the one before them was doing.
         return if (answered.asked.all { it.id in asked }) answered else answered.copy(phase = Phase.Idle)
     }
@@ -51,7 +51,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
 
     private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId): AlarmState {
         val due = Plan(schedules, timing.group, zone, doses).due(now)
-        if (due.isEmpty()) return withWaiting(now)
+        if (due.isEmpty()) return withWaiting(now, zone)
 
         // Of the reminders that came due while the app couldn't run, only the newest rings. Those due just now overlap, and so do all
         // that were held back by the same wait.
@@ -70,16 +70,16 @@ class ReminderRules(private val timing: Timing = Timing()) {
             if (planned in tooOld || latestOfMed[planned.id.med] != planned.id.planned) dose.missed() else dose
         }
         val missedNow = (replaced.map { ringTime(it.rings) } + tooOld.map { ringTime(it.rings) }).distinct().size
-        val updated = copy(doses = older + added, missedReminders = missedReminders + missedNow).withWaiting(now)
+        val updated = copy(doses = older + added, missedReminders = missedReminders + missedNow).withWaiting(now, zone)
         // A dose that has to wait doesn't disturb the reminder it waits for.
         val new = due.mapTo(mutableSetOf()) { it.id }
         return if (updated.asked.any { it.id in new }) updated.copy(phase = Phase.Ringing(now)) else updated
     }
 
     /** Works out what is held back by meds taken on their own (design decision 4). */
-    private fun AlarmState.withWaiting(now: Instant): AlarmState {
+    private fun AlarmState.withWaiting(now: Instant, zone: ZoneId): AlarmState {
         val until = waitEnd?.takeIf { it > now }
-        val first = unanswered.filter { it.waitAfter != null }.minByOrNull { it.rings }
+        val first = unanswered.filter { it.waitAfter != null }.minByOrNull { it.rings.at(zone) }
         val held = when {
             until != null -> unanswered
             first != null -> unanswered - first

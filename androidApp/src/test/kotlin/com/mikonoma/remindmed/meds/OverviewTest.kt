@@ -14,6 +14,7 @@ import com.mikonoma.remindmed.store.Med
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,13 +29,14 @@ class OverviewTest {
     private fun schedule(name: String, vararg times: String, wait: Duration? = null) =
         Schedule(MedId(name), times.map { DoseTime("$name $it", LocalTime.parse(it)) }, day, waitAfter = wait)
 
-    private fun at(time: String, on: LocalDate = day) = on.atTime(LocalTime.parse(time)).at(zone)
+    private fun at(time: String, on: LocalDate = day, zone: ZoneId = this.zone) = on.atTime(LocalTime.parse(time)).at(zone)
 
     private fun id(name: String, time: String) = DoseId(MedId(name), day.atTime(LocalTime.parse(time)))
 
     private fun AlarmState.at(time: String) = rules.reconcile(this, this@OverviewTest.at(time), zone).state
 
-    private fun AlarmState.answer(time: String, answer: Answer, dose: DoseId) = rules.answer(this, setOf(dose), answer, this@OverviewTest.at(time)).at(time)
+    private fun AlarmState.answer(time: String, answer: Answer, dose: DoseId) =
+        rules.answer(this, setOf(dose), answer, this@OverviewTest.at(time), zone).at(time)
 
     private fun overview(state: AlarmState, time: String): Overview {
         val meds = state.schedules.map { schedule -> Med(schedule.med, schedule.med.value, schedule.times.associate { it.time to "1 tablet" }) }
@@ -68,6 +70,20 @@ class OverviewTest {
         val held = overview(state.at("07:50"), "07:50")
         assertEquals(day.atTime(8, 2), held.next)
         assertEquals(mapOf("Thyroxine" to day.plusDays(1).atTime(7, 30), "Iron" to day.atTime(8, 2)), held.meds.associate { it.med.name to it.next })
+    }
+
+    @Test
+    fun `the end of a wait comes before a dose that the clock change moves past it`() {
+        // In Helsinki 03:30 doesn't exist on this day: it rings at 04:30. Thirty minutes from 02:45 is 04:15.
+        val helsinki = ZoneId.of("Europe/Helsinki")
+        val spring = LocalDate.of(2027, 3, 28)
+        fun time(time: String) = at(time, spring, helsinki)
+        val schedules = listOf(schedule("Thyroxine", "02:40", wait = window), schedule("Iron", "02:50"), schedule("Zinc", "03:30", wait = window))
+            .map { it.copy(start = spring) }
+        val due = rules.reconcile(AlarmState(schedules = schedules), time("02:40"), helsinki).state
+        val taken = rules.answer(due, due.asked.mapTo(mutableSetOf()) { it.id }, Answer.TAKEN, time("02:45"), helsinki)
+        val held = rules.reconcile(taken, time("02:50"), helsinki).state
+        assertEquals(spring.atTime(4, 15), Overview(held, emptyList(), emptyMap(), window, time("02:50"), helsinki).next)
     }
 
     @Test

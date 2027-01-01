@@ -48,7 +48,10 @@ class MedStore(driver: SqlDriver) {
 
     private fun List<Schedule>.revisions() = associate { it.med to it.revision }
 
-    /** Keeps the name and amount that each dose of [state] has now, unless they were kept before. */
+    /**
+     * Keeps the name and amount that each dose of [state] has now, unless they were kept before. Needed before a med changes, and only
+     * with the engine's current state.
+     */
     fun keepDetails(state: AlarmState) = queries.transaction {
         val revisions = state.schedules.revisions()
         state.doses.forEach { (id) ->
@@ -67,10 +70,19 @@ class MedStore(driver: SqlDriver) {
             .forEach { queries.deleteDetails(it.med.value, it.planned.toString()) }
     }
 
-    /** The details of the doses of [state], which are all that have come due lately. */
+    /**
+     * What each dose of [state] is called, and how much of it: as it was kept, or else as the med is now. This only reads, as [state] may
+     * be out of date by now.
+     */
     fun detailsOf(state: AlarmState): Map<DoseId, DoseDetails> = queries.transactionWithResult {
-        keepDetails(state)
         val since = state.doses.minOfOrNull { it.id.planned } ?: return@transactionWithResult emptyMap()
-        queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }.executeAsList().toMap()
+        val kept = queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }
+            .executeAsList().toMap()
+        val meds = meds(state.schedules).associateBy { it.id }
+        val current = state.doses.map { it.id }.filter { it.med in meds }.associateWith { dose ->
+            val med = meds.getValue(dose.med)
+            DoseDetails(med.name, med.amounts[dose.planned.toLocalTime()].orEmpty())
+        }
+        current + kept
     }
 }

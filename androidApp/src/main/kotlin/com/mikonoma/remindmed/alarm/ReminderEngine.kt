@@ -56,7 +56,7 @@ class ReminderEngine(
             rules().change(upToDate, now, zone)
         }
 
-    fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, _ -> rules().answer(state, doses, answer, now) }
+    fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, zone -> rules().answer(state, doses, answer, now, zone) }
 
     fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
 

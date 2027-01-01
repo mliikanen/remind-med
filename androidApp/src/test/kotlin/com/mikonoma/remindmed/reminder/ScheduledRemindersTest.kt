@@ -47,17 +47,17 @@ private class Day(vararg schedules: Schedule) {
     /** As after the phone was off: nothing happened before [time]. */
     fun startedAt(time: String) = apply { outcome = rules.reconcile(state, at(time), ZONE) }
 
-    fun answer(time: String, answer: Answer, vararg doses: DoseId) = change(at(time)) { rules.answer(it, doses.toSet(), answer, at(time)) }
+    fun answer(time: String, answer: Answer, vararg doses: DoseId) = change(at(time)) { rules.answer(it, doses.toSet(), answer, at(time), ZONE) }
 
     fun snooze(time: String) = change(at(time)) { rules.snooze(it, at(time)) }
 
     fun save(time: String, schedule: Schedule) = change(at(time)) { rules.save(it, schedule, at(time), ZONE) }
 
-    fun pause(time: String, med: MedId, until: LocalDate = Schedule.UNTIL_FURTHER_NOTICE) = change(at(time)) { rules.pause(it, med, until, at(time)) }
+    fun pause(time: String, med: MedId, until: LocalDate = Schedule.UNTIL_FURTHER_NOTICE) = change(at(time)) { rules.pause(it, med, until, at(time), ZONE) }
 
     fun resume(now: Instant, med: MedId) = change(now) { rules.resume(it, med, now, ZONE) }
 
-    fun delete(time: String, med: MedId) = change(at(time)) { rules.delete(it, med, at(time)) }
+    fun delete(time: String, med: MedId) = change(at(time)) { rules.delete(it, med, at(time), ZONE) }
 
     fun status(id: DoseId) = state.doses.find { it.id == id }?.status
 
@@ -188,6 +188,19 @@ class WaitingTest {
         assertFalse(day.rings)
         assertEquals(1, day.until("08:35").asked.size)
         assertTrue(day.rings)
+    }
+
+    @Test
+    fun `one that the clock change moves past another rings after it`() {
+        // 03:30 doesn't exist on this day: it rings at 04:30.
+        val day = LocalDate.of(2027, 3, 28)
+        val schedules = listOf(daily(A, "04:00", wait = HALF_HOUR), daily(B, "03:30", wait = HALF_HOUR)).map { it.copy(start = day) }
+        val rules = ReminderRules()
+        val first = rules.reconcile(AlarmState(schedules = schedules), at("04:00", day), ZONE).state
+        val both = rules.reconcile(first, at("04:30", day), ZONE).state
+        assertEquals(listOf(dose(A, "04:00", day)), both.asked.map { it.id })
+        val answered = rules.answer(both, setOf(dose(A, "04:00", day)), Answer.SKIPPED, at("04:31", day), ZONE)
+        assertEquals(listOf(dose(B, "03:30", day)), answered.asked.map { it.id })
     }
 
     @Test

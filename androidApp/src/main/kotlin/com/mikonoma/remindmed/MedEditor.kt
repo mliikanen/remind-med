@@ -29,12 +29,12 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
         cleanUp()
     }
 
-    fun pause(med: MedId, until: LocalDate) = engine.edit { state, now, _ -> pause(state, med, until, now) }
+    fun pause(med: MedId, until: LocalDate) = engine.edit { state, now, zone -> pause(state, med, until, now, zone) }
 
     fun resume(med: MedId) = engine.edit { state, now, zone -> resume(state, med, now, zone) }
 
     fun delete(med: MedId) {
-        engine.edit(before = { state, _ -> meds.keepDetails(state) }) { state, now, _ -> delete(state, med, now) }
+        engine.edit(before = { state, _ -> meds.keepDetails(state) }) { state, now, zone -> delete(state, med, now, zone) }
         cleanUp()
     }
 
