@@ -18,5 +18,8 @@ CREATE TABLE doseTime (
     effectiveFrom TEXT NOT NULL
 );
 
+-- The sample meds are gone, so none of them may go on ringing.
+UPDATE dose SET status = 'MISSED' WHERE status = 'UNANSWERED';
+
 ALTER TABLE dose ADD COLUMN rings TEXT;
 ALTER TABLE dose ADD COLUMN waitAfter INTEGER;

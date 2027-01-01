@@ -209,9 +209,18 @@ class WaitingTest {
     }
 
     @Test
-    fun `moving the clock back doesn't prolong the wait`() {
-        val day = morning(daily(A, "07:35")).answer("07:40", Answer.TAKEN, first).clockSetTo(at("07:36"))
-        assertTrue(day.rings)
+    fun `after the clock moved back, a wait is never longer than its full length`() {
+        val day = morning(daily(A, "07:35")).answer("07:40", Answer.TAKEN, first).clockSetTo(at("07:10"))
+        assertEquals(at("07:40"), day.outcome.wakeAt)
+        assertTrue(day.until("07:40").rings)
+    }
+
+    @Test
+    fun `a small clock correction doesn't end a wait`() {
+        val day = morning(daily(A, "07:35")).answer("07:40", Answer.TAKEN, first).clockSetTo(at("07:40").minusMillis(300))
+        assertFalse(day.rings)
+        assertFalse(day.until("08:09").rings)
+        assertTrue(day.until("08:10").rings)
     }
 
     @Test

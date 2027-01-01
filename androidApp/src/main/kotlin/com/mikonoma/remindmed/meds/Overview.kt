@@ -83,7 +83,7 @@ class Overview(
     }
 
     /** When it will ring, which is later than planned if a wait is still running then. */
-    private fun PlannedDose.ringTime(): LocalDateTime = state.waitEnd(now)?.takeIf { it > rings.at(zone) }?.local(zone) ?: rings
+    private fun PlannedDose.ringTime(): LocalDateTime = state.waitEnd?.takeIf { it > rings.at(zone) }?.local(zone) ?: rings
 
     private fun PlannedDose.ringsWith(other: PlannedDose) = rings == other.rings && id.med != other.id.med && waitAfter == null && other.waitAfter == null
 

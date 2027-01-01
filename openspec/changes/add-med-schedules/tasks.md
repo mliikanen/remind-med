@@ -34,7 +34,7 @@
 
 - [x] 6.1 Show the proposed grouping and "Take on its own" in the form; verify with a Maestro flow in `maestro/run.sh grouping` that the proposal matches what rings
 - [x] 6.2 Show waiting meds on the ringing and home screens; verify with a Maestro flow where others ring after the wait
-- [ ] 6.3 Extend `maestro/recovery/run.sh` with a restart during a wait and a restart before unlock with real schedules; verify that it passes
+- [x] 6.3 Extend `maestro/recovery/run.sh` with a restart during a wait and a restart before unlock with real schedules; verify that it passes
 
 ## 7. Today
 

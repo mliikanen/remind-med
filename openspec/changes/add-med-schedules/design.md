@@ -60,7 +60,7 @@ The reminder is then the unanswered doses that aren't held. If the reminder's se
 
 Doses held back by the same wait count as due when it ends, so none of them is missed because the phone was off meanwhile.
 
-The wait is stored with the dose when it comes due, so editing the med doesn't change a running wait. If the clock moves back to before the answer, the wait ends at once: waiting for a moment that moves away could last forever.
+The wait is stored with the dose when it comes due, so editing the med doesn't change a running wait. If the clock moves back to before the answer, the wait counts from then: never longer than its full length, and not cut short when the phone corrects its clock by a second.
 
 A snooze belongs to the reminder being asked for. A new dose on its own ends the snooze of the others, and they ring after the wait.
 
@@ -86,7 +86,7 @@ Today every update rewrites all recorded doses, which would grow forever with re
 
 - `alarm.db`: new schedule tables, and the ring time and wait on doses. `plannedDose` is dropped.
 - `med.db`: amounts move from the med to its times.
-- The sample meds are removed, as they would appear as meds the user never added. Recorded doses are kept.
+- The sample meds are removed, as they would appear as meds the user never added. Recorded doses are kept, and unanswered ones become missed so that they don't go on ringing.
 
 ### 9. Test controls
 

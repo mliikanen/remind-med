@@ -21,7 +21,7 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
     fun of(day: LocalDate): List<PlannedDose> {
         val (alone, grouped) = schedules.filter { it.isOn(day) }.flatMap { it.dosesOn(day) }.partition { it.waitAfter != null }
         return (alone.map { PlannedDose(it.id, it.id.planned, it.waitAfter) } + group(grouped, groupedBefore[day].orEmpty()))
-            .sortedWith(compareBy({ it.rings.at(zone) }, { it.id.planned }))
+            .sortedWith(compareBy({ it.rings.at(zone) }, { it.id.planned.at(zone) }))
     }
 
     /** Doses that have come due by [now]. */
@@ -47,7 +47,7 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
         .map { Candidate(DoseId(med, day.atTime(it.time)), it.effectiveFrom, waitAfter) }
         .filter { it.id !in known }
 
-    /** Gives each of [doses] its group. Those of [before] have rung, which settles when their groups started. */
+    /** Gives each of [doses] its group, in real time: daylight saving can change the order of local times, and how far they are apart. Those of [before] have rung, which settles when their groups started. */
     private fun group(doses: List<Candidate>, before: List<Dose>): List<PlannedDose> {
         var start: LocalDateTime? = null
         val meds = mutableSetOf<MedId>()
@@ -58,7 +58,7 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
         }
 
         val all = before.map { it.id.planned to it } + doses.map { it.id.planned to it }
-        return all.sortedBy { it.first }.mapNotNull { (planned, dose) ->
+        return all.sortedBy { it.first.at(zone) }.mapNotNull { (planned, dose) ->
             if (dose is Candidate) {
                 val rings = start?.takeIf { dose.joins(it, meds) } ?: planned
                 ringAt(rings, dose.id.med)
@@ -72,7 +72,7 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
 
     /** A dose added after the group rang rings at its own time. Two doses of one med never ring as one: the second would replace the first. */
     private fun Candidate.joins(start: LocalDateTime, meds: Set<MedId>) =
-        Duration.between(start, id.planned) <= groupWindow && effectiveFrom <= start && id.med !in meds
+        Duration.between(start.at(zone), id.planned.at(zone)) <= groupWindow && effectiveFrom <= start && id.med !in meds
 
     private class Candidate(val id: DoseId, val effectiveFrom: LocalDateTime, val waitAfter: Duration?)
 }

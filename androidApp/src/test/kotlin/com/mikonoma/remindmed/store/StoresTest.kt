@@ -181,6 +181,7 @@ class MigrationTest {
             *released("alarm").toTypedArray(),
             "INSERT INTO plannedDose VALUES ('m1', '2027-01-12T20:00')",
             "INSERT INTO dose VALUES ('m1', '2027-01-11T20:00', 'TAKEN', 1799690400000)",
+            "INSERT INTO dose VALUES ('m2', '2027-01-11T20:00', 'UNANSWERED', NULL)",
             "INSERT INTO phase VALUES (0, 'idle', NULL, NULL, NULL, 0)",
             "PRAGMA user_version = 1",
         )
@@ -193,7 +194,12 @@ class MigrationTest {
         )
         val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
         val state = databases.alarms { it.load(LocalDateTime.MIN) }
-        assertEquals(AlarmState(doses = listOf(Dose(id, DoseStatus.TAKEN, Instant.ofEpochMilli(1799690400000)))), state)
+        assertEquals(
+            AlarmState(
+                doses = listOf(Dose(id, DoseStatus.TAKEN, Instant.ofEpochMilli(1799690400000)), Dose(id.copy(med = MedId("m2")), DoseStatus.MISSED)),
+            ),
+            state,
+        )
         assertEquals(emptyList(), databases.meds { it.meds(state.schedules) })
         assertEquals(
             mapOf(id to DoseDetails("Vitamin D", "1 tablet")),

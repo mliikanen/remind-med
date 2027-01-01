@@ -21,7 +21,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
             schedules = state.schedules.map {
                 it.corrected(now.local(zone))
             },
-            doses = state.doses.filterNot { it.isFromWrongClock(now, zone) },
+            doses = state.doses.filterNot { it.isFromWrongClock(now, zone) }.map { it.answeredBy(now) },
         )
         val current = corrected.withDueDoses(now, zone)
         val phase = if (current.asked.isEmpty()) Phase.Idle else current.phase.at(now)
@@ -55,13 +55,13 @@ class ReminderRules(private val timing: Timing = Timing()) {
 
         // Of the reminders that came due while the app couldn't run, only the newest rings. Those due just now overlap, and so do all
         // that were held back by the same wait.
-        val waitEnd = waitEnd(now)
+        val waitEnd = waitEnd
         fun ringTime(rings: LocalDateTime) = rings.at(zone).let { if (waitEnd != null && waitEnd > it) waitEnd else it }
         fun isLate(rings: LocalDateTime) = ringTime(rings) + timing.late < now
         val newest = due.maxOf { ringTime(it.rings) }
         val wasDown = due.any { isLate(it.rings) }
         val (ringing, tooOld) = due.partition { ringTime(it.rings) == newest || !isLate(it.rings) }
-        val latestOfMed = ringing.groupBy({ it.id.med }, { it.id.planned }).mapValues { (_, planned) -> planned.max() }
+        val latestOfMed = ringing.groupBy({ it.id.med }, { it.id.planned }).mapValues { (_, planned) -> planned.maxBy { it.at(zone) } }
 
         val replaced = if (wasDown) unanswered.filter { ringTime(it.rings) < newest } else emptyList()
         val older = doses.map { if (it in replaced || it.id.med in latestOfMed) it.missed() else it }
@@ -78,7 +78,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
 
     /** Works out what is held back by meds taken on their own (design decision 4). */
     private fun AlarmState.withWaiting(now: Instant): AlarmState {
-        val until = waitEnd(now)?.takeIf { it > now }
+        val until = waitEnd?.takeIf { it > now }
         val first = unanswered.filter { it.waitAfter != null }.minByOrNull { it.rings }
         val held = when {
             until != null -> unanswered
@@ -97,6 +97,9 @@ class ReminderRules(private val timing: Timing = Timing()) {
         DoseStatus.UNANSWERED -> rings.at(zone) > now + FARTHEST_TRAVEL
         DoseStatus.TAKEN, DoseStatus.SKIPPED -> false
     }
+
+    /** After the clock was moved back, a wait counts from [now]: never longer than its full length, and not cut short by a small correction. */
+    private fun Dose.answeredBy(now: Instant) = if (waitAfter != null && answeredAt != null && answeredAt > now) copy(answeredAt = now) else this
 
     /** Moves the phase on to [now]. The limits matter after the clock was moved back. */
     private fun Phase.at(now: Instant): Phase = when (this) {

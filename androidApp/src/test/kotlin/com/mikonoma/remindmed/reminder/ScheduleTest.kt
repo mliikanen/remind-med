@@ -113,9 +113,21 @@ class ScheduleTest {
 }
 
 class DaylightSavingTest {
+    private val night = LocalDate.of(2027, 3, 28)
+
+    @Test
+    fun `a time that is skipped doesn't delay another med`() {
+        // 03:30 doesn't exist that night and becomes 04:30.
+        val doses = Plan(
+            listOf(schedule(times = arrayOf("03:30"), med = MedId("a")), schedule(times = arrayOf("04:00"), med = MedId("b"))),
+            WINDOW,
+            ZONE,
+        ).of(night)
+        assertEquals(listOf(on(night, "04:00"), on(night, "04:00")), doses.map { it.rings.at(ZONE) })
+    }
+
     @Test
     fun `a time that is skipped doesn't hold up the one after it`() {
-        val night = LocalDate.of(2027, 3, 28)
         val plan = Plan(listOf(schedule(times = arrayOf("03:15", "04:00"))), WINDOW, ZONE)
         assertEquals(on(night, "04:00"), plan.next(on(night, "01:00")).first().rings.at(ZONE))
     }
