@@ -43,8 +43,9 @@
 ## 8. Integration checks
 
 - [ ] 8.1 Run all unit tests, `codeQuality`, spec validation and `maestro/run.sh --all`; verify that everything passes
-- [ ] 8.2 Update the released version on the Pixel to this one, add real meds, and check the grouping and the next alarm; record the results in `docs/pixel-checklist.md`
+- [ ] 8.2 Add part 3 to `docs/pixel-checklist.md`, to be done with the released app: updating from the previous version, real meds, grouping and the next alarm; verify that each check says what to do and what to expect
 
 ## Workflow follow-up
 
-- Archive `add-reliable-alarm-core` before this change.
+- Merge `main` in once `add-reliable-alarm-core` is archived there, before archiving this change.
+- Do part 3 of `docs/pixel-checklist.md` after the release.
