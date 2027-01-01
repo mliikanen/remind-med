@@ -14,6 +14,7 @@ private const val CASES = "ssa|ssä|sta|stä|lla|llä|lta|ltä|lle|ksi|sti"
 private val WORDS: List<Pair<BigDecimal, Regex>> = listOf(
     "0.5" to "puoli|puolen|puolta|puolet|puolik\\p{L}*|half|halves|halv|halva",
     "0.25" to "neljännes|neljännestä|neljännek\\p{L}*|neljäsosa\\p{L}*|quarters?",
+    "0.3333" to "kolmasosa\\p{L}*|kolmannes|kolmannek\\p{L}*",
     "1.5" to "puolitoista|puoltatoista|puolentoista",
     "1" to "yks|yhtä|yhteen|yhde(n|$CASES)|kerran|one|single|once",
     "2" to "kaks|kahta|kahteen|kahde(n|$CASES)|two|twice",
@@ -44,14 +45,25 @@ private val ARTICLES = setOf("a", "an")
 
 /** "Twice a day" says nothing of an amount, and "a half tablet" isn't one. */
 private val NOT_ONE = Regex("day|week|month|night|time|meal|half|quarter")
-private val FRACTION = Regex("""(?:(\d+) )?(\d+)/(\d+)""")
+private val FRACTION = Regex("""(?:(\d+)[ \t\u00A0]+)?(\d+)[ \t\u00A0]*/[ \t\u00A0]*(\d+)""")
+
+/** The "quarters" of "three quarters". Of several, it has to be in the plural: "two half tablets" are something else. */
+private val PARTS = listOf(2 to "half|puolik\\p{L}*", 3 to "third|kolmasosa|kolmannes", 4 to "quarter|neljäsosa|neljännes").map { (of, word) ->
+    of to
+        Regex(word)
+}
+private val PLURAL_PARTS = listOf(2 to "halves", 3 to "thirds|kolmasosaa", 4 to "quarters|neljäsosaa").map { (of, word) -> of to Regex(word) }
+
+/** With one of these, a number isn't what its first word says. Such numbers aren't read at all, so that no answer passes because of them. */
+private val NOT_READ = Regex("thousands?|tuhat|tuhatta|tuhan\\p{L}*|millions?|miljoon\\p{L}*|dozens?|tusin\\p{L}*|couple|pair|few")
+private val TIMES = setOf("once", "twice", "kerran", "kahdesti", "kolmasti")
 
 /** "10 000" and "1,000,000" can only be thousands. */
 private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3}){2,}|(?:\.\d{3}){2,}|(?:[ \u00A0]000)+)(?![\d.,]\d|\d)""")
 
 /** "1,000" is a thousand in the US and one in Finland, and "1.000" is the other way around. "0,125" is clear. */
 private val AMBIGUOUS = Regex("""(?<![\d.,])[1-9]\d{0,2}[.,]\d{3}(?![\d.,]\d|\d)""")
-private val TOKEN = Regex("""(?:\d+ )?\d+/\d+|${THOUSANDS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
+private val TOKEN = Regex("""${FRACTION.pattern}|${THOUSANDS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
 
 private val MINUTES = Regex("min|mins|minu\\p{L}*")
 private val FINNISH_HOUR = Regex("tun[tn]\\p{L}*")
@@ -64,6 +76,35 @@ private val BEFORE_CLOCK = setOf("at", "klo", "kello", "kl")
 private fun BigDecimal.comparable() = setScale(SCALE, RoundingMode.HALF_UP)
 
 private fun Int.comparable() = toBigDecimal().comparable()
+
+private fun word(token: String): BigDecimal? = WORDS.find { (_, words) -> words.matches(token) }?.first
+    ?: TEENS.indexOf(token).takeIf { it >= 0 }?.let { (it + TEN + 1).comparable() }
+    ?: TENS.indexOf(token).takeIf { it >= 0 }?.let { ((it + 2) * TEN).comparable() }
+    ?: FINNISH.matchEntire(token)?.let(::finnish)
+
+private fun finnish(number: MatchResult): BigDecimal {
+    fun has(part: String) = number.groups[part] != null
+    fun basic(part: String) = BASIC.indexOf(number.groups[part]?.value) + 1
+    val hundreds = if (has("hundred")) maxOf(1, basic("hundreds")) else 0
+    val ten = if (has("teen") || has("ten")) TEN else 0
+    return (hundreds * HUNDRED + basic("tens") * TEN + basic("ones") + ten).comparable()
+}
+
+private fun digits(token: String): BigDecimal? {
+    if (AMBIGUOUS.matches(token)) return null
+    if (THOUSANDS.matches(token)) return token.filter { it.isDigit() }.toBigDecimal().comparable()
+    val (whole, over, under) = FRACTION.matchEntire(token)?.destructured ?: return token.replace(',', '.').toBigDecimal().comparable()
+    val divisor = under.toBigDecimal()
+    if (divisor.signum() == 0) return null
+    return (whole.ifEmpty { "0" }.toBigDecimal() + over.toBigDecimal().divide(divisor, SCALE, RoundingMode.HALF_UP)).comparable()
+}
+
+/** What [count] of the parts that [word] names are, such as the "thirds" of "two thirds". */
+private fun partsOf(count: BigDecimal, word: String): BigDecimal? {
+    val parts = if (count.compareTo(BigDecimal.ONE) == 0) PARTS + PLURAL_PARTS else PLURAL_PARTS
+    val (of) = parts.find { (_, name) -> name.matches(word) } ?: return null
+    return count.divide(of.toBigDecimal(), SCALE, RoundingMode.HALF_UP)
+}
 
 /** A number in a text, and which of its words and signs it is. [noun] is the one inside it, as in "an hour and a half". */
 private class Quantity(val value: BigDecimal, val from: Int, val until: Int, val noun: Int? = null)
@@ -80,9 +121,26 @@ private class Quantities(text: String) {
         var index = 0
         while (index < tokens.size) {
             val quantity = quantityAt(index)
-            if (quantity != null) add(quantity)
-            index = quantity?.until ?: (index + 1)
+            val isRead = quantity != null && !isNotRead(quantity.until)
+            if (quantity != null && isRead) add(quantity)
+            index = if (quantity == null) {
+                index + 1
+            } else if (isRead) {
+                quantity.until
+            } else {
+                afterNotRead(quantity.until)
+            }
         }
+    }
+
+    private fun isNotRead(index: Int) = tokens.getOrNull(index)?.let(NOT_READ::matches) == true
+
+    /** Also skips the "five hundred" of "two thousand five hundred". */
+    private fun afterNotRead(index: Int): Int {
+        fun isPart(at: Int) = isNotRead(at) || tokens.getOrNull(at).let { it != null && it !in TIMES && word(it) != null }
+        var next = index
+        while (isPart(next) || (tokens.getOrNull(next) in AND && isPart(next + 1))) next++
+        return next
     }
 
     private fun quantityAt(index: Int): Quantity? {
@@ -110,11 +168,22 @@ private class Quantities(text: String) {
     /** The "and a half" of "one and a half tablets". */
     private fun fractionAfter(index: Int): Pair<BigDecimal, Int>? {
         if (tokens.getOrNull(index) !in AND) return null
-        val next = if (tokens.getOrNull(index + 1).let { it in ARTICLES || it == "one" }) index + 2 else index + 1
-        return simpleAt(next)?.takeIf { it.first < BigDecimal.ONE }
+        return simpleAt(index + 1)?.takeIf { it.first < BigDecimal.ONE }
     }
 
     private fun simpleAt(index: Int): Pair<BigDecimal, Int>? {
+        val number = if (tokens.getOrNull(index) in ARTICLES &&
+            partsOf(BigDecimal.ONE, tokens.getOrElse(index + 1) { "" }) != null
+        ) {
+            BigDecimal.ONE to index + 1
+        } else {
+            wholeAt(index)
+        }
+        val (value, next) = number ?: return null
+        return partsOf(value, tokens.getOrElse(next) { "" })?.let { it to next + 1 } ?: number
+    }
+
+    private fun wholeAt(index: Int): Pair<BigDecimal, Int>? {
         val token = tokens.getOrNull(index) ?: return null
         return when {
             token.last().isDigit() -> digits(token)?.let { it to index + 1 }
@@ -146,28 +215,6 @@ private class Quantities(text: String) {
         val next = if (tokens.getOrNull(index + 1) == "-") index + 2 else index + 1
         val ones = tokens.getOrNull(next)?.let(::word)?.takeIf { it >= BigDecimal.ONE && it < BigDecimal.TEN }
         return if (ones == null) value to index + 1 else value + ones to next + 1
-    }
-
-    private fun word(token: String): BigDecimal? = WORDS.find { (_, words) -> words.matches(token) }?.first
-        ?: TEENS.indexOf(token).takeIf { it >= 0 }?.let { (it + TEN + 1).comparable() }
-        ?: TENS.indexOf(token).takeIf { it >= 0 }?.let { ((it + 2) * TEN).comparable() }
-        ?: FINNISH.matchEntire(token)?.let(::finnish)
-
-    private fun finnish(number: MatchResult): BigDecimal {
-        fun has(part: String) = number.groups[part] != null
-        fun basic(part: String) = BASIC.indexOf(number.groups[part]?.value) + 1
-        val hundreds = if (has("hundred")) maxOf(1, basic("hundreds")) else 0
-        val ten = if (has("teen") || has("ten")) TEN else 0
-        return (hundreds * HUNDRED + basic("tens") * TEN + basic("ones") + ten).comparable()
-    }
-
-    private fun digits(token: String): BigDecimal? {
-        if (AMBIGUOUS.matches(token)) return null
-        if (THOUSANDS.matches(token)) return token.filter { it.isDigit() }.toBigDecimal().comparable()
-        val (whole, over, under) = FRACTION.matchEntire(token)?.destructured ?: return token.replace(',', '.').toBigDecimal().comparable()
-        val divisor = under.toBigDecimal()
-        if (divisor.signum() == 0) return null
-        return (whole.ifEmpty { "0" }.toBigDecimal() + over.toBigDecimal().divide(divisor, SCALE, RoundingMode.HALF_UP)).comparable()
     }
 }
 

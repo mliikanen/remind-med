@@ -192,7 +192,6 @@ class SuggestionTest {
     /** Otherwise a part of it, such as the 1 of 21, would pass as the amount. */
     @Test
     fun `a number of several words is one number`() {
-        fun numbers(vararg of: String) = of.map { BigDecimal(it).setScale(4) }.toSet()
         val expected = mapOf(
             "twenty-one tablets" to numbers("21"),
             "twenty one tablets" to numbers("21"),
@@ -230,10 +229,40 @@ class SuggestionTest {
         refusesAmount("1 tablet", "Take twenty-one tablets")
         refusesAmount("1 tablet", "Take one and a half tablets")
         accepts("1.5 tablets", "Take one and a half tablets")
+        refusesAmount("1 tabletti", "1 / 2 tablettia aamulla")
+        refusesAmount("1 tablet", "Take one half tablet every morning")
+        accepts("1/2 tablet", "Take one half tablet every morning")
+        refusesAmount("2 IU", "Take two thousand IU every morning")
         refusesAmount("5 tablets", "Take .5 tablets every morning")
         accepts("0.5 tablets", "Take .5 tablets every morning")
         refusesAmount("1.5 tablettia", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
         accepts("1 tabletti", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
+    }
+
+    private fun numbers(vararg of: String) = of.map { BigDecimal(it).setScale(4) }.toSet()
+
+    @Test
+    fun `a fraction is one number, and what can't be read is none`() {
+        val expected = mapOf(
+            "1 / 2 tablettia" to numbers("0.5"),
+            "1  1/2 tablettia" to numbers("1.5"),
+            "one half tablet" to numbers("0.5"),
+            "1 half tablet" to numbers("0.5"),
+            "one quarter tablet" to numbers("0.25"),
+            "three quarters of a tablet" to numbers("0.75"),
+            "two thirds of a tablet" to setOf(BigDecimal("0.6667")),
+            "a third of a tablet" to setOf(BigDecimal("0.3333")),
+            "two and one half tablets twice" to numbers("2.5", "2"),
+            "yksi neljäsosa tablettia" to numbers("0.25"),
+            "yksi kahdesti päivässä" to numbers("1", "2"),
+            "one twice a day" to numbers("1", "2"),
+            // Not read, rather than read as 2 or 1.
+            "two thousand five hundred IU twice a day" to numbers("2"),
+            "2 thousand IU" to emptySet(),
+            "a couple of tablets" to emptySet(),
+            "half a dozen drops" to emptySet(),
+        )
+        for ((text, numbers) in expected) assertEquals(numbers, numbersIn(text), text)
     }
 
     /** 1,000 is a thousand in the US and one in Finland, so the user sees it as the note has it. */
