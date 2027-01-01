@@ -107,8 +107,18 @@ class NotesScreensTest : ScreenTest() {
         type("Name", "Kefalex")
         fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
         see("Every few days", FILLED_IN)
+        see("3", FILLED_IN)
+        see("30 min", FILLED_IN)
+        dontSee("45 min", FILLED_IN)
         type("Days from one to the next", "4")
         dontSee("Every few days", FILLED_IN)
+        dontSee("4", FILLED_IN)
+        see("30 min", FILLED_IN)
+
+        fillInFrom("1 tabletti aamulla maanantaisin")
+        see("Mon", FILLED_IN)
+        dontSee("Tue", FILLED_IN)
+        fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
 
         tap("Add a time")
         tap("00:00")

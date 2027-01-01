@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,23 +62,25 @@ fun DaysSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
             val isChosen = draft.kind == kind
             Choice(stringResource(kind.label), isChosen, isHighlighted && isChosen) { onChange(draft.copy(kind = kind)) }
         }
-        if (draft.kind != DaysKind.EVERY_DAY) Highlight(isHighlighted) { WhichDays(draft, words, onChange) }
+        if (draft.kind != DaysKind.EVERY_DAY) Highlight(isHighlighted) { WhichDays(draft, isHighlighted, words, onChange) }
     }
 }
 
 /** What else there is to know about days of the chosen kind. */
 @Composable
-private fun WhichDays(draft: MedDraft, words: Words, onChange: (MedDraft) -> Unit) {
+private fun WhichDays(draft: MedDraft, isHighlighted: Boolean, words: Words, onChange: (MedDraft) -> Unit) {
     when (draft.kind) {
         DaysKind.EVERY_DAY -> Unit
 
-        DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, words) { onChange(draft.copy(weekdays = it)) }
+        DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, isHighlighted, words) { onChange(draft.copy(weekdays = it)) }
 
-        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, Modifier.fillMaxWidth()) { onChange(draft.copy(interval = it)) }
+        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, Modifier.fillMaxWidth().filledInState(isHighlighted)) {
+            onChange(draft.copy(interval = it))
+        }
 
         DaysKind.CYCLE -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField(R.string.days_on_label, draft.daysOn, Modifier.weight(1f)) { onChange(draft.copy(daysOn = it)) }
-            NumberField(R.string.days_off_label, draft.daysOff, Modifier.weight(1f)) { onChange(draft.copy(daysOff = it)) }
+            NumberField(R.string.days_on_label, draft.daysOn, Modifier.weight(1f).filledInState(isHighlighted)) { onChange(draft.copy(daysOn = it)) }
+            NumberField(R.string.days_off_label, draft.daysOff, Modifier.weight(1f).filledInState(isHighlighted)) { onChange(draft.copy(daysOff = it)) }
         }
     }
 }
@@ -92,11 +93,11 @@ private val DaysKind.label get() = when (this) {
 }
 
 @Composable
-private fun Weekdays(chosen: Set<DayOfWeek>, words: Words, onChange: (Set<DayOfWeek>) -> Unit) {
+private fun Weekdays(chosen: Set<DayOfWeek>, isHighlighted: Boolean, words: Words, onChange: (Set<DayOfWeek>) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
             val isChosen = day in chosen
-            FilterChip(isChosen, onClick = { onChange(if (isChosen) chosen - day else chosen + day) }, label = { Text(words.weekday(day)) })
+            ValueChip(words.weekday(day), isChosen, isHighlighted) { onChange(if (isChosen) chosen - day else chosen + day) }
         }
     }
 }
@@ -177,7 +178,7 @@ fun AloneSection(draft: MedDraft, isHighlighted: Boolean, onChange: (MedDraft) -
                 // A note can give another wait than these.
                 (MedDraft.WAITS + draft.waitMinutes).distinct().sorted().forEach { minutes ->
                     val label = if (minutes == 0L) stringResource(R.string.no_wait) else stringResource(R.string.wait_minutes, minutes)
-                    FilterChip(draft.waitMinutes == minutes, onClick = { onChange(draft.copy(waitMinutes = minutes)) }, label = { Text(label) })
+                    ValueChip(label, draft.waitMinutes == minutes, isHighlighted) { onChange(draft.copy(waitMinutes = minutes)) }
                 }
             }
         }

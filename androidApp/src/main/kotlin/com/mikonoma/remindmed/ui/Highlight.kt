@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +82,15 @@ fun ValueButton(text: String, isHighlighted: Boolean, style: TextStyle = Materia
     Text(text, style = style)
     if (isHighlighted) FilledInIcon(Modifier.padding(start = 4.dp))
 }
+
+/** One of the choices in a part of the form. Only the chosen ones were filled in. */
+@Composable
+fun ValueChip(text: String, isChosen: Boolean, isHighlighted: Boolean, onClick: () -> Unit) = FilterChip(
+    isChosen,
+    onClick,
+    label = { Text(text) },
+    leadingIcon = if (isChosen && isHighlighted) ({ FilledInIcon() }) else null,
+)
 
 /** Of a text field. With an error it looks as without a highlight. Its label is on what is around the field, so it keeps its color. */
 @Composable

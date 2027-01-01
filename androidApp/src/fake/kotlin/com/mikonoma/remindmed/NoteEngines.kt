@@ -93,6 +93,7 @@ private object ScriptedEngine : Engine {
             forDays = 10,
             isApart = true,
         ),
+        "maanantaisin" to answer(days = "weekdays", weekday = "mon", doses = """{"at":"morning","clock":null,"amount":"1 tabletti"}"""),
         "3 kertaa" to answer(timesADay = 3, amount = "1 tabletti"),
         "tarvittaessa" to answer("when_needed", days = "not_stated"),
     )
@@ -100,13 +101,16 @@ private object ScriptedEngine : Engine {
     private fun answer(
         kind: String = "schedule",
         days: String = "every_day",
+        weekday: String? = null,
         everyDays: Int? = null,
         doses: String = "",
         timesADay: Int? = null,
         amount: String? = null,
         forDays: Int? = null,
         isApart: Boolean = false,
-    ) = """{"kind":"$kind","name":null,"days":"$days","weekdays":[],"every_days":$everyDays,"days_on":null,"days_off":null,"doses":[$doses],""" +
+    ) = """{"kind":"$kind","name":null,"days":"$days","weekdays":[${weekday?.let {
+        "\"$it\""
+    }.orEmpty()}],"every_days":$everyDays,"days_on":null,"days_off":null,"doses":[$doses],""" +
         """"times_a_day":$timesADay,"amount_each_time":${amount?.let {
             "\"$it\""
         }},"for_days":$forDays,"apart_from_others":$isApart,"others_wait_minutes":null}"""
