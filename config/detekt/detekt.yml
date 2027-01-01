@@ -12,24 +12,24 @@ complexity:
     ignoreSimpleWhenEntries: true
   LargeClass:
     # Test classes grow with their cases.
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/testFake/**', '**/androidTest/**']
   LongParameterList:
     # Compose screens and components take their state and callbacks as parameters by design (MVI).
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     # Test classes have one function per case.
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/testFake/**', '**/androidTest/**']
 
 naming:
   FunctionNaming:
     # Compose functions are PascalCase; test names may be descriptive.
     ignoreAnnotated: ['Composable']
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/testFake/**', '**/androidTest/**']
 
 style:
   DestructuringDeclarationWithTooManyEntries:
     # `val (l, t, r, b) = box` is the clearest way to read a box in a test.
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/testFake/**', '**/androidTest/**']
   ReturnCount:
     # Processors and validators return early on each invalid input (the project's MVI style); guard clauses at the top of
     # a function don't count, and a function may have up to three other returns.
@@ -39,7 +39,7 @@ style:
     # Compose code is full of dp/sp sizes, tones and animation durations that read best inline; tests use literal
     # inputs and expected values.
     ignoreAnnotated: ['Composable', 'Preview']
-    excludes: ['**/test/**', '**/androidTest/**', '**/*.kts']
+    excludes: ['**/test/**', '**/testFake/**', '**/androidTest/**', '**/*.kts']
   MaxLineLength:
     # ktlint's max-line-length reports these (160, .editorconfig); one tool per finding.
     active: false

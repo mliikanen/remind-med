@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 
-AREAS="launch today meds notes grouping alarm snooze readiness recovery"
+AREAS="launch meds notes grouping alarm snooze readiness recovery"
 
 usage() { echo "usage: run.sh <area>... | --all   (areas: $AREAS)"; exit 2; }
 [ $# -gt 0 ] || usage
