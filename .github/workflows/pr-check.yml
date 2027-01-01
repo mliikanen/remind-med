@@ -27,6 +27,12 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: ./.github/actions/setup-build
+      # Robolectric downloads Android itself (200 MB) while the tests run, which Gradle's cache doesn't see.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testFakeDebugUnitTest :noteparser:test
       # With screenshots of the screen tests that failed: open reports/roborazzi/fakeDebug/index.html.
