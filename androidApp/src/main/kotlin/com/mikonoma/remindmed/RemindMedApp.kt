@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
@@ -16,6 +17,7 @@ const val REMINDER_CHANNEL = "reminders"
 
 open class RemindMedApp : Application() {
     /** The only place that reads the clock. Everything else is given this, so that tests can give their own. */
+    @SuppressLint("ClockRead")
     protected open fun now(): Instant = Instant.now()
 
     val graph by lazy { AppGraph(this, ::now, ZoneId::systemDefault) }

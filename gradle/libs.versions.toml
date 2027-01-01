@@ -1,6 +1,8 @@
 [versions]
 firebaseAppDistribution = "5.3.0"
 agp = "9.4.1"
+# Android Lint's own version is always that of agp plus 23.
+lint = "32.4.1"
 kotlin = "2.4.21"
 androidx-activity = "1.13.0"
 androidx-core = "1.20.0"
@@ -43,6 +45,8 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
+lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "lint" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 
 [plugins]
