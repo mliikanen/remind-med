@@ -35,6 +35,8 @@ android {
 
     buildFeatures { compose = true }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     // `production` is the real app. `fake` is what Maestro installs: it alone contains the test controls (TestControls).
     flavorDimensions += "environment"
     productFlavors {
@@ -161,6 +163,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.sqldelight.android.driver)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
     testImplementation(libs.kide.test)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.sqldelight.sqlite.driver)
