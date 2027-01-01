@@ -13,7 +13,7 @@
 ## 3. Whole flow
 
 - [x] 3.1 In the screen tests (`NotesScreensTest`), check by the text for screen readers that filled-in values are highlighted, that changing an amount removes only its highlight and keeps the focus in the field, and that undo removes them
-- [ ] 3.2 Run the checks in `docs/change-workflow.md` and the Maestro areas `meds` and `notes`, and verify that they pass
+- [x] 3.2 Run the checks in `docs/change-workflow.md` and the Maestro areas `meds` and `notes`, and verify that they pass
 
 ## Workflow follow-up
 
