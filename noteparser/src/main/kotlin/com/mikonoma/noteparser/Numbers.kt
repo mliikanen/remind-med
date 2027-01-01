@@ -46,8 +46,11 @@ private val ARTICLES = setOf("a", "an")
 private val NOT_ONE = Regex("day|week|month|night|time|meal|half|quarter")
 private val FRACTION = Regex("""(?:(\d+) )?(\d+)/(\d+)""")
 
-/** "1,000" and "10 000" are thousands, while "0,125" and "2,5" are decimals. */
-private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3})+|(?:[ \u00A0]000)+)(?![\d.,]\d|\d)""")
+/** "10 000" and "1,000,000" can only be thousands. */
+private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3}){2,}|(?:\.\d{3}){2,}|(?:[ \u00A0]000)+)(?![\d.,]\d|\d)""")
+
+/** "1,000" is a thousand in the US and one in Finland, and "1.000" is the other way around. "0,125" is clear. */
+private val AMBIGUOUS = Regex("""(?<![\d.,])[1-9]\d{0,2}[.,]\d{3}(?![\d.,]\d|\d)""")
 private val TOKEN = Regex("""(?:\d+ )?\d+/\d+|${THOUSANDS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
 
 private val MINUTES = Regex("min|mins|minu\\p{L}*")
@@ -159,6 +162,7 @@ private class Quantities(text: String) {
     }
 
     private fun digits(token: String): BigDecimal? {
+        if (AMBIGUOUS.matches(token)) return null
         if (THOUSANDS.matches(token)) return token.filter { it.isDigit() }.toBigDecimal().comparable()
         val (whole, over, under) = FRACTION.matchEntire(token)?.destructured ?: return token.replace(',', '.').toBigDecimal().comparable()
         val divisor = under.toBigDecimal()
@@ -167,8 +171,11 @@ private class Quantities(text: String) {
     }
 }
 
-/** The numbers in [text], in digits and in words. "1 1/2" is one number, and "1-2" is two. */
+/** The numbers in [text], in digits and in words. "1 1/2" is one number, and "1-2" is two. Those in [ambiguousNumbersIn] are left out. */
 internal fun numbersIn(text: String): Set<BigDecimal> = Quantities(text).all.mapTo(mutableSetOf()) { it.value }
+
+/** The numbers in [text] that mean different things in different countries, as written. Nothing tells which is meant, so they can only be copied. */
+internal fun ambiguousNumbersIn(text: String): Set<String> = AMBIGUOUS.findAll(text).mapTo(mutableSetOf()) { it.value }
 
 private const val HOUR = 60
 
@@ -203,6 +210,7 @@ private fun durationsIn(text: String): Set<BigDecimal> {
 /** The numbers of a note, which an answer's numbers have to be among. */
 internal class NoteNumbers(private val note: String) {
     val numbers: Set<BigDecimal> = numbersIn(note)
+    val ambiguousNumbers: Set<String> = ambiguousNumbersIn(note)
     val units: Set<String> = unitsIn(note)
     private val times: Set<LocalTime> = timesIn(note)
     private val durations: Set<BigDecimal> = durationsIn(note)

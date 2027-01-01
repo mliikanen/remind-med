@@ -216,7 +216,8 @@ class SuggestionTest {
             "1 tabletti aamulla ja puolikas illalla" to numbers("1", "0.5"),
             ".5 tablets every morning" to numbers("0.5"),
             "ota ,5 tablettia" to numbers("0.5"),
-            "1,000 mg" to numbers("1000"),
+            "1,000 mg" to emptySet(),
+            "1,000,000 IU" to numbers("1000000"),
             "10 000 IU" to numbers("10000"),
             "0,125 mg" to numbers("0.125"),
             "yksi tabletti ja puoli tuntia myöhemmin muut" to numbers("1", "0.5"),
@@ -233,6 +234,21 @@ class SuggestionTest {
         accepts("0.5 tablets", "Take .5 tablets every morning")
         refusesAmount("1.5 tablettia", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
         accepts("1 tabletti", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
+    }
+
+    /** 1,000 is a thousand in the US and one in Finland, so the user sees it as the note has it. */
+    @Test
+    fun `a number that can be read in two ways is only copied`() {
+        for (number in listOf("1,000", "1.000", "2,500")) {
+            val note = "$number mg aamulla"
+            accepts("$number mg", note)
+            for (other in listOf("1 mg", "1000 mg", "2.5 mg", "2500 mg", "1 000 mg")) refusesAmount(other, note)
+        }
+        refusesAmount("1.000 mg", "1,000 mg aamulla")
+        refusesAmount("1,000 mg", "1 mg aamulla")
+        refusesAmount("1,000 mg", "1000 mg aamulla")
+        accepts("0.125 mg", "0,125 mg aamulla")
+        accepts("2.5 ml", "2,5 ml aamulla")
     }
 
     @Test
