@@ -42,6 +42,10 @@ A value SHALL stay highlighted until it gets the focus or the user taps or chang
 - **WHEN** the user undoes filling in
 - **THEN** the highlights are as they were before it
 
+#### Scenario: Phone turned, or app closed in the background
+- **WHEN** some values are highlighted, and the user turns the phone, or comes back to the form after Android closed the app in the background
+- **THEN** the same values are highlighted as before, and no others
+
 #### Scenario: Opened again
 - **WHEN** the user saves the med and opens it again
 - **THEN** nothing is highlighted

@@ -3,7 +3,7 @@
 ## 1. When highlights go away
 
 - [ ] 1.1 Add the intents `TurnTo` and `GotIt` to the med form, with unit tests in `FillInFromNoteTest` that run without Android: each kind of value loses only its own highlight, the draft and undo stay, filling in again doesn't bring back what the user turned to, `GotIt` clears everything and keeps the values, and the state is the same after being saved and restored
-- [ ] 1.2 Dispatch `TurnTo` from every highlighted element when it gets the focus or is pressed. Verify with screen tests for a clock time whose dialog is cancelled, the next field reached with the keyboard, a field that already had the focus, the number of days, the wait, and the last day
+- [ ] 1.2 Dispatch `TurnTo` from every highlighted element when it gets the focus or is pressed. Verify with screen tests for a clock time whose dialog is cancelled, the next field reached with the keyboard, a field that already had the focus, the number of days, the wait, and the last day, and that the same values are highlighted after the activity is recreated, also when one of them has the focus
 - [ ] 1.3 Add "Got it" to the card, beside "Undo". Verify with a screen test that the card and all highlights go and the values stay
 
 ## 2. How it looks

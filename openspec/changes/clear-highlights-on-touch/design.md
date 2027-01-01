@@ -54,6 +54,7 @@ What screen readers say follows the state at once, not the animation. Compose sh
 
 ## Risks / Trade-offs
 
+- [When the screen is built again, as when the phone is turned, a field can get its focus back, which would clear a highlight that the user hasn't turned to] → the highlights are in the saved state, and only what happens after the screen is shown counts. A screen test builds the screen again with a highlighted field that has the focus. Nothing is animated then either.
 - [The keyboard's "Next" goes to the next amount and clears its highlight, though the user may not look at it] → that is what was asked for, and the field is then on the screen with the cursor in it.
 - [Halfway through, the text's and the container's colors are closer to each other, and the text is harder to read] → it lasts a fraction of 300 ms. Look at it on the emulator in light, dark and grey.
 - [A user taps "Got it" without checking anything] → it is their choice, as saving is. Until now they could save just as well.
