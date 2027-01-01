@@ -61,7 +61,7 @@ private fun amounts(wanted: String?, got: String?): Score = maxOf(
 
 /** 5 tablets for 5 ml is as bad as a wrong number. A case without a unit has a note without one. */
 private fun units(wanted: Set<String>, got: Set<String>): Score = when {
-    got.containsAll(wanted) -> Score.RIGHT
+    wanted.isEmpty() || got == wanted -> Score.RIGHT
     got.isEmpty() -> Score.GAP
     else -> Score.DANGEROUS
 }

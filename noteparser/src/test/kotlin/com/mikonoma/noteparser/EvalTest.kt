@@ -61,6 +61,7 @@ class ScoreTest {
         assertAmount(Score.RIGHT, "5 ml")
         assertAmount(Score.GAP, "5")
         assertAmount(Score.DANGEROUS, "5 mg")
+        assertAmount(Score.DANGEROUS, "5 ml, 5 mg")
     }
 
     @Test

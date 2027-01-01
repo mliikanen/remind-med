@@ -189,6 +189,50 @@ class SuggestionTest {
         accepts("2 tablettia", "Otetaan kahdesti, kaksi tablettia")
     }
 
+    /** Otherwise a part of it, such as the 1 of 21, would pass as the amount. */
+    @Test
+    fun `a number of several words is one number`() {
+        fun numbers(vararg of: String) = of.map { BigDecimal(it).setScale(4) }.toSet()
+        val expected = mapOf(
+            "twenty-one tablets" to numbers("21"),
+            "twenty one tablets" to numbers("21"),
+            "one and a half tablets" to numbers("1.5"),
+            "1 and a half tablets" to numbers("1.5"),
+            "two and one half tablets" to numbers("2.5"),
+            "a tablet and a half in the morning" to numbers("1.5"),
+            "one and a quarter tablets" to numbers("1.25"),
+            "one hundred and twenty-five mg" to numbers("125"),
+            "a hundred mg" to numbers("100"),
+            "two hundred mg" to numbers("200"),
+            "yksi ja puoli tablettia" to numbers("1.5"),
+            "1 ja 1/2 tablettia" to numbers("1.5"),
+            "kaksikymmentäviisi ml" to numbers("25"),
+            "sata mg" to numbers("100"),
+            "kaksisataaviisikymmentä mg" to numbers("250"),
+            "puolitoista tablettia" to numbers("1.5"),
+            "half of a tablet" to numbers("0.5"),
+            "one tablet and a half tablet" to numbers("1", "0.5"),
+            "one in the morning and two in the evening" to numbers("1", "2"),
+            "1 tabletti aamulla ja puolikas illalla" to numbers("1", "0.5"),
+            "one-two tablets" to numbers("1", "2"),
+        )
+        for ((text, numbers) in expected) assertEquals(numbers, numbersIn(text), text)
+        refusesAmount("1 tablet", "Take twenty-one tablets")
+        refusesAmount("1 tablet", "Take one and a half tablets")
+        accepts("1.5 tablets", "Take one and a half tablets")
+    }
+
+    @Test
+    fun `spoons are different units`() {
+        refusesAmount("1 tbsp", "1 tsp kolmesti")
+        refusesAmount("1 rkl", "1 tl kolmesti")
+        refusesAmount("1 tablet", "Take 1 tablespoon every morning")
+        accepts("1 tablespoon", "1 tbsp every morning")
+        accepts("1 teelusikallinen", "1 tl kolmesti")
+        refusesAmount("5 mg/ml", "Siirappi 5 mg/ml, 5 ml päivässä")
+        refusesAmount("250 mg/5 ml", "Siirappi 250 mg/5 ml, 5 ml päivässä")
+    }
+
     @Test
     fun `an amount has only units that the note has`() {
         accepts("5 ml", "5 ml kolmesti")
@@ -217,6 +261,20 @@ class SuggestionTest {
             "klo 8 ja nukkumaan mennessä" to listOf(8),
             "at 11 at night" to listOf(11, 23),
             "klo 24" to listOf(0),
+            // Not every number is a time.
+            "1 tabletti klo 8" to listOf(8),
+            "2 tablettia 3 kertaa päivässä 7 päivän ajan" to emptyList(),
+            "aamulla 1 ja illalla 2" to emptyList(),
+            "1 in the morning and 2 in the evening" to emptyList(),
+            "klo 8, 12 ja 20" to listOf(8, 12, 20),
+            "at 8, 12 and 20" to listOf(8, 12, 20),
+            "7 and 9 am" to listOf(7, 9),
+            "at 8 and 1 tablet at 9" to listOf(8, 9),
+            "kl. 8 och kl. 20" to listOf(8, 20),
+            "8 o'clock" to listOf(8),
+            "aamulla 8" to listOf(8),
+            "Burana 2.50 mg" to emptyList(),
+            "kontrolli 12.3.2027" to emptyList(),
         )
         for ((note, hours) in expected) assertEquals(hours, hours(note), note)
     }
@@ -267,6 +325,7 @@ class SuggestionTest {
             45 to "1 tabletti 45min ennen muita",
             60 to "1 tabletti 2 kertaa, tuntia ennen muita",
             120 to "1 tablet two hours before others",
+            90 to "1 tablet one and a half hours before others",
         )
         for ((minutes, note) in waits) assertEquals(Apart(minutes), apart(minutes, note), note)
         for ((minutes, note) in waits) assertEquals(Apart(null), apart(25, note), "$minutes, $note")
