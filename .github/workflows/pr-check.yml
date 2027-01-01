@@ -1,5 +1,5 @@
-# The checks on every pull request to main and every push to main (each merge). A ruleset on main requires all three jobs
-# before merging (docs/change-workflow.md). No secrets. Maestro is not run here: it needs an emulator (docs/test-strategy.md).
+# The checks on every pull request to main and every push to main (each merge). A ruleset on main requires all three jobs,
+# and change-archived.yml, before merging (docs/change-workflow.md). No secrets. Maestro is not run here: it needs an emulator (docs/test-strategy.md).
 name: PR check
 
 on:
