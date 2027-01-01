@@ -1,0 +1,99 @@
+# Design
+
+## Context
+
+See proposal.md for motivation. From `add-reliable-alarm-core` this builds on a pure `reconcile(state, now, zone)`, a state with a list of `planned` doses that only the sample fills, dose IDs made of med and planned local time, and two databases: one readable before the first unlock without names, one encrypted with names.
+
+Testers already have version 2 of the app, so both databases need a migration.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Schedules keep working before the first unlock after a restart, however long the phone was off.
+- All schedule, grouping and waiting rules are pure and tested on the JVM.
+- Nothing a user edits can cause a second request for a dose that was already taken.
+
+**Non-Goals:**
+- Different schedules for different times of the same med. The user can add the med twice.
+- A setting for the 30-minute grouping window.
+
+## Decisions
+
+### 1. Schedules live in the store that is readable before unlock
+
+`alarm.db` gets the schedule: random med ID, kind, dates, times, pause, "on its own" and wait. Names and amounts stay encrypted in `med.db`.
+
+Why: after a restart the app can work out any future dose without the user unlocking. That store already holds dose times by random ID, so this reveals no new kind of information. Alternative: plan doses some days ahead while unlocked. Rejected, because reminders would run out on a phone that stays locked.
+
+### 2. Doses are computed, not planned ahead
+
+`planned` leaves the state. `reconcile` instead works out from the schedules:
+
+- **Due:** every planned time of the last 31 days up to now that isn't recorded yet.
+- **Next wake-up:** the first planned time after now.
+
+Why: there is no list that an edit, a time zone change or a wrong clock could leave out of date, and running it again gives the same result. Alternative: a stored "planned up to here" mark. Rejected, because setting the clock a year ahead and back would silence the app for a year.
+
+Each time has an `effectiveFrom` instant, set when it is added or changed, so that earlier times don't become due. Moving a time whose dose already came due today sets it to the start of tomorrow. Times have their own IDs so that a move can be recognized. An `effectiveFrom` in the future because the clock was wrong is brought back to now, except for the start-of-tomorrow case, which is never more than a day ahead.
+
+After more than 31 days off, older doses are not recorded as missed.
+
+### 3. Grouping is computed per local day
+
+For one date: sort the doses of grouped meds by planned time; the first opens a group, those up to 30 minutes after it join, the next one opens a new group. A dose rings at its group's time, stored with the dose when it comes due, and the "came due while the app couldn't run" check uses that time.
+
+Groups don't cross midnight, so the same date always gives the same groups, without depending on where the calculation starts. The form's proposal uses the same function with the draft included, so it can't promise something else than what rings.
+
+### 4. Held doses are derived
+
+No new phase. From the recorded doses, `reconcile` derives a gate:
+
+- A dose taken on its own is due and unanswered → only the earliest such dose is asked for. All others are held.
+- The latest taken one's `answeredAt` + wait is in the future → everything is held until then, and that moment is a wake-up.
+- Otherwise nothing is held.
+
+The reminder is then the unanswered doses that aren't held. If the reminder's set of doses becomes empty, it is quiet; when the gate opens, it starts ringing again. Because `answeredAt` is stored, the wait survives restarts.
+
+The wait is stored with the dose when it comes due, so editing the med doesn't change a running wait. If the clock moves back, a wait is never longer than its full length from now.
+
+A snooze belongs to the reminder being asked for. A new dose on its own ends the snooze of the others, and they ring after the wait.
+
+### 5. Saving across two stores
+
+Add and edit: name and amounts first, then the schedule. Delete: the schedule first, then the name. If the process dies in between, the worst case is a name without a schedule, which is removed at the next start. There is never an alarm without a name. Before an edit is saved, details are kept for every dose that has come due, which preserves "as they were when it came due".
+
+All edits go through the engine's serialized update, so an edit and an alarm can't interleave.
+
+### 6. The engine loads only recent doses
+
+Today every update rewrites all recorded doses, which would grow forever with real schedules. Instead it loads the unanswered ones and those of the last 32 days, and writes only what changed. Older rows stay in the table for the history change.
+
+### 7. Screens
+
+- A navigation bar with **Today** and **Meds**. The calendar will be the third.
+- The med form is a full screen: name; times with amounts; schedule kind; dates; a switch "Take on its own" with the wait. Under each time is its proposed grouping. Material 3 time and date pickers.
+- A draft with its validation is a plain class, tested without Android, and is kept when the process is recreated.
+- Pause is a dialog with "Until further notice" selected, and "Until a date".
+- Navigation 3, with predictive back. Alternative: switching screens by hand, rejected because back behavior and saved state would be our own code.
+
+### 8. Migration
+
+- `alarm.db`: new schedule tables, and the ring time and wait on doses. `plannedDose` is dropped.
+- `med.db`: amounts move from the med to its times.
+- The sample meds are removed, as they would appear as meds the user never added. Recorded doses are kept.
+
+### 9. Test controls
+
+`reminders` in the `fake` app creates real meds, each with a one-day schedule at the given second. It turns grouping off unless the flow asks for it, so existing flows keep their meaning. New arguments shorten the grouping window and the wait.
+
+## Risks / Trade-offs
+
+- [A grouped med rings up to 30 minutes before its time] → Shown in the form, and the med can be taken on its own.
+- [A med taken on its own is never answered, so others wait] → It keeps ringing until it is answered, skipped or replaced by its next dose, which makes it missed and releases the others. The app shows which meds are waiting.
+- [Recomputing 31 days on each wake-up is slow] → A few hundred doses at most; a unit test with 20 meds sets a limit.
+- [The migration loses data on testers' phones] → Test it against a copy of the released schema.
+- [A wrong schedule rule means a missed dose] → Unit tests for each scenario, and a test that compares the next wake-up with a minute-by-minute search.
+
+## Migration Plan
+
+Released by merging as usual. Android doesn't allow going back to an older version without uninstalling, so a fault is fixed by a new release.
