@@ -3,7 +3,8 @@ set -euo pipefail
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 : "${ANDROID_SERIAL:?set ANDROID_SERIAL to an emulator: these scripts clear the app and restart the device}"
 case "$ANDROID_SERIAL" in emulator-*) ;; *) echo "refusing to run on a phone: $ANDROID_SERIAL"; exit 1 ;; esac
-APP=com.mikonoma.remindmed
+APP=com.mikonoma.remindmed.fake.debug
+MAIN="$APP/com.mikonoma.remindmed.MainActivity"
 
 fail() { echo "FAIL: $*"; exit 1; }
 ok() { echo "ok: $*"; }
@@ -14,9 +15,9 @@ start() {
   # Written at once: otherwise a restart brings back what an earlier test had set.
   adb shell appops reset "$APP" >/dev/null; adb shell appops write-settings
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
-  adb shell "am start -W -n $APP/.MainActivity $*" >/dev/null
+  adb shell "am start -W -n $MAIN $*" >/dev/null
 }
-open_app() { adb shell am start -W -n "$APP/.MainActivity" >/dev/null; }
+open_app() { adb shell am start -W -n "$MAIN" >/dev/null; }
 # Whether the alarm sound is being played, which is what matters, not only whether the service runs.
 sounding() { adb shell dumpsys audio | grep -E 'AudioPlaybackConfiguration.*USAGE_ALARM' | grep -q 'state:started'; }
 # within <seconds> <command>: waits for the command to succeed.

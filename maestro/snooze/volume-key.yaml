@@ -1,5 +1,5 @@
 # A volume key on the lock screen silences the reminder, and it returns.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

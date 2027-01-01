@@ -13,8 +13,14 @@ An Android app that reminds you to take your meds, reliably. Specs and planned c
 | `scripts/validate-specs.sh` | Validates specs and changes |
 | `maestro/run.sh <area>...` or `--all` | Maestro flows on a running emulator. They clear the app's data |
 
-`production` is the real app. `fake` is the same app plus test controls, and is what Maestro uses. Both have the same
-application ID, so installing one replaces the other.
+`production` is the real app. `fake` is the same app plus test controls, and is what Maestro uses. Each can be
+installed beside the released app, with data of its own:
+
+| App | Application ID | Name on the phone |
+|---|---|---|
+| Released | `com.mikonoma.remindmed` | Remind Med |
+| `production`, debug | `com.mikonoma.remindmed.debug` | Remind Med Debug |
+| `fake`, debug | `com.mikonoma.remindmed.fake.debug` | Remind Med Fake |
 
 Before running Maestro, install the `fake` app on an emulator:
 

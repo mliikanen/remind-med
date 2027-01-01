@@ -1,5 +1,5 @@
 # The form shows which meds a time would ring with, and lets the med ring on its own.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

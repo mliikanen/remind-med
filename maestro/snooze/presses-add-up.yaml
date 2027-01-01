@@ -1,5 +1,5 @@
 # Two presses snooze for 20 minutes, which the power button keeps. The reminder can be answered meanwhile.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

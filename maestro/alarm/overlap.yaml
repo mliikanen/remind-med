@@ -1,5 +1,5 @@
 # A reminder that comes due while another is unanswered joins it.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

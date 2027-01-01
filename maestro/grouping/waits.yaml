@@ -1,5 +1,5 @@
 # Others wait for a med taken on its own, until its wait after taking it is over.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

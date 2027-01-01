@@ -39,8 +39,13 @@ android {
     flavorDimensions += "environment"
     productFlavors {
         create("production") { dimension = "environment" }
-        create("fake") { dimension = "environment" }
+        create("fake") {
+            dimension = "environment"
+            applicationIdSuffix = ".fake"
+        }
     }
+    // With the flavor's suffix, every kind of app can be installed beside the released one and never touches its data.
+    buildTypes.getByName("debug") { applicationIdSuffix = ".debug" }
 
     lint {
         warningsAsErrors = true

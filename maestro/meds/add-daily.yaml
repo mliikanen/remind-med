@@ -1,5 +1,5 @@
 # A med with two times: what is missing shows, and a new time starts with the previous amount.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

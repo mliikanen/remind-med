@@ -1,5 +1,5 @@
 # An unanswered reminder goes quiet and returns, asking only for what is unanswered.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true
