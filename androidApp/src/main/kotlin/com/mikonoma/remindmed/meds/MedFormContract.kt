@@ -24,6 +24,8 @@ data class MedFormState(
     val hasTriedToSave: Boolean = false,
     /** How filling in from the note went, until the user changes the form. */
     val fillIn: FillIn? = null,
+    /** What the user is shown to check, until they change it. It outlasts [fillIn]. */
+    val highlights: Highlights = Highlights(),
     /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
     val settingUp: SettingUp? = null,
     /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
@@ -67,9 +69,9 @@ sealed interface SettingUp {
 
 @Serializable
 sealed interface FillIn {
-    /** [before] is what undoing returns to. */
+    /** [before] and its [highlights] are what undoing returns to. */
     @Serializable
-    data class Done(val before: MedDraft, val hadOwnTimes: Boolean) : FillIn
+    data class Done(val before: MedDraft, val hadOwnTimes: Boolean, val highlights: Highlights) : FillIn
 
     /** The note describes something that the app can't set up. */
     @Serializable

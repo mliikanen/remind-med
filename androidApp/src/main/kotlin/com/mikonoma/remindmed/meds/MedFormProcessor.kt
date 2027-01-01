@@ -49,7 +49,7 @@ class MedFormProcessor(
 
         MedFormIntent.CancelFillIn -> cancelFillIn
 
-        MedFormIntent.UndoFillIn -> reduce { (fillIn as? FillIn.Done)?.let { copy(draft = it.before, fillIn = null).proposing() } ?: this }
+        MedFormIntent.UndoFillIn -> undoFillIn
 
         MedFormIntent.OpenSettings -> composite(reduce { copy(settingUp = null) }, sideEffect { MedFormEffect.ShowSettings })
 
@@ -70,13 +70,20 @@ class MedFormProcessor(
             sideEffect<MedFormState, MedFormEffect> { MedFormEffect.ShowModels },
         )
 
+    private val undoFillIn = reduce<MedFormState> {
+        (fillIn as? FillIn.Done)?.let { copy(draft = it.before, highlights = it.highlights, fillIn = null).proposing() } ?: this
+    }
+
     /** Takes the place of the request, which cancels it. */
     private val cancelFillIn = async<MedFormState>(FILL_IN) { reduce { copy(isFillingIn = false) } }
 
     private suspend fun change(draft: MedDraft): Action<MedFormState, MedFormEffect> {
         // What is asked about would be another note.
         val isOutOfDate = state.isFillingIn && state.draft?.note != draft.note
-        val change = reduce<MedFormState> { copy(draft = draft, fillIn = null, settingUp = null).proposing() }
+        val change = reduce<MedFormState> {
+            val highlights = this.draft?.let { highlights.changed(before = it, after = draft) } ?: highlights
+            copy(draft = draft, highlights = highlights, fillIn = null, settingUp = null).proposing()
+        }
         return if (isOutOfDate) composite(change, cancelFillIn, cancellationKey = FILL_IN) else change
     }
 
@@ -131,7 +138,11 @@ class MedFormProcessor(
         val (before, today) = (draft ?: return this) to (today ?: return this)
         val hasOwnTimes = med != null || before.hasOtherTimesThan(original)
         val filled = before.filledIn(suggestion, today, hasOwnTimes) ?: return copy(fillIn = FillIn.Failed(FailureKind.UNREADABLE))
-        return copy(draft = filled, fillIn = FillIn.Done(before, hasOwnTimes))
+        return copy(
+            draft = filled,
+            highlights = highlights.filledIn(before, filled, hasOwnTimes),
+            fillIn = FillIn.Done(before, hasOwnTimes, highlights),
+        )
     }
 
     private fun save(): Action<MedFormState, MedFormEffect>? {

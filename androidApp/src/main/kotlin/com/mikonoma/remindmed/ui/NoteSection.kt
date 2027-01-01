@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -73,35 +74,47 @@ fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
 @Composable
 private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) {
     val fillIn = state.fillIn ?: return
-    Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (fillIn) {
-                is FillIn.Done -> {
-                    state.service?.let { ModelWarning(it) }
-                    Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
-                }
+    // The same as the values' own, which shows what that means.
+    val hasChanges = !state.changes.isNullOrEmpty()
+    ColorsOnHighlight(hasChanges) {
+        val colors = if (hasChanges) {
+            CardDefaults.cardColors(
+                MaterialTheme.colorScheme.tertiaryContainer,
+                MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+        } else {
+            CardDefaults.cardColors()
+        }
+        Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (fillIn) {
+                    is FillIn.Done -> {
+                        state.service?.let { ModelWarning(it) }
+                        Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
+                    }
 
-                is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
+                    is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
 
-                is FillIn.Failed -> {
-                    Text(failureText(fillIn.kind, state.service))
-                    WaysOn(
-                        fillIn.kind,
-                        state.service,
-                        state.connecting,
-                        onConnect = { onIntent(MedFormIntent.Connect) },
-                        onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
-                    )
-                }
+                    is FillIn.Failed -> {
+                        Text(failureText(fillIn.kind, state.service))
+                        WaysOn(
+                            fillIn.kind,
+                            state.service,
+                            state.connecting,
+                            onConnect = { onIntent(MedFormIntent.Connect) },
+                            onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
+                        )
+                    }
 
-                FillIn.NoService -> {
-                    Text(stringResource(R.string.no_engine))
-                    TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
-                }
+                    FillIn.NoService -> {
+                        Text(stringResource(R.string.no_engine))
+                        TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
+                    }
 
-                FillIn.NeedsConnecting -> state.service?.let { service ->
-                    Text(stringResource(R.string.connect_text, service.name))
-                    ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
+                    FillIn.NeedsConnecting -> state.service?.let { service ->
+                        Text(stringResource(R.string.connect_text, service.name))
+                        ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
+                    }
                 }
             }
         }
@@ -114,7 +127,10 @@ private fun ColumnScope.Changes(changes: List<DraftChange>, words: Words, onUndo
         Text(stringResource(R.string.filled_in_nothing))
         return
     }
-    Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledInIcon(description = null)
+        Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+    }
     changes.forEach { Text(words.change(it)) }
     TextButton(onUndo, Modifier.align(Alignment.End)) { Text(stringResource(R.string.undo)) }
 }

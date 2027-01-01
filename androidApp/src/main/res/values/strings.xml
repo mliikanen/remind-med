@@ -138,6 +138,7 @@
     <string name="fill_in_goes_to">Sends this note to %1$s, and nothing else about you or your meds.</string>
     <string name="filling_in">Asking %1$s…</string>
     <string name="filled_in">Filled in from the note. Check that it\'s right.</string>
+    <string name="filled_in_value">Filled in from the note</string>
     <string name="filled_in_nothing">Nothing changed: the form already has what the note says.</string>
     <string name="undo">Undo</string>
     <string name="change">%1$s → %2$s</string>

@@ -40,6 +40,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.meds.DraftProblem
 import com.mikonoma.remindmed.meds.DraftTime
+import com.mikonoma.remindmed.meds.Highlights
+import com.mikonoma.remindmed.meds.Highlights.Field
 import com.mikonoma.remindmed.meds.MedDraft
 import com.mikonoma.remindmed.meds.MedFormEffect
 import com.mikonoma.remindmed.meds.MedFormIntent
@@ -94,22 +96,24 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            NameField(draft.name, isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
+            NameField(draft.name, Field.NAME in state.highlights.fields, isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
             NoteSection(draft, state, rememberWords(today), onChange, onIntent)
             TimesSection(draft, state, rememberWords(today), onChange)
-            DaysSection(draft, state.problems, rememberWords(today), onChange)
-            DatesSection(draft, state.problems, today, onChange)
-            AloneSection(draft, onChange)
+            DaysSection(draft, state, rememberWords(today), onChange)
+            DatesSection(draft, state, today, onChange)
+            AloneSection(draft, Field.ALONE in state.highlights.fields, onChange)
         }
     }
 }
 
 @Composable
-private fun NameField(name: String, isMissing: Boolean, onChange: (String) -> Unit) = OutlinedTextField(
+private fun NameField(name: String, isHighlighted: Boolean, isMissing: Boolean, onChange: (String) -> Unit) = OutlinedTextField(
     name,
     onChange,
-    Modifier.fillMaxWidth(),
+    Modifier.fillMaxWidth().filledInState(isHighlighted),
     label = { Text(stringResource(R.string.name)) },
+    trailingIcon = highlightIcon(isHighlighted),
+    colors = highlightColors(isHighlighted),
     isError = isMissing,
     supportingText = if (isMissing) ({ Text(stringResource(R.string.problem_no_name)) }) else null,
     singleLine = true,
@@ -123,6 +127,7 @@ private fun TimesSection(draft: MedDraft, state: MedFormState, words: Words, onC
             TimeCard(
                 time,
                 words.time(time.time),
+                state.highlights,
                 proposal = state.proposals?.let { words.proposal(draft.toSchedule(), it[time.id]) },
                 onChange = { onChange(draft.with(it)) },
                 onRemove = if (draft.times.size > 1) ({ onChange(draft.without(time)) }) else null,
@@ -137,20 +142,17 @@ private fun TimesSection(draft: MedDraft, state: MedFormState, words: Words, onC
 
 /** A time with its amount, and when it would ring with which other meds: the [Proposal] in words. */
 @Composable
-private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onChange: (DraftTime) -> Unit, onRemove: (() -> Unit)?) {
+private fun TimeCard(time: DraftTime, timeText: String, highlights: Highlights, proposal: String?, onChange: (DraftTime) -> Unit, onRemove: (() -> Unit)?) {
     var isChoosing by rememberSaveable(time.id) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { isChoosing = true }) { Text(timeText, style = MaterialTheme.typography.headlineSmall) }
-                OutlinedTextField(
+                ValueButton(timeText, time.id in highlights.clockTimes, MaterialTheme.typography.headlineSmall) { isChoosing = true }
+                AmountField(
                     time.amount,
-                    onValueChange = { onChange(time.copy(amount = it)) },
-                    Modifier.weight(1f).padding(end = if (onRemove == null) 12.dp else 0.dp),
-                    label = { Text(stringResource(R.string.amount)) },
-                    placeholder = { Text(stringResource(R.string.amount_hint)) },
-                    singleLine = true,
-                )
+                    time.id in highlights.amounts,
+                    Modifier.weight(1f).padding(start = 8.dp, end = if (onRemove == null) 12.dp else 0.dp),
+                ) { onChange(time.copy(amount = it)) }
                 if (onRemove != null) {
                     IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_time, timeText)) }
                 }
@@ -180,6 +182,18 @@ private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onCha
         }
     }
 }
+
+@Composable
+private fun AmountField(amount: String, isHighlighted: Boolean, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
+    amount,
+    onChange,
+    modifier.filledInState(isHighlighted),
+    label = { Text(stringResource(R.string.amount)) },
+    placeholder = { Text(stringResource(R.string.amount_hint)) },
+    trailingIcon = highlightIcon(isHighlighted),
+    singleLine = true,
+    colors = highlightColors(isHighlighted),
+)
 
 @Composable
 private fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) = AlertDialog(

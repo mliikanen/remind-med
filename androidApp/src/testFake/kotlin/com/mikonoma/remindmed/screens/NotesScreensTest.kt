@@ -5,6 +5,8 @@ import com.mikonoma.remindmed.MainActivity
 import com.mikonoma.remindmed.ScriptedApproval
 import org.junit.Test
 
+private const val FILLED_IN = "Filled in from the note"
+
 class NotesScreensTest : ScreenTest() {
     /** The user approves in what stands in for the browser, which leads back to the app. */
     private fun approve(app: ActivityScenario<MainActivity>) {
@@ -75,6 +77,56 @@ class NotesScreensTest : ScreenTest() {
         fillInFrom("1 tabletti aamulla ennen muita")
         see("Taken on its own, and other meds wait 30 min")
         see("Other meds wait")
+    }
+
+    @Test
+    fun `what was filled in is highlighted until it is changed or undone`() {
+        openAppWith(model = "Scripted Free")
+        tap("Add a med")
+        type("Name", "Kefalex")
+        fillInFrom("1 tabletti aamulla ja 2 tablettia illalla")
+        for (value in listOf("08:00", "1 tabletti", "20:00", "2 tablettia")) see(value, FILLED_IN)
+        dontSee("Kefalex", FILLED_IN)
+        dontSee("Every day", FILLED_IN)
+        type("Amount", "3 tablettia")
+        dontSee("3 tablettia", FILLED_IN)
+        for (value in listOf("08:00", "20:00", "2 tablettia")) see(value, FILLED_IN)
+
+        fillInFrom("1 tabletti aamulla ennen muita")
+        see("Take on its own", FILLED_IN)
+        tap("Undo")
+        dontSee("Take on its own", FILLED_IN)
+        see("20:00", FILLED_IN)
+        dontSee("3 tablettia", FILLED_IN)
+    }
+
+    @Test
+    fun `highlighted days lose it with their number, and a highlighted time still shows its problem`() {
+        openAppWith(model = "Scripted Free")
+        tap("Add a med")
+        type("Name", "Kefalex")
+        fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
+        see("Every few days", FILLED_IN)
+        see("3", FILLED_IN)
+        see("30 min", FILLED_IN)
+        dontSee("45 min", FILLED_IN)
+        type("Days from one to the next", "4")
+        dontSee("Every few days", FILLED_IN)
+        dontSee("4", FILLED_IN)
+        see("30 min", FILLED_IN)
+
+        fillInFrom("1 tabletti aamulla maanantaisin")
+        see("Mon", FILLED_IN)
+        dontSee("Tue", FILLED_IN)
+        fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
+
+        tap("Add a time")
+        tap("00:00")
+        tap("8 hours")
+        tap("OK")
+        tap("Save")
+        see("The same time is there twice")
+        see("08:00", FILLED_IN)
     }
 
     @Test
