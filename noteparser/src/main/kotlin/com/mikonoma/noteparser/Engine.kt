@@ -3,26 +3,75 @@ package com.mikonoma.noteparser
 import kotlinx.serialization.json.JsonObject
 
 /**
- * A language model that reads instructions. It only translates between the app's question and the provider's API: sending, checking the
+ * A service with language models that read instructions. It only translates between the app's question and the provider's API: sending, checking the
  * answer and everything else is the same for all. docs/adding-an-engine.md has the steps for adding one.
  */
 interface Engine {
     /** Names the engine in the app's settings and in the evals' results, so it never changes. */
     val id: String
     val name: String
-    val model: String
-    val keyHint: KeyHint
 
-    /** The same engine with another model, for comparing them in the evals. */
-    fun withModel(model: String): Engine
+    /** Those that we have evaluated or mean to. None of them is a default: the user chooses. */
+    val models: List<Model>
+    val connection: Connection
 
-    fun request(question: Question, key: ApiKey): HttpRequest
+    fun request(question: Question, model: Model, key: ApiKey): HttpRequest
 
     fun answer(response: HttpResponse): EngineReply
 }
 
-/** Where the user gets a key for the engine, and what to know about it. */
-data class KeyHint(val page: String, val advice: String? = null)
+/** [canLimitThinking] is false for a model that refuses to be told how much to think before it answers. */
+data class Model(val id: String, val name: String, val verdict: Verdict, val price: Price? = null, val canLimitThinking: Boolean = true)
+
+/** What our evals say about a model. */
+enum class Verdict {
+    /** Its saved results pass, which a test checks. */
+    TESTED,
+
+    /** Not evaluated yet. The app doesn't show it as one of ours. */
+    CANDIDATE,
+
+    /** Its results don't pass. */
+    NOT_RECOMMENDED,
+}
+
+/** In dollars for a million tokens. */
+data class Price(val input: Double, val output: Double) {
+    val isFree get() = input == 0.0 && output == 0.0
+
+    /** About what a note costs, in cents. Rather too much than too little, as how long a model thinks varies. */
+    val centsForNote get() = (input * NOTE_INPUT + output * NOTE_OUTPUT) / TOKENS_FOR_CENT
+
+    private companion object {
+        /** Mostly the instructions, which are the same for every note. */
+        const val NOTE_INPUT = 2_000
+        const val NOTE_OUTPUT = 600
+        const val TOKENS_FOR_CENT = 10_000
+    }
+}
+
+/** How the app gets a key. */
+sealed interface Connection {
+    /** Where the user sees, limits and removes their keys. */
+    val keysPage: String
+
+    /** Where the user adds credit, if the provider has such a page. */
+    val creditPage: String? get() = null
+
+    /** The user gets a key from [keysPage] and enters it in the app. */
+    data class PastedKey(override val keysPage: String, val advice: String) : Connection
+
+    /** The user approves the app in the browser. This is OAuth with PKCE: the code that the browser returns is useless without the verifier. */
+    interface SignIn : Connection {
+        /** What to open in the browser, which then goes to [returnTo] with a `code` and the [state]. */
+        fun page(challenge: String, state: String, returnTo: String): String
+
+        fun exchange(code: String, verifier: String): HttpRequest
+
+        /** Null if the response has no key. */
+        fun key(response: HttpResponse): ApiKey?
+    }
+}
 
 /** Everything an engine is told. [note] is the only thing in it that comes from the user. */
 class Question(val instructions: String, val note: String, val schema: JsonObject)
@@ -46,6 +95,12 @@ enum class FailureKind {
     KEY_REFUSED,
     NO_CREDIT,
     TOO_MANY_REQUESTS,
+
+    /** The provider doesn't have the model any more, or not in its free version. */
+    MODEL_GONE,
+
+    /** Nobody who runs the model promises not to keep the note. */
+    NOT_PRIVATE,
     TIMED_OUT,
 
     /** The engine didn't answer the question, or the answer didn't pass the checks. */

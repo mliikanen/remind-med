@@ -1,47 +1,64 @@
 package com.mikonoma.remindmed
 
 import com.mikonoma.noteparser.ApiKey
-import com.mikonoma.noteparser.EncryptedHttp
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
-import com.mikonoma.noteparser.Engines
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Http
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
+import com.mikonoma.noteparser.Price
 import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import kotlinx.coroutines.delay
 import java.io.IOException
 
-val noteEngines: List<Engine> get() = listOf(ScriptedEngine) + Engines.offered
+val noteEngines: List<Engine> = listOf(ScriptedEngine)
 
-val noteHttp: Http = EncryptedHttp().let { real -> Http { if (it.url == ScriptedEngine.URL) ScriptedEngine.reply(it) else real.send(it) } }
+val noteHttp: Http = Http(ScriptedEngine::reply)
 
 /**
- * Answers a few notes without a network, for Maestro. Any key works but `refused`. Of other notes, `offline` has no connection, `slow`
- * never gets an answer, and the rest have no schedule.
+ * Answers a few notes without a network, for Maestro. [ScriptedApproval] stands in for the browser. Of other notes, `offline` has
+ * no connection, `busy` is one too many, `slow` never gets an answer, and the rest have no schedule. The model "Withdrawn" is gone, and "Paid" has no credit.
  */
 private object ScriptedEngine : Engine {
-    const val URL = "scripted"
+    private const val URL = "scripted"
+    private const val KEY_URL = "scripted-key"
     private const val OK = 200
     private const val SLOW_MS = 60_000L
 
     override val id = "scripted"
     override val name = "Scripted"
-    override val model = "scripted"
-    override val keyHint = KeyHint("nowhere", "Any key but “refused” works.")
+    override val models = listOf(
+        Model("free", "Scripted Free", Verdict.TESTED, Price(0.0, 0.0)),
+        Model("paid", "Scripted Paid", Verdict.TESTED, Price(0.1, 0.5)),
+        Model("withdrawn", "Scripted Withdrawn", Verdict.TESTED, Price(1.0, 40.0)),
+        Model("careless", "Scripted Careless", Verdict.NOT_RECOMMENDED, Price(0.0, 0.0)),
+    )
+    override val connection = object : Connection.SignIn {
+        override val keysPage = "https://localhost/keys"
+        override val creditPage = "https://localhost/credit"
 
-    override fun withModel(model: String) = this
+        override fun page(challenge: String, state: String, returnTo: String) = "${ScriptedApproval.ADDRESS}?state=$state"
 
-    override fun request(question: Question, key: ApiKey) = HttpRequest(URL, mapOf("key" to key.value), question.note)
+        override fun exchange(code: String, verifier: String) = HttpRequest(KEY_URL, emptyMap(), code)
+
+        override fun key(response: HttpResponse) = ApiKey.of(response.body)
+    }
+
+    override fun request(question: Question, model: Model, key: ApiKey) = HttpRequest(URL, mapOf("model" to model.id), question.note)
 
     override fun answer(response: HttpResponse): EngineReply =
-        if (response.status == OK) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.KEY_REFUSED)
+        if (response.status == OK) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.valueOf(response.body))
 
     suspend fun reply(request: HttpRequest): HttpResponse {
         val note = request.body
-        if (request.headers["key"] == "refused") return HttpResponse(0, "")
+        if (request.url == KEY_URL) return HttpResponse(OK, "scripted-key-123456")
+        if (request.headers["model"] == "withdrawn") return HttpResponse(0, FailureKind.MODEL_GONE.name)
+        if (request.headers["model"] == "paid") return HttpResponse(0, FailureKind.NO_CREDIT.name)
+        if (note == "busy") return HttpResponse(0, FailureKind.TOO_MANY_REQUESTS.name)
         if (note == "offline") throw IOException("Scripted to be offline")
         if (note == "slow") delay(SLOW_MS)
         return HttpResponse(OK, ANSWERS.entries.find { it.key in note }?.value ?: answer("no_schedule", days = "not_stated"))

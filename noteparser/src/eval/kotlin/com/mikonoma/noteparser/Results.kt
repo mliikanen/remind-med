@@ -18,14 +18,20 @@ data class ReplyResult(val json: String? = null, val ms: Long, val inputTokens: 
 
 private val format = Json { prettyPrint = true }
 
-fun Results.write(folder: File) = File(folder, "$engine.json").writeText(format.encodeToString(Results.serializer(), this) + "\n")
+/** Each model of an engine has a file of its own. */
+private fun file(folder: File, engine: String, model: String) = File(folder, "$engine/${model.replace(Regex("[/:]"), "_")}.json")
 
-fun readResults(folder: File, engine: String): Results? =
-    File(folder, "$engine.json").takeIf { it.exists() }?.let { Json.decodeFromString(Results.serializer(), it.readText()) }
+fun Results.write(folder: File) = file(folder, engine, model).run {
+    parentFile.mkdirs()
+    writeText(format.encodeToString(Results.serializer(), this@write) + "\n")
+}
+
+fun readResults(folder: File, engine: Engine, model: Model): Results? =
+    file(folder, engine.id, model.id).takeIf { it.exists() }?.let { Json.decodeFromString(Results.serializer(), it.readText()) }
 
 /** Changes with anything that could change an engine's answers: the instructions, the schema, the model and its settings. */
-fun Engine.fingerprint(): String {
-    val request = request(NoteParser.question("1 tabletti aamulla"), checkNotNull(ApiKey.of("no-key")))
+fun Engine.fingerprint(model: Model): String {
+    val request = request(NoteParser.question("1 tabletti aamulla"), model, checkNotNull(ApiKey.of("no-key")))
     val content = request.url + request.headers.toSortedMap() + request.body
     return MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
 }
@@ -49,11 +55,11 @@ private const val ENOUGH_RIGHT = 0.8
 /** A case may be added without running every engine again, but most have to be there. */
 private const val ENOUGH_CASES = 0.8
 
-/** Why an engine with these [results] can't be offered, or null if it can. */
-fun problemWith(engine: Engine, results: Results?, cases: List<Case>): String? {
+/** Why a model with these [results] doesn't count as tested, or null if it does. */
+fun problemWith(engine: Engine, model: Model, results: Results?, cases: List<Case>): String? {
     if (results == null) return "there are no saved results"
-    if (results.engine != engine.id || results.model != engine.model) return "the results are of ${results.engine} ${results.model}"
-    if (results.fingerprint != engine.fingerprint()) return "the results are from before the request changed"
+    if (results.engine != engine.id || results.model != model.id) return "the results are of ${results.engine} ${results.model}"
+    if (results.fingerprint != engine.fingerprint(model)) return "the results are from before the request changed"
     val scored = results.scored(cases)
     val complete = scored.groupBy { it.case }.filterValues { it.size >= RUNS }.size
     if (complete < ENOUGH_CASES * cases.size) return "only $complete of ${cases.size} cases have $RUNS replies"

@@ -23,7 +23,7 @@
 - [x] 4.1 The shared tests that run for every engine
 - [x] 4.2 Adapters for Gemini, Mistral, OpenAI and Anthropic with recorded replies; they stay candidates
 - [x] 4.3 Adapter for OpenRouter with recorded replies, which demands companies that don't keep notes
-- [ ] 4.4 Give an engine several models with a cost and a status each, and a connection by sign-in or pasted key; the shared tests cover both, and check the saved results of each tested model
+- [x] 4.4 Give an engine several models with a cost and a status each, and a connection by sign-in or pasted key; the shared tests cover both, and check the saved results of each tested model
 - [ ] 4.5 Let `--save` continue an unfinished run on another day; test it
 - [ ] 4.6 Evaluate the free GLM-5.3, and measure how often it answers over a few days
 - [ ] 4.7 Evaluate a few cheap paid models, which needs credit on the developer's account
@@ -34,10 +34,10 @@
 ## 5. Connecting and settings
 
 - [x] 5.1 Try the ways back from the browser with the real sign-in, and choose one; publish the page for it; try it also signed out of OpenRouter, and after the app was frozen
-- [ ] 5.2 Add the sign-in: verifier, state, the exchange for a key and OpenRouter's part; unit tests for an unexpected, repeated, expired and refused return
+- [x] 5.2 Add the sign-in: verifier, state, the exchange for a key and OpenRouter's part; unit tests for an unexpected, repeated, expired and refused return
 - [x] 5.3 Add `EngineSettings` with keys encrypted by Android Keystore; test the repository with a stand-in for the Keystore, including a key that can't be decrypted
-- [ ] 5.4 Keep the chosen model in `EngineSettings`, starting with none and set only by the user's choice. Add a unit test that no model is chosen after installing, connecting, a failure, an update with other models, or when only one is offered, and that nothing is sent without one. Write the reasoning of design decision 8 in the test and in `EngineSettings`
-- [ ] 5.5 Save the chosen model's name and the last lasting problem with the choice, set from answers and cleared as in design decision 8; tests for each problem, after a restart, for a model that neither the app nor the service knows, and that a problem doesn't block the next try
+- [x] 5.4 Keep the chosen model in `EngineSettings`, starting with none and set only by the user's choice. Add a unit test that no model is chosen after installing, connecting, a failure, an update with other models, or when only one is offered, and that nothing is sent without one. Write the reasoning of design decision 8 in the test and in `EngineSettings`
+- [x] 5.5 Save the chosen model's name and the last lasting problem with the choice, set from answers and cleared as in design decision 8; tests for each problem, after a restart, for a model that neither the app nor the service knows, and that a problem doesn't block the next try
 - [ ] 5.6 Add the list of models to choose from, shared by the form and the settings, with groups, costs, end dates, search and confirming one that isn't recommended; processor tests, including without a connection
 - [ ] 5.7 Change the settings screen to connecting, the model with its cost, why the service can't be used, and disconnecting, with the choice of engine and the key field only when needed; remove the test button; processor tests, including that no state holds a key
 - [x] 5.8 Move `INTERNET` to the main manifest and change `CheckReleaseContents`; check that it still fails with Kide's debug tools in a release
@@ -47,14 +47,14 @@
 - [x] 6.1 Add `MedDraft.filledIn` with the times, end dates, kept IDs and list of changes; tests for each row of the proposal's assumptions
 - [x] 6.2 Add `NoteReader` and the form's new intents and states; processor tests for filling in, undo, cancelling, leaving, each failure, and a process that ended while asking
 - [x] 6.3 Show the button, progress, what changed, marked times, messages and the way to the settings
-- [ ] 6.4 Connect from the form the first time, let the user choose a model, and go on to fill it in; processor tests for approving, leaving without choosing, returning without approving, and a process that ended while in the browser
-- [ ] 6.5 Guide the user on from each failure by the table of design decision 8, and to connecting again when the key is refused; tell a discontinued model, no company that fits and a reached spending limit apart from other failures; adapter and processor tests, including that no failure changes the model
+- [x] 6.4 Connect from the form the first time, let the user choose a model, and go on to fill it in; processor tests for approving, leaving without choosing, returning without approving, and a process that ended while in the browser
+- [x] 6.5 Guide the user on from each failure by the table of design decision 8, and to connecting again when the key is refused; tell a discontinued model, no company that fits and a reached spending limit apart from other failures; adapter and processor tests, including that no failure changes the model
 
 ## 7. End to end
 
 - [x] 7.1 Add the scripted engine to the `fake` app
-- [ ] 7.2 Give the scripted engine a sign-in, and a free and a paid model
-- [ ] 7.3 Change the Maestro area `notes` to the new flow: connecting and choosing a model with the first note, a new med filled in, an existing med changed and undone, "when needed", a busy model, no credit, a discontinued model that the settings also show, choosing a model, and disconnecting
+- [x] 7.2 Give the scripted engine a sign-in, and a free and a paid model
+- [x] 7.3 Change the Maestro area `notes` to the new flow: connecting and choosing a model with the first note, a new med filled in, an existing med changed and undone, "when needed", a busy model, no credit, a discontinued model that the settings also show, choosing a model, and disconnecting
 - [ ] 7.4 Run every Maestro area
 - [ ] 7.5 Try OpenRouter for real in the app on the emulator, with the user signing in
 

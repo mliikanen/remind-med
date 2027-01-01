@@ -2,20 +2,25 @@ package com.mikonoma.remindmed
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.NoteParser
 import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.notes.ChosenModel
+import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.KeyCipher
 import com.mikonoma.remindmed.notes.NoteReader
 import com.mikonoma.remindmed.notes.PrivateValues
+import com.mikonoma.remindmed.notes.SavedSetup
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
@@ -90,13 +95,22 @@ class TestApp : ExternalResource() {
 
         override fun decrypt(text: String) = if (text.startsWith("encrypted ")) text.removePrefix("encrypted ").reversed() else null
     }
-    val engineSettings = EngineSettings(listOf(TestEngine("one"), TestEngine("two")), values, cipher, dispatcher)
-    val notes = NoteReader(engineSettings, NoteParser { onNote(it.body) })
 
-    /** As if the user had chosen an engine and entered a key. */
+    private val saved = SavedSetup(values, cipher)
+
+    /** The app as it starts with these services, and with what is [stored]. */
+    fun settingsWith(vararg engines: Engine) = EngineSettings(engines.toList(), saved, dispatcher) { now }
+
+    private val service = TestEngine()
+    val engineSettings = settingsWith(service)
+    private val parser = NoteParser { onNote(it.body) }
+    val notes = NoteReader(engineSettings, parser)
+    val connecting = Connecting(listOf(service), engineSettings, saved, parser, dispatcher) { now }
+
+    /** As if the user had connected the service and chosen a model. */
     fun setUpEngine() = runBlocking {
-        engineSettings.choose("one")
-        engineSettings.saveKey("one", checkNotNull(ApiKey.of(KEY)))
+        engineSettings.connect("one", checkNotNull(ApiKey.of(KEY)))
+        engineSettings.chooseModel("one", ChosenModel("tested", "Tested 1"))
     }
 
     override fun before() = Dispatchers.setMain(dispatcher)
@@ -136,14 +150,23 @@ class TestApp : ExternalResource() {
     fun <E : SideEffect> effectsOf(processor: PresentationProcessor<*, *, E>): List<E> =
         mutableListOf<E>().also { effects -> scope.launch { processor.sideEffects.collect { effects += it } } }
 
-    private class TestEngine(override val id: String) : Engine {
-        override val name = "Engine $id"
-        override val model = id
-        override val keyHint = KeyHint("$id.example")
+    /** Its sign-in sends the code as the body, so [onNote] answers that too, with the key. */
+    class TestEngine(
+        override val id: String = "one",
+        override val models: List<Model> = listOf(Model("tested", "Tested 1", Verdict.TESTED), Model("candidate", "Candidate 1", Verdict.CANDIDATE)),
+    ) : Engine {
+        override val name = "Service $id"
+        override val connection = object : Connection.SignIn {
+            override val keysPage = "https://$id.example/keys"
 
-        override fun withModel(model: String) = this
+            override fun page(challenge: String, state: String, returnTo: String) = "https://$id.example/auth?state=$state"
 
-        override fun request(question: Question, key: ApiKey) = HttpRequest("https://$id.example", mapOf("key" to key.value), question.note)
+            override fun exchange(code: String, verifier: String) = HttpRequest("https://$id.example/key", emptyMap(), code)
+
+            override fun key(response: HttpResponse) = ApiKey.of(response.body).takeIf { response.status == 200 }
+        }
+
+        override fun request(question: Question, model: Model, key: ApiKey) = HttpRequest("https://$id.example", mapOf("key" to key.value), question.note)
 
         override fun answer(response: HttpResponse) =
             if (response.status == 200) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.entries[response.status])

@@ -159,9 +159,9 @@ dependencies {
     // Lets a computer read and control the running app, so it must never be in a release (CheckReleaseContents).
     debugImplementation(libs.kide.devtools)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.sqldelight.android.driver)
     testImplementation(libs.kide.test)
     testImplementation(libs.kotlin.test.junit)
-    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.sqldelight.sqlite.driver)
 }

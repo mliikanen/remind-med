@@ -82,7 +82,7 @@
   },
   "retired model": {
     "status": 404,
-    "means": "OTHER",
+    "means": "MODEL_GONE",
     "body": {
       "error": {
         "message": "The model does not exist.",

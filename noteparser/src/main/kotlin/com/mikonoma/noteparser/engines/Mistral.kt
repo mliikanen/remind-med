@@ -1,13 +1,15 @@
 package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.addJsonObject
@@ -17,16 +19,18 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://docs.mistral.ai/api/endpoint/chat */
-class Mistral(override val model: String = "mistral-small-2603") : Engine {
+object Mistral : Engine {
     override val id = "mistral"
     override val name = "Mistral"
-    override val keyHint = KeyHint("console.mistral.ai", "The key needs a paid plan: the free one doesn't include use through other apps.")
+    override val models = listOf(Model("mistral-small-2603", "Mistral Small 4", Verdict.CANDIDATE))
+    override val connection = Connection.PastedKey(
+        "https://console.mistral.ai/api-keys",
+        "The key needs a paid plan: the free one doesn't include use through other apps.",
+    )
 
-    override fun withModel(model: String) = Mistral(model)
-
-    override fun request(question: Question, key: ApiKey): HttpRequest {
+    override fun request(question: Question, model: Model, key: ApiKey): HttpRequest {
         val body = buildJsonObject {
-            put("model", model)
+            put("model", model.id)
             put("max_tokens", MAX_TOKENS)
             put("temperature", 0)
             putJsonArray("messages") {

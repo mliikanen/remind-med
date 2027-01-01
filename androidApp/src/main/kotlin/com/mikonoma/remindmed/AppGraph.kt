@@ -6,10 +6,12 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.mikonoma.noteparser.NoteParser
 import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.KeystoreCipher
 import com.mikonoma.remindmed.notes.NoteReader
 import com.mikonoma.remindmed.notes.Preferences
+import com.mikonoma.remindmed.notes.SavedSetup
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.MedStore
@@ -19,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** Builds the parts of the app that live as long as its process. Each screen's processor is given what it needs from here. */
 class AppGraph(private val context: Context) {
@@ -33,13 +36,26 @@ class AppGraph(private val context: Context) {
         rules = { ReminderRules(alarmTiming(readableBeforeUnlock)) },
     )
 
-    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val engineSettings by lazy { EngineSettings(noteEngines, Preferences(context), KeystoreCipher()) }
+    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope) }
 
-    val notes by lazy { NoteReader(engineSettings, NoteParser(noteHttp)) }
+    private val savedSetup by lazy { SavedSetup(Preferences(context), KeystoreCipher()) }
+
+    val engineSettings by lazy { EngineSettings(noteEngines, savedSetup) }
+
+    private val parser by lazy { NoteParser(noteHttp) }
+
+    val notes by lazy { NoteReader(engineSettings, parser) }
+
+    val connecting by lazy { Connecting(noteEngines, engineSettings, savedSetup, parser) }
 
     val phone: Phone by lazy { AndroidPhone(context) }
+
+    /** The browser came back from a sign-in. It is finished here, as the activity may be recreated meanwhile. */
+    fun onSignedIn(state: String?, code: String?) {
+        scope.launch { connecting.finish(state, code) }
+    }
 
     fun onUnlocked() {
         if (meds.value == null) meds.value = openMeds()

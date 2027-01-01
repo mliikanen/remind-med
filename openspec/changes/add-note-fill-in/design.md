@@ -43,8 +43,9 @@ interface Engine {
     fun answer(response: HttpResponse): EngineReply   // Text(json, usage) or Failure(kind)
 }
 
-class Model(val id: String, val name: String, val cost: Cost, val verdict: Verdict)   // Cost: Free(perDay) or About(dollarsPerNote)
-                                                                                      // Verdict: TESTED, CANDIDATE or NOT_RECOMMENDED
+class Model(val id: String, val name: String, val verdict: Verdict, val price: Price?, val canLimitThinking: Boolean)
+                                                                // Price: dollars for a million tokens in and out, 0 if free
+                                                                // Verdict: TESTED, CANDIDATE or NOT_RECOMMENDED
 
 sealed interface Connection {
     class PastedKey(val page: String, val advice: String?) : Connection
@@ -110,7 +111,7 @@ A pasted key stays in the text field while it is typed, and isn't in the Kide st
 
 ### 6. Signing in
 
-The app makes a random verifier and state, keeps them encrypted like the key, and opens the provider's page in the browser with the verifier's hash, a name for the key, a suggested spending limit of $5 and expiry in a year, and the state. The user can change both there. An expired key is refused like any other, and the app offers to connect again. The provider returns a code, which the app exchanges for a key over HTTPS. A return with another state, or that nobody asked for, is ignored. The verifier is deleted after one use, or after 10 minutes, when the code expires.
+The app makes a random verifier and state, keeps them encrypted like the key, and opens the provider's page in the browser with the verifier's hash, a name for the key, a suggested spending limit of $5 and expiry in a year, and the state. The user can change both there. An expired key is refused like any other, and the app offers to connect again. The provider returns a code, which the app exchanges for a key over HTTPS. A return with another state, or that nobody asked for, is ignored. The verifier works once, and for an hour: somebody new to the service makes an account first, which may need a confirmation by email.
 
 Why in the browser: the app never sees the password, and the user may be signed in already.
 

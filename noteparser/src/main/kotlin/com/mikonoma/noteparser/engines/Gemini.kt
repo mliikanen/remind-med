@@ -1,14 +1,16 @@
 package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.Question
 import com.mikonoma.noteparser.Usage
+import com.mikonoma.noteparser.Verdict
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -16,14 +18,16 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://ai.google.dev/api/generate-content. Google's newer interactions API is left alone, because it keeps what is sent to it. */
-class Gemini(override val model: String = "gemini-3.5-flash-lite") : Engine {
+object Gemini : Engine {
     override val id = "gemini"
     override val name = "Gemini"
-    override val keyHint = KeyHint("aistudio.google.com", "The key must be from a project with billing enabled. Google doesn't allow the free tier here.")
+    override val models = listOf(Model("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", Verdict.CANDIDATE))
+    override val connection = Connection.PastedKey(
+        "https://aistudio.google.com/api-keys",
+        "The key must be from a project with billing enabled. Google doesn't allow the free tier here.",
+    )
 
-    override fun withModel(model: String) = Gemini(model)
-
-    override fun request(question: Question, key: ApiKey): HttpRequest {
+    override fun request(question: Question, model: Model, key: ApiKey): HttpRequest {
         val body = buildJsonObject {
             putJsonObject("systemInstruction") {
                 putJsonArray("parts") { addJsonObject { put("text", question.instructions) } }
@@ -41,7 +45,7 @@ class Gemini(override val model: String = "gemini-3.5-flash-lite") : Engine {
                 putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
             }
         }
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent"
         return HttpRequest(url, mapOf("x-goog-api-key" to key.value), body.toString())
     }
 

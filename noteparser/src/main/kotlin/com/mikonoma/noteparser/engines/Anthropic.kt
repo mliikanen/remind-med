@@ -1,13 +1,15 @@
 package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -15,16 +17,18 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://platform.claude.com/docs/en/api/messages */
-class Anthropic(override val model: String = "claude-haiku-5-5") : Engine {
+object Anthropic : Engine {
     override val id = "anthropic"
     override val name = "Anthropic"
-    override val keyHint = KeyHint("platform.claude.com", "A Claude subscription isn't enough. The key needs an account with API credit.")
+    override val models = listOf(Model("claude-haiku-5-5", "Claude Haiku 5.5", Verdict.CANDIDATE))
+    override val connection = Connection.PastedKey(
+        "https://platform.claude.com/settings/keys",
+        "A Claude subscription isn't enough. The key needs an account with API credit.",
+    )
 
-    override fun withModel(model: String) = Anthropic(model)
-
-    override fun request(question: Question, key: ApiKey): HttpRequest {
+    override fun request(question: Question, model: Model, key: ApiKey): HttpRequest {
         val body = buildJsonObject {
-            put("model", model)
+            put("model", model.id)
             put("max_tokens", MAX_TOKENS)
             put("system", question.instructions)
             putJsonArray("messages") {

@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -27,19 +29,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikonoma.noteparser.ApiKey
-import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.remindmed.R
+import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineChoice
 import com.mikonoma.remindmed.notes.EngineItem
-import com.mikonoma.remindmed.settings.EngineTest
 import com.mikonoma.remindmed.settings.SettingsEffect
 import com.mikonoma.remindmed.settings.SettingsIntent
 import com.mikonoma.remindmed.settings.SettingsProcessor
@@ -47,11 +47,14 @@ import com.mikonoma.remindmed.settings.SettingsState
 import org.fuusio.kide.navigation.CollectSideEffects
 
 @Composable
-fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit) {
+fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowModels: () -> Unit) {
+    val context = LocalContext.current
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             SettingsEffect.Close -> onClose()
+            SettingsEffect.ShowModels -> onShowModels()
+            is SettingsEffect.OpenPage -> context.openPage(effect.url)
         }
     }
     LaunchedEffect(processor) { processor.dispatch(SettingsIntent.Show) }
@@ -77,40 +80,84 @@ private fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Engines(choice, onIntent)
-            choice.engines.find { it.id == choice.chosen }?.let { Engine(it, state.test, onIntent) }
+            Services(choice, onIntent)
+            choice.current?.let { Service(it, state.connecting, onIntent) }
         }
     }
 }
 
 @Composable
-private fun Engines(choice: EngineChoice, onIntent: (SettingsIntent) -> Unit) = FormSection(R.string.reading_notes, problem = null) {
+private fun Services(choice: EngineChoice, onIntent: (SettingsIntent) -> Unit) = FormSection(R.string.reading_notes, problem = null) {
     Text(stringResource(R.string.reading_notes_text))
-    if (choice.engines.isEmpty()) {
-        Text(stringResource(R.string.no_engines))
-    } else {
-        Choice(stringResource(R.string.no_engine_chosen), choice.chosen == null) { onIntent(SettingsIntent.Choose(null)) }
+    if (choice.engines.isEmpty()) Text(stringResource(R.string.no_engines))
+    // One service is nothing to choose.
+    if (choice.engines.size > 1) {
         choice.engines.forEach { engine -> Choice(engine.name, choice.chosen == engine.id) { onIntent(SettingsIntent.Choose(engine.id)) } }
     }
 }
 
 @Composable
-private fun Engine(engine: EngineItem, test: EngineTest?, onIntent: (SettingsIntent) -> Unit) {
+private fun Service(service: EngineItem, connecting: Connecting.Progress, onIntent: (SettingsIntent) -> Unit) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.engine_sends, engine.name))
-        Text(stringResource(R.string.engine_key_from, engine.keyHint.page))
-        engine.keyHint.advice?.let { Text(it) }
-        KeyField(engine, onSave = { onIntent(SettingsIntent.SaveKey(it)) })
-        if (engine.keyEnding != null) {
-            Text(if (engine.keyEnding.isEmpty()) stringResource(R.string.key_saved) else stringResource(R.string.key_saved_ending, engine.keyEnding))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = {
-                    onIntent(SettingsIntent.Test)
-                }, enabled = test != EngineTest.Running) { Text(stringResource(R.string.test_engine)) }
-                TextButton(onClick = { onIntent(SettingsIntent.RemoveKey) }) { Text(stringResource(R.string.remove_key)) }
+        when (val connection = service.connection) {
+            is Connection.PastedKey -> {
+                Text(connection.advice)
+                TextButton(onClick = { context.openPage(connection.keysPage) }) { Text(stringResource(R.string.get_key)) }
+                KeyField(service, onSave = { onIntent(SettingsIntent.SaveKey(it)) })
             }
-            TestResult(engine, test)
+
+            is Connection.SignIn -> if (!service.isConnected) SignIn(service, connecting, onIntent)
         }
+        if (!service.isConnected) return@Column
+        service.problem?.let { problem ->
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.service_unusable, service.name), style = MaterialTheme.typography.titleSmall)
+                    Text(failureText(problem.kind, service))
+                    WaysOn(problem.kind, service, onConnect = { onIntent(SettingsIntent.Connect) }, onChooseModel = { onIntent(SettingsIntent.ChooseModel) })
+                }
+            }
+        }
+        ChosenModel(service, onIntent)
+        Text(stringResource(R.string.disconnect_text, service.name))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }) { Text(stringResource(R.string.disconnect)) }
+            TextButton(onClick = { context.openPage(service.connection.keysPage) }) { Text(stringResource(R.string.manage_keys)) }
+        }
+    }
+}
+
+@Composable
+private fun SignIn(service: EngineItem, connecting: Connecting.Progress, onIntent: (SettingsIntent) -> Unit) {
+    Text(stringResource(R.string.connect_text, service.name))
+    ConnectButton(service, connecting) { onIntent(SettingsIntent.Connect) }
+}
+
+/** Also says how connecting goes once the browser has come back. */
+@Composable
+fun ConnectButton(service: EngineItem, connecting: Connecting.Progress, onConnect: () -> Unit) {
+    if (connecting is Connecting.Progress.Failed) {
+        Text(stringResource(R.string.connecting_failed, service.name), color = MaterialTheme.colorScheme.error)
+    }
+    if (connecting == Connecting.Progress.Finishing) {
+        CircularProgressIndicator(Modifier.size(24.dp))
+    } else {
+        FilledTonalButton(onConnect) { Text(stringResource(R.string.connect, service.name)) }
+    }
+}
+
+@Composable
+private fun ChosenModel(service: EngineItem, onIntent: (SettingsIntent) -> Unit) {
+    val model = service.model
+    if (model == null) {
+        Text(stringResource(R.string.connected_no_model, service.name))
+    } else {
+        Text(stringResource(R.string.connected_with_model, model.name, service.name))
+        if (!service.isModelTested) Text(stringResource(R.string.model_untested))
+    }
+    FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }) {
+        Text(stringResource(if (model == null) R.string.choose_model else R.string.change_model))
     }
 }
 
@@ -123,7 +170,7 @@ private fun KeyField(engine: EngineItem, onSave: (ApiKey) -> Unit) {
     OutlinedSecureTextField(
         text,
         Modifier.fillMaxWidth(),
-        label = { Text(stringResource(if (engine.hasKey) R.string.new_api_key else R.string.api_key)) },
+        label = { Text(stringResource(if (engine.isConnected) R.string.new_api_key else R.string.api_key)) },
     )
     FilledTonalButton(
         onClick = {
@@ -132,21 +179,4 @@ private fun KeyField(engine: EngineItem, onSave: (ApiKey) -> Unit) {
         },
         enabled = key != null,
     ) { Text(stringResource(R.string.save_key)) }
-}
-
-@Composable
-private fun TestResult(engine: EngineItem, test: EngineTest?) {
-    val modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    when (test) {
-        null -> Unit
-
-        EngineTest.Running -> CircularProgressIndicator(Modifier.size(24.dp))
-
-        EngineTest.Works -> Text(stringResource(R.string.test_works), modifier)
-
-        is EngineTest.Failed -> {
-            val text = if (test.kind == FailureKind.UNREADABLE) stringResource(R.string.test_unreadable, engine.name) else failureText(test.kind, engine.name)
-            Text(text, modifier, color = MaterialTheme.colorScheme.error)
-        }
-    }
 }

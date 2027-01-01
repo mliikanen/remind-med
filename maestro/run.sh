@@ -22,6 +22,9 @@ export ANDROID_SERIAL
 # The flows expect no screen lock, so that they can open the app again; the power key still turns the screen off.
 adb shell locksettings set-disabled true >/dev/null
 adb shell settings put system time_12_24 24
+# Typing into the emulator hides the on-screen keyboard from then on, and then `hideKeyboard` in a flow goes back instead.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell am force-stop com.google.android.inputmethod.latin
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 

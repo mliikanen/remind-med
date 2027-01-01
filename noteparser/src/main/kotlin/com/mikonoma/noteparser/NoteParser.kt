@@ -13,19 +13,28 @@ sealed interface Reading {
 
 /** Asks an engine what a note says. The answer is a suggestion for the user to check, and has no other effect. */
 class NoteParser(private val http: Http = EncryptedHttp()) {
-    suspend fun read(note: String, engine: Engine, key: ApiKey): Reading = when (val reply = ask(note, engine, key)) {
+    suspend fun read(note: String, engine: Engine, model: Model, key: ApiKey): Reading = when (val reply = ask(note, engine, model, key)) {
         is EngineReply.Failure -> Reading.Failed(reply.kind)
         is EngineReply.Text -> reading(reply.json, note)
     }
 
-    internal suspend fun ask(note: String, engine: Engine, key: ApiKey): EngineReply = try {
-        engine.answer(withTimeout(TIMEOUT_MS) { http.send(engine.request(question(note), key)) })
+    internal suspend fun ask(note: String, engine: Engine, model: Model, key: ApiKey): EngineReply =
+        send(engine.request(question(note), model, key), EngineReply::Failure, engine::answer)
+
+    /** Finishes a sign-in with the [code] that the browser returned. */
+    suspend fun connect(signIn: Connection.SignIn, code: String, attempt: SignInAttempt): Connected =
+        send(signIn.exchange(code, attempt.verifier), Connected::Failed) { response ->
+            signIn.key(response)?.let { Connected.WithKey(it) } ?: Connected.Failed(FailureKind.OTHER)
+        }
+
+    private suspend fun <T> send(request: HttpRequest, failed: (FailureKind) -> T, read: (HttpResponse) -> T): T = try {
+        read(withTimeout(TIMEOUT_MS) { http.send(request) })
     } catch (_: TimeoutCancellationException) {
-        EngineReply.Failure(FailureKind.TIMED_OUT)
+        failed(FailureKind.TIMED_OUT)
     } catch (_: SocketTimeoutException) {
-        EngineReply.Failure(FailureKind.TIMED_OUT)
+        failed(FailureKind.TIMED_OUT)
     } catch (_: IOException) {
-        EngineReply.Failure(FailureKind.NO_CONNECTION)
+        failed(FailureKind.NO_CONNECTION)
     }
 
     internal companion object {

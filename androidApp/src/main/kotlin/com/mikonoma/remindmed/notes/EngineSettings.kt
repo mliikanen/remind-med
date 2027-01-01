@@ -1,8 +1,11 @@
 package com.mikonoma.remindmed.notes
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Model
+import com.mikonoma.noteparser.Verdict
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -11,55 +14,88 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import java.time.Instant
 
-/** Small values that only this app can read. */
-interface PrivateValues {
-    operator fun get(name: String): String?
+/**
+ * The model that the user chose, with the name it had then. So the app can say which one it was when neither the app nor the service knows it
+ * any more.
+ */
+@Serializable
+data class ChosenModel(val id: String, val name: String, val canLimitThinking: Boolean = true)
 
-    /** Null removes the value. */
-    operator fun set(name: String, value: String?)
+/** Why the service couldn't be used the last time, if that doesn't pass by itself. */
+@Serializable
+data class LastingProblem(val kind: FailureKind, val atEpochSecond: Long)
+
+/** A service that reads notes, and what the user has set up of it. [keyEnding] has the last characters of the key, and is null without one. */
+data class EngineItem(
+    val id: String,
+    val name: String,
+    val connection: Connection,
+    /** Those that we have evaluated. */
+    val models: List<Model>,
+    val keyEnding: String?,
+    val model: ChosenModel?,
+    val problem: LastingProblem?,
+) {
+    val isConnected get() = keyEnding != null
+    val isModelTested get() = models.any { it.id == model?.id && it.verdict == Verdict.TESTED }
 }
 
-interface KeyCipher {
-    fun encrypt(text: String): String
-
-    /** Null if it can't be decrypted any more. */
-    fun decrypt(text: String): String?
-}
-
-/** An engine that the user can choose, and the last characters of its key. [keyEnding] is null if there is no key. */
-data class EngineItem(val id: String, val name: String, val keyHint: KeyHint, val keyEnding: String?) {
-    val hasKey get() = keyEnding != null
-}
-
-/** [chosen] is the ID of an engine, or null if notes aren't sent anywhere. */
+/** [chosen] is the ID of a service, or null while the user has to choose between several. */
 data class EngineChoice(val engines: List<EngineItem>, val chosen: String?) {
-    /** What reads the notes, if it has all it needs. */
-    val usable: EngineItem? get() = engines.find { it.id == chosen && it.hasKey }
+    val current: EngineItem? get() = engines.find { it.id == chosen }
 }
 
-class ReadyEngine(val engine: Engine, val key: ApiKey)
+class ReadyEngine(val engine: Engine, val model: Model, val key: ApiKey)
 
-/** Which of [engines] the user has chosen, and their keys for them. Only [NoteReader] gets to see a key. */
+/**
+ * The services in [engines], the user's keys for them, and the model that the user chose. Only [NoteReader] gets to see a key.
+ *
+ * There is no default model, and nothing but [chooseModel] sets one. That isn't a missing convenience: the model decides what the user pays,
+ * who reads their notes and how well, so a default would decide that for them, and changing it in an update would do so again without their
+ * knowing. For the same reason a model that stops working stays chosen until the user chooses another.
+ */
 class EngineSettings(
     private val engines: List<Engine>,
-    private val values: PrivateValues,
-    private val cipher: KeyCipher,
+    private val saved: SavedSetup,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val now: () -> Instant = Instant::now,
 ) {
     private val changes = MutableStateFlow(0)
 
     val choice: Flow<EngineChoice> = changes.map { read() }.flowOn(dispatcher)
 
-    suspend fun choose(id: String?) = change { values[CHOSEN] = id }
+    suspend fun current(): EngineChoice = withContext(dispatcher) { read() }
 
-    suspend fun saveKey(id: String, key: ApiKey) = change { values[keyName(id)] = cipher.encrypt(key.value) }
+    suspend fun choose(engine: String) = change { saved.chosen = engine }
 
-    suspend fun removeKey(id: String) = change { values[keyName(id)] = null }
+    suspend fun chooseModel(engine: String, model: ChosenModel) = change {
+        saved.setModel(engine, model)
+        saved.setProblem(engine, null)
+    }
 
-    /** The chosen engine with its key, or null if one of them is missing. */
+    suspend fun connect(engine: String, key: ApiKey) = change {
+        saved.setKey(engine, key)
+        saved.setProblem(engine, null)
+    }
+
+    /** Forgets everything about the service, also the model. */
+    suspend fun disconnect(engine: String) = change { saved.forget(engine) }
+
+    /** What the last answer said about [used]. Null means that it works. Says nothing about a model that the user has chosen since. */
+    suspend fun saveProblem(used: ReadyEngine, kind: FailureKind?) = change {
+        val engine = used.engine.id
+        if (saved.model(engine)?.id == used.model.id) saved.setProblem(engine, kind?.let { LastingProblem(it, now().epochSecond) })
+    }
+
+    /** The current service with its key and the chosen model, or null if something is missing. */
     suspend fun ready(): ReadyEngine? = withContext(dispatcher) {
-        engines.find { it.id == values[CHOSEN] }?.let { engine -> key(engine.id)?.let { ReadyEngine(engine, it) } }
+        val engine = engines.find { it.id == chosen() } ?: return@withContext null
+        val model = saved.model(engine.id) ?: return@withContext null
+        val verdict = engine.models.find { it.id == model.id }?.verdict ?: Verdict.CANDIDATE
+        saved.key(engine.id)?.let { ReadyEngine(engine, Model(model.id, model.name, verdict, canLimitThinking = model.canLimitThinking), it) }
     }
 
     private suspend fun change(write: () -> Unit) = withContext(dispatcher) {
@@ -68,16 +104,20 @@ class EngineSettings(
     }
 
     private fun read() = EngineChoice(
-        engines.map { EngineItem(it.id, it.name, it.keyHint, key(it.id)?.ending) },
-        // An engine that is no longer offered isn't chosen either.
-        chosen = values[CHOSEN]?.takeIf { id -> engines.any { it.id == id } },
+        engines.map { engine ->
+            EngineItem(
+                engine.id,
+                engine.name,
+                engine.connection,
+                engine.models,
+                saved.key(engine.id)?.ending,
+                saved.model(engine.id),
+                saved.problem(engine.id),
+            )
+        },
+        chosen(),
     )
 
-    private fun key(id: String): ApiKey? = values[keyName(id)]?.let(cipher::decrypt)?.let(ApiKey::of)
-
-    private fun keyName(id: String) = "key-$id"
-
-    private companion object {
-        const val CHOSEN = "chosen"
-    }
+    /** With only one service there is nothing to choose. One that is no longer offered isn't chosen either. */
+    private fun chosen(): String? = engines.singleOrNull()?.id ?: saved.chosen?.takeIf { id -> engines.any { it.id == id } }
 }

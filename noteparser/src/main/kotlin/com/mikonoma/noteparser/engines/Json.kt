@@ -44,6 +44,7 @@ internal object Status {
     const val UNAUTHORIZED = 401
     const val PAYMENT_REQUIRED = 402
     const val FORBIDDEN = 403
+    const val NOT_FOUND = 404
     const val TOO_MANY = 429
 
     /** What the codes mean for every provider. A provider that tells more in the response's body looks there first. */
@@ -51,6 +52,7 @@ internal object Status {
         when (status) {
             UNAUTHORIZED, FORBIDDEN -> FailureKind.KEY_REFUSED
             PAYMENT_REQUIRED -> FailureKind.NO_CREDIT
+            NOT_FOUND -> FailureKind.MODEL_GONE
             TOO_MANY -> FailureKind.TOO_MANY_REQUESTS
             else -> FailureKind.OTHER
         },

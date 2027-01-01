@@ -1,12 +1,12 @@
-# Used by the other flows: chooses the scripted engine in the settings. The key is ${KEY}.
+# Used by the other flows: connects in the settings and chooses ${MODEL}.
 appId: com.mikonoma.remindmed.fake.debug
 ---
 - tapOn: "Meds"
 - tapOn: "Settings"
-- tapOn: "Scripted"
-- tapOn: "API key"
-- inputText: ${KEY}
-- hideKeyboard
-- tapOn: "Save key"
-- assertVisible: "A key .*is saved."
+- tapOn: "Connect Scripted"
+- tapOn: "Approve"
+- assertVisible: "Scripted is connected.*"
+- tapOn: "Choose a model"
+- tapOn: "${MODEL}"
+- assertVisible: "Notes are read by ${MODEL}.*"
 - tapOn: "Close"

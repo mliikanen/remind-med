@@ -11,7 +11,7 @@ appId: com.mikonoma.remindmed.fake.debug
 - runFlow:
     file: steps/set-up.yaml
     env:
-      KEY: "scripted-key-123456"
+      MODEL: "Scripted Free"
 - tapOn: "Iron"
 - tapOn: "Note"
 - inputText: "1 tabletti 3 kertaa"

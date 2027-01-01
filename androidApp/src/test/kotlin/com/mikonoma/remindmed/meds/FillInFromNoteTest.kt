@@ -4,9 +4,11 @@ import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.TestApp
+import com.mikonoma.remindmed.notes.ChosenModel
 import com.mikonoma.remindmed.reminder.MedId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Rule
 import java.io.IOException
@@ -38,10 +40,11 @@ class FillInFromNoteTest {
         app.onNote = { HttpResponse(200, answer(timesADay = 2, amount = "2 tablettia")) }
     }
 
-    private fun form(med: String? = "Iron", note: String = this.note) = MedFormProcessor(med?.let(::MedId), app.reminders, app.notes).apply {
-        dispatch(MedFormIntent.Show)
-        dispatch(MedFormIntent.Change(draft.copy(note = note)))
-    }
+    private fun form(med: String? = "Iron", note: String = this.note) =
+        MedFormProcessor(med?.let(::MedId), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
+            dispatch(MedFormIntent.Show)
+            dispatch(MedFormIntent.Change(draft.copy(note = note)))
+        }
 
     private val MedFormProcessor.draft get() = assertNotNull(state.draft)
     private val MedFormProcessor.doses get() = draft.times.map { "${it.time} ${it.amount}" }
@@ -49,7 +52,7 @@ class FillInFromNoteTest {
     @Test
     fun `it changes what the note says, shows it, and saves nothing`() {
         val form = form()
-        assertEquals("Engine one", form.state.engine)
+        assertEquals("Service one", form.state.service?.name)
         form.dispatch(MedFormIntent.FillInFromNote)
         assertEquals(listOf("07:00 2 tablettia", "19:00 2 tablettia"), form.doses)
         assertEquals("Iron", form.draft.name)
@@ -141,15 +144,110 @@ class FillInFromNoteTest {
         }
     }
 
+    private fun signIn(effects: List<MedFormEffect>, code: String? = "code-1") = runBlocking {
+        val page = assertIs<MedFormEffect.OpenPage>(effects.last())
+        app.connecting.finish(page.url.substringAfter("state="), code)
+    }
+
+    /** Answers a sign-in's code with a key, and a note as usual. */
+    private fun answerBoth(sent: MutableList<String>) {
+        app.onNote = {
+            sent += it
+            HttpResponse(200, if (it == "code-1") TestApp.KEY else answer(timesADay = 2, amount = "2 tablettia"))
+        }
+    }
+
     @Test
-    fun `without an engine it leads to the settings`() {
+    fun `the first time it connects, lets the user choose a model, and goes on by itself`() {
         app.stored.clear()
+        val sent = mutableListOf<String>().also(::answerBoth)
         val form = form()
         val effects = app.effectsOf(form)
         form.dispatch(MedFormIntent.FillInFromNote)
-        assertEquals<FillIn?>(FillIn.NoEngine, form.state.fillIn)
-        form.dispatch(MedFormIntent.OpenSettings)
-        assertEquals(listOf<MedFormEffect>(MedFormEffect.ShowSettings), effects)
+        assertEquals<FillIn?>(FillIn.NeedsConnecting, form.state.fillIn)
+        assertEquals(emptyList(), effects)
+        form.dispatch(MedFormIntent.Connect)
+        signIn(effects)
+        assertEquals<MedFormEffect>(MedFormEffect.ShowModels, effects.last())
+        assertEquals(listOf("code-1"), sent)
+        runBlocking { app.engineSettings.chooseModel("one", ChosenModel("tested", "Tested 1")) }
+        assertEquals(listOf("code-1", note), sent)
+        assertIs<FillIn.Done>(form.state.fillIn)
+        assertEquals(listOf("07:00 2 tablettia", "19:00 2 tablettia"), form.doses)
+
+        form.dispatch(MedFormIntent.UndoFillIn)
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(3, sent.size)
+        assertEquals(2, effects.size)
+    }
+
+    @Test
+    fun `without approval or a model nothing is sent, and the form is as it was`() {
+        app.stored.clear()
+        val sent = mutableListOf<String>().also(::answerBoth)
+        val form = form()
+        val before = form.draft
+        val effects = app.effectsOf(form)
+        form.dispatch(MedFormIntent.Connect)
+        signIn(effects, code = null)
+        assertEquals(emptyList(), sent)
+
+        form.dispatch(MedFormIntent.Connect)
+        signIn(effects)
+        // The user closes the list of models without choosing, and asks again.
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals<MedFormEffect>(MedFormEffect.ShowModels, effects.last())
+        assertEquals(listOf("code-1"), sent)
+        assertEquals(before, form.draft)
+    }
+
+    @Test
+    fun `once the user does something else, connecting no longer sends the note`() {
+        val others = listOf<(MedFormProcessor) -> Unit>(
+            { it.dispatch(MedFormIntent.Change(it.draft.copy(name = "Iron plus"))) },
+            { it.dispatch(MedFormIntent.OpenSettings) },
+        )
+        for (other in others) {
+            app.stored.clear()
+            val sent = mutableListOf<String>().also(::answerBoth)
+            val form = form()
+            form.dispatch(MedFormIntent.Connect)
+            other(form)
+            app.setUpEngine()
+            assertEquals(emptyList(), sent)
+        }
+    }
+
+    @Test
+    fun `it goes on also when Android ended the process while the user was in the browser`() {
+        app.stored.clear()
+        val sent = mutableListOf<String>().also(::answerBoth)
+        val form = form()
+        form.dispatch(MedFormIntent.Connect)
+        val saved = Json.encodeToString(MedFormState.serializer(), form.state)
+        form.close()
+        app.setUpEngine()
+        assertEquals(emptyList(), sent)
+        val restored = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting)
+        restored.restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
+        restored.dispatch(MedFormIntent.Show)
+        assertEquals(listOf(note), sent)
+        assertIs<FillIn.Done>(restored.state.fillIn)
+    }
+
+    @Test
+    fun `another model is the user's choice, and then it tries again`() {
+        val form = form()
+        val effects = app.effectsOf(form)
+        app.onNote = { HttpResponse(FailureKind.MODEL_GONE.ordinal, "") }
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals("Tested 1", form.state.service?.model?.name)
+        app.onNote = { HttpResponse(200, answer(timesADay = 2, amount = "2 tablettia")) }
+        form.dispatch(MedFormIntent.ChooseModel)
+        assertEquals(listOf<MedFormEffect>(MedFormEffect.ShowModels), effects)
+        runBlocking { app.engineSettings.chooseModel("one", ChosenModel("candidate", "Candidate 1")) }
+        assertIs<FillIn.Done>(form.state.fillIn)
+        assertEquals(false, form.state.service?.isModelTested)
     }
 
     @Test
@@ -194,7 +292,7 @@ class FillInFromNoteTest {
 
     @Test
     fun `when Android ends the process, undoing still works, but a request isn't repeated`() {
-        fun restored(form: MedFormProcessor) = MedFormProcessor(MedId("Iron"), app.reminders, app.notes).apply {
+        fun restored(form: MedFormProcessor) = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
             restoreState(Json.decodeFromString(MedFormState.serializer(), Json.encodeToString(MedFormState.serializer(), form.state)))
             dispatch(MedFormIntent.Show)
         }

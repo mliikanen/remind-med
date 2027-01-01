@@ -7,3 +7,4 @@ executionOrder:
     - fill-in
     - edit
     - failures
+    - model

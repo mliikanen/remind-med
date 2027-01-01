@@ -26,17 +26,16 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val SECRET = "sk-secret-0123456789"
+private val PLAIN = Model("plain-1", "Plain 1", Verdict.CANDIDATE)
 
 /** Its answer is the response's body. */
 private class PlainEngine(private val url: String = "https://localhost/") : Engine {
     override val id = "plain"
     override val name = "Plain"
-    override val model = "plain-1"
-    override val keyHint = KeyHint("localhost")
+    override val models = listOf(PLAIN)
+    override val connection = Connection.PastedKey("localhost", "")
 
-    override fun withModel(model: String) = this
-
-    override fun request(question: Question, key: ApiKey) = HttpRequest(url, mapOf("X-Key" to key.value), question.note)
+    override fun request(question: Question, model: Model, key: ApiKey) = HttpRequest(url, mapOf("X-Key" to key.value), question.note)
 
     override fun answer(response: HttpResponse) = EngineReply.Text(response.body)
 }
@@ -44,15 +43,15 @@ private class PlainEngine(private val url: String = "https://localhost/") : Engi
 class NoteParserTest {
     private val key = assertNotNull(ApiKey.of(SECRET))
 
-    private fun failure(http: Http) = runBlocking { NoteParser(http).read("1 tabletti", PlainEngine(), key) }
+    private fun failure(http: Http) = runBlocking { NoteParser(http).read("1 tabletti", PlainEngine(), PLAIN, key) }
 
     @Test
     fun `an answer is read and checked`() = runTest {
         assertEquals(
             Reading.Read(Suggestion.Schedule(SuggestedDoses.TimesADay(3, "1 tabletti"), SuggestedDays.Every)),
-            NoteParser { HttpResponse(200, answer()) }.read("1 tabletti 3 kertaa", PlainEngine(), key),
+            NoteParser { HttpResponse(200, answer()) }.read("1 tabletti 3 kertaa", PlainEngine(), PLAIN, key),
         )
-        assertEquals(Reading.Failed(FailureKind.UNREADABLE), NoteParser { HttpResponse(200, answer()) }.read("2 tablettia", PlainEngine(), key))
+        assertEquals(Reading.Failed(FailureKind.UNREADABLE), NoteParser { HttpResponse(200, answer()) }.read("2 tablettia", PlainEngine(), PLAIN, key))
     }
 
     @Test
@@ -62,7 +61,7 @@ class NoteParserTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `it gives up after 30 seconds`() = runTest {
-        assertEquals<Reading>(Reading.Failed(FailureKind.TIMED_OUT), NoteParser { awaitCancellation() }.read("1 tabletti", PlainEngine(), key))
+        assertEquals<Reading>(Reading.Failed(FailureKind.TIMED_OUT), NoteParser { awaitCancellation() }.read("1 tabletti", PlainEngine(), PLAIN, key))
         assertEquals(30_000, currentTime)
     }
 
@@ -72,7 +71,7 @@ class NoteParserTest {
         assertEquals("***", "$key")
         assertEquals("6789", key.ending)
         assertEquals("", ApiKey.of("short-key")?.ending)
-        for (engine in Engines.all.map { it.engine }) assertFalse(SECRET in engine.request(NoteParser.question("1 tabletti"), key).toString())
+        for (engine in Engines.all) assertFalse(SECRET in engine.request(NoteParser.question("1 tabletti"), engine.models.first(), key).toString())
     }
 
     @Test

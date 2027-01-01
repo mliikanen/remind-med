@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,12 +50,15 @@ import com.mikonoma.remindmed.meds.Words
 import org.fuusio.kide.navigation.CollectSideEffects
 
 @Composable
-fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit, onShowSettings: () -> Unit) {
+fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit, onShowSettings: () -> Unit, onShowModels: () -> Unit) {
+    val context = LocalContext.current
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             MedFormEffect.Close -> onClose()
             MedFormEffect.ShowSettings -> onShowSettings()
+            MedFormEffect.ShowModels -> onShowModels()
+            is MedFormEffect.OpenPage -> context.openPage(effect.url)
         }
     }
     LaunchedEffect(processor) { processor.dispatch(MedFormIntent.Show) }

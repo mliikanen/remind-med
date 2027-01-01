@@ -8,18 +8,8 @@ import com.mikonoma.noteparser.engines.OpenRouter
 
 /** Every engine there is. Adding one takes a line here, and nothing else in existing code. */
 object Engines {
-    /** An engine is a candidate until its saved eval results pass, which a test checks. The app shows only the offered ones. */
-    enum class Status { OFFERED, CANDIDATE }
+    val all: List<Engine> = listOf(OpenRouter, Gemini, Mistral, OpenAi, Anthropic)
 
-    data class Entry(val engine: Engine, val status: Status)
-
-    val all: List<Entry> = listOf(
-        Entry(OpenRouter(), Status.CANDIDATE),
-        Entry(Gemini(), Status.CANDIDATE),
-        Entry(Mistral(), Status.CANDIDATE),
-        Entry(OpenAi(), Status.CANDIDATE),
-        Entry(Anthropic(), Status.CANDIDATE),
-    )
-
-    val offered: List<Engine> get() = all.filter { it.status == Status.OFFERED }.map { it.engine }
+    /** The app shows only these: those with a model that has passed our evals. */
+    val offered: List<Engine> get() = all.filter { engine -> engine.models.any { it.verdict == Verdict.TESTED } }
 }

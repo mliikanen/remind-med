@@ -2,7 +2,9 @@ package com.mikonoma.remindmed.meds
 
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Suggestion
+import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.DraftChange
+import com.mikonoma.remindmed.notes.EngineItem
 import com.mikonoma.remindmed.notes.changesFrom
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -22,10 +24,13 @@ data class MedFormState(
     val hasTriedToSave: Boolean = false,
     /** How filling in from the note went, until the user changes the form. */
     val fillIn: FillIn? = null,
+    /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
+    val isSettingUp: Boolean = false,
     /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
     @Transient val isFillingIn: Boolean = false,
-    /** The name of the engine that the note would go to, or null if none is set up. */
-    @Transient val engine: String? = null,
+    /** The service that the note would go to, or null if the user has to choose one first. */
+    @Transient val service: EngineItem? = null,
+    @Transient val connecting: Connecting.Progress = Connecting.Progress.None,
     @Transient val today: LocalDate? = null,
     /** When each time would ring, by its ID. Null while the days or times don't make sense yet. */
     @Transient val proposals: Map<String, Proposal>? = null,
@@ -52,8 +57,13 @@ sealed interface FillIn {
     @Serializable
     data class Failed(val kind: FailureKind) : FillIn
 
+    /** There is no service, or several and none is chosen. */
     @Serializable
-    data object NoEngine : FillIn
+    data object NoService : FillIn
+
+    /** Says what will be sent and to whom before the user connects. */
+    @Serializable
+    data object NeedsConnecting : FillIn
 }
 
 sealed interface MedFormIntent : ViewIntent {
@@ -62,8 +72,13 @@ sealed interface MedFormIntent : ViewIntent {
     data class Change(val draft: MedDraft) : MedFormIntent
     data object Save : MedFormIntent
 
-    /** Sends the note to the engine. Nothing else does. */
+    /** Sends the note to the service, or first helps to set that up. */
     data object FillInFromNote : MedFormIntent
+
+    /** Something about the service changed, which may be what filling in was waiting for. */
+    data object ContinueFillIn : MedFormIntent
+    data object Connect : MedFormIntent
+    data object ChooseModel : MedFormIntent
     data object CancelFillIn : MedFormIntent
     data object UndoFillIn : MedFormIntent
     data object OpenSettings : MedFormIntent
@@ -77,4 +92,11 @@ sealed interface MedFormIntent : ViewIntent {
 sealed interface MedFormEffect : SideEffect {
     data object Close : MedFormEffect
     data object ShowSettings : MedFormEffect
+    data object ShowModels : MedFormEffect
+
+    /** In the browser. */
+    data class OpenPage(val url: String) : MedFormEffect {
+        // The address has the sign-in's state.
+        override fun toString() = "OpenPage"
+    }
 }

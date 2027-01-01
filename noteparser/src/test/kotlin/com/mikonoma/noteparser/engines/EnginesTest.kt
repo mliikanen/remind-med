@@ -15,7 +15,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -24,7 +23,7 @@ import kotlin.test.assertTrue
  * a list of names, statuses, bodies and what they mean.
  */
 class EnginesTest {
-    private val engines = Engines.all.map { it.engine }
+    private val engines = Engines.all
     private val key = assertNotNull(ApiKey.of("sk-secret-0123456789"))
 
     private class Reply(val name: String, val response: HttpResponse, val means: String)
@@ -83,7 +82,7 @@ class EnginesTest {
     fun `the request has the question, encrypted, and the key only in a header`() {
         val question = NoteParser.question("1 \"tabletti\"\naamulla")
         for (engine in engines) {
-            val request = engine.request(question, key)
+            val request = engine.request(question, engine.models.first(), key)
             assertTrue(request.url.startsWith("https://"), request.url)
             assertFalse(key.value in request.url || key.value in request.body, engine.id)
             assertTrue(request.headers.values.any { key.value in it }, engine.id)
@@ -101,12 +100,12 @@ class EnginesTest {
     @Test
     fun `another model is asked for`() {
         for (engine in engines) {
-            val other = engine.withModel("other-1")
-            assertEquals(engine.id to "other-1", other.id to other.model)
+            assertEquals(engine.models.map { it.id }.distinct(), engine.models.map { it.id })
+            val model = engine.models.first()
             val question = NoteParser.question("1 tabletti")
-            val (request, default) = listOf(other, engine).map { it.request(question, key) }.map { it.url + it.body }
-            assertTrue("other-1" in request)
-            assertNotEquals(default, request)
+            val (request, other) = listOf(model, model.copy(id = "other-1")).map { engine.request(question, it, key) }.map { it.url + it.body }
+            assertTrue(model.id in request && "other-1" in other)
+            assertFalse("other-1" in request || model.id in other)
         }
     }
 

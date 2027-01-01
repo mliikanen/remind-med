@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.meds.FillIn
@@ -50,7 +49,7 @@ fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
         if (state.isFillingIn) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(24.dp))
-                Text(stringResource(R.string.filling_in, state.engine.orEmpty()), Modifier.weight(1f))
+                Text(stringResource(R.string.filling_in, state.service?.model?.name.orEmpty()), Modifier.weight(1f))
                 TextButton(onClick = { onIntent(MedFormIntent.CancelFillIn) }) { Text(stringResource(R.string.cancel)) }
             }
         } else {
@@ -58,9 +57,10 @@ fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
                 onIntent(MedFormIntent.FillInFromNote)
             }, enabled = draft.note.isNotBlank()) { Text(stringResource(R.string.fill_in)) }
         }
-        if (state.engine != null) {
+        // Until then, connecting tells it.
+        if (state.service?.isConnected == true) {
             Text(
-                stringResource(R.string.fill_in_goes_to, state.engine),
+                stringResource(R.string.fill_in_goes_to, state.service.name),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -76,13 +76,32 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
     Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (fillIn) {
-                is FillIn.Done -> Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
+                is FillIn.Done -> {
+                    if (state.service?.isModelTested == false) Text(stringResource(R.string.model_untested))
+                    Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
+                }
+
                 is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
-                is FillIn.Failed -> Text(failureText(fillIn.kind, state.engine.orEmpty()))
-                FillIn.NoEngine -> Text(stringResource(R.string.no_engine))
-            }
-            if (fillIn == FillIn.NoEngine || fillIn == FillIn.Failed(FailureKind.KEY_REFUSED)) {
-                TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
+
+                is FillIn.Failed -> {
+                    Text(failureText(fillIn.kind, state.service))
+                    WaysOn(
+                        fillIn.kind,
+                        state.service,
+                        onConnect = { onIntent(MedFormIntent.Connect) },
+                        onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
+                    )
+                }
+
+                FillIn.NoService -> {
+                    Text(stringResource(R.string.no_engine))
+                    TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
+                }
+
+                FillIn.NeedsConnecting -> state.service?.let { service ->
+                    Text(stringResource(R.string.connect_text, service.name))
+                    ConnectButton(service, state.connecting) { onIntent(MedFormIntent.Connect) }
+                }
             }
         }
     }
@@ -104,17 +123,3 @@ private val Suggestion.None.text get() = when (this) {
     Suggestion.None.CHANGES_OVER_TIME -> R.string.note_changes
     Suggestion.None.NO_SCHEDULE -> R.string.note_no_schedule
 }
-
-@Composable
-fun failureText(kind: FailureKind, engine: String): String = stringResource(
-    when (kind) {
-        FailureKind.NO_CONNECTION -> R.string.failed_no_connection
-        FailureKind.KEY_REFUSED -> R.string.failed_key
-        FailureKind.NO_CREDIT -> R.string.failed_credit
-        FailureKind.TOO_MANY_REQUESTS -> R.string.failed_too_many
-        FailureKind.TIMED_OUT -> R.string.failed_timeout
-        FailureKind.UNREADABLE -> R.string.failed_unreadable
-        FailureKind.OTHER -> R.string.failed_other
-    },
-    engine,
-)

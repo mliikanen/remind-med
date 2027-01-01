@@ -1,49 +1,50 @@
 package com.mikonoma.remindmed.settings
 
-import com.mikonoma.noteparser.Reading
+import com.mikonoma.remindmed.notes.Connecting
+import com.mikonoma.remindmed.notes.EngineItem
 import com.mikonoma.remindmed.notes.EngineSettings
-import com.mikonoma.remindmed.notes.NoteReader
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
-import org.fuusio.kide.presentation.async
 import org.fuusio.kide.presentation.sideEffect
 
-class SettingsProcessor(private val settings: EngineSettings, private val notes: NoteReader) :
+class SettingsProcessor(private val settings: EngineSettings, private val connecting: Connecting) :
     PresentationProcessor<SettingsIntent, SettingsState, SettingsEffect>(SettingsState()) {
 
     override suspend fun map(intent: SettingsIntent): Action<SettingsState, SettingsEffect>? = when (intent) {
         SettingsIntent.Show -> {
-            if (!isObserving(CHOICE)) observe(CHOICE, settings.choice) { reduce { copy(choice = it) } }
+            if (!isObserving(CHOICE)) {
+                observe(CHOICE, settings.choice) { reduce { copy(choice = it) } }
+                observe(CONNECTING, connecting.progress) { reduce { copy(connecting = it) } }
+            }
             null
         }
 
-        is SettingsIntent.Choose -> change { settings.choose(intent.engine) }
+        is SettingsIntent.Choose -> {
+            settings.choose(intent.engine)
+            null
+        }
 
-        is SettingsIntent.SaveKey -> change { chosen -> chosen?.let { settings.saveKey(it, intent.key) } }
+        SettingsIntent.Connect -> current?.let { connecting.start(it) }?.let { page -> sideEffect { SettingsEffect.OpenPage(page) } }
 
-        SettingsIntent.RemoveKey -> change { chosen -> chosen?.let { settings.removeKey(it) } }
+        is SettingsIntent.SaveKey -> {
+            current?.let { settings.connect(it.id, intent.key) }
+            null
+        }
 
-        SettingsIntent.Test -> async(TEST) {
-            reduce { copy(test = EngineTest.Running) }
-            val test = when (val reading = notes.test()) {
-                is Reading.Read -> EngineTest.Works
-                is Reading.Failed -> EngineTest.Failed(reading.kind)
-                null -> null
-            }
-            reduce { copy(test = test) }
+        SettingsIntent.ChooseModel -> sideEffect { SettingsEffect.ShowModels }
+
+        SettingsIntent.Disconnect -> {
+            current?.let { settings.disconnect(it.id) }
+            null
         }
 
         SettingsIntent.Close -> sideEffect { SettingsEffect.Close }
     }
 
-    /** What a test said no longer holds, and one that is running is cancelled. */
-    private suspend fun change(change: suspend (chosen: String?) -> Unit): Action<SettingsState, SettingsEffect> {
-        change(state.choice?.chosen)
-        return async(TEST) { reduce { copy(test = null) } }
-    }
+    private val current: EngineItem? get() = state.choice?.current
 
     private companion object {
         const val CHOICE = "choice"
-        const val TEST = "test"
+        const val CONNECTING = "connecting"
     }
 }

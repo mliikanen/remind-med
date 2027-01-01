@@ -1,4 +1,4 @@
-# From nothing set up to a med filled in from its note: the way to the settings, a key, a test, and a note kept as written.
+# The first time: connecting in the browser and choosing a model on the way, without losing what was entered. A note is kept as written.
 appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
@@ -15,25 +15,24 @@ appId: com.mikonoma.remindmed.fake.debug
 - inputText: "10 vrk."
 - hideKeyboard
 - tapOn: "Fill in from note"
-- assertVisible: "Reading notes needs a language model.*"
-- tapOn: "Open settings"
-- tapOn: "Scripted"
-- assertVisible: ".*that note is sent to Scripted.*"
-- tapOn: "API key"
-- inputText: "scripted-key-123456"
-- hideKeyboard
-- tapOn: "Save key"
-- assertVisible: "A key ending in 3456 is saved."
-- tapOn: "Test"
-- assertVisible: "It works."
-- tapOn: "Close"
-# What was entered is still there.
+- assertVisible: "When you choose .*that note is sent to Scripted.*"
+# Coming back without approving changes nothing.
+- tapOn: "Connect Scripted"
+- assertVisible: "Scripted sign-in"
+- back
 - assertVisible: "Kefalex"
-- tapOn: "Fill in from note"
+- tapOn: "Connect Scripted"
+- tapOn: "Approve"
+# No model is chosen until the user does it.
+- assertVisible: "Choose a model"
+- assertNotVisible:
+    checked: true
+- tapOn: "Scripted Free"
 - assertVisible: "Filled in from the note.*"
 - assertVisible: "Added 08:00, 1 tabletti"
 - assertVisible: "Added 20:00, 2 tablettia"
 - assertVisible: "Last day: No last day → .*"
+- assertVisible: "Kefalex"
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: "Next reminder: .*"

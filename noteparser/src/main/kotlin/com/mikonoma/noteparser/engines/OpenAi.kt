@@ -1,28 +1,32 @@
 package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
-import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /** https://developers.openai.com/api/docs/guides/structured-outputs */
-class OpenAi(override val model: String = "gpt-6-luna") : Engine {
+object OpenAi : Engine {
     override val id = "openai"
     override val name = "OpenAI"
-    override val keyHint = KeyHint("platform.openai.com", "A ChatGPT subscription isn't enough. The key needs an account with API credit.")
+    override val models = listOf(Model("gpt-6-luna", "GPT-6 Luna", Verdict.CANDIDATE))
+    override val connection = Connection.PastedKey(
+        "https://platform.openai.com/api-keys",
+        "A ChatGPT subscription isn't enough. The key needs an account with API credit.",
+    )
 
-    override fun withModel(model: String) = OpenAi(model)
-
-    override fun request(question: Question, key: ApiKey): HttpRequest {
+    override fun request(question: Question, model: Model, key: ApiKey): HttpRequest {
         val body = buildJsonObject {
-            put("model", model)
+            put("model", model.id)
             // Otherwise OpenAI keeps the note for later requests to refer to.
             put("store", false)
             put("max_output_tokens", MAX_TOKENS)
@@ -55,14 +59,12 @@ class OpenAi(override val model: String = "gpt-6-luna") : Engine {
         return textOrUnreadable(text, usage(json["usage"]["input_tokens"], json["usage"]["output_tokens"]))
     }
 
-    private companion object {
-        val OUT_OF_CREDIT = setOf(
-            "insufficient_quota",
-            "credit_balance_exhausted",
-            "organization_spend_limit_exceeded",
-            "project_spend_limit_exceeded",
-            "api_key_spend_limit_exceeded",
-            "organization_usage_limit_exceeded",
-        )
-    }
+    private val OUT_OF_CREDIT = setOf(
+        "insufficient_quota",
+        "credit_balance_exhausted",
+        "organization_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "api_key_spend_limit_exceeded",
+        "organization_usage_limit_exceeded",
+    )
 }

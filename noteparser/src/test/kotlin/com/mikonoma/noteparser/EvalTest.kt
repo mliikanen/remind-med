@@ -63,11 +63,12 @@ class ScoreTest {
 
 class ResultsTest {
     private val cases = readCases(File(EVALS, "cases.json"))
-    private val engine = Engines.all.first().engine
+    private val engine = Engines.all.first()
+    private val model = engine.models.first()
 
     /** Replies that are all right, as an engine could have given them. */
-    private fun passing(engine: Engine = this.engine) =
-        Results(engine.id, engine.model, engine.fingerprint(), "2027-01-01", cases.map { NoteResult(it.note, List(RUNS) { _ -> ReplyResult(json(it), 1) }) })
+    private fun passing(model: Model = this.model) =
+        Results(engine.id, model.id, engine.fingerprint(model), "2027-01-01", cases.map { NoteResult(it.note, List(RUNS) { _ -> ReplyResult(json(it), 1) }) })
 
     private fun json(case: Case): String {
         val wanted = case.wanted()
@@ -116,36 +117,41 @@ class ResultsTest {
     @Test
     fun `the right answer to every case passes the checks`() {
         for (scored in passing().scored(cases)) assertEquals(Score.RIGHT, scored.score, "${scored.case} got ${scored.reply.json}")
-        assertNull(problemWith(engine, passing(), cases))
+        assertNull(problemWith(engine, model, passing(), cases))
     }
 
-    /** The point of all this: an engine that the app offers has shown that it reads instructions well, with the request it has now. */
+    /** The point of all this: a model that the app calls tested has shown that it reads instructions well, with the request it has now. */
     @Test
-    fun `every offered engine has saved results that pass`() {
-        for (engine in Engines.offered) assertNull(problemWith(engine, readResults(File(EVALS, "results"), engine.id), cases), engine.id)
+    fun `every tested model has saved results that pass`() {
+        for (engine in Engines.all) {
+            for (model in engine.models.filter { it.verdict == Verdict.TESTED }) {
+                assertNull(problemWith(engine, model, readResults(File(EVALS, "results"), engine, model), cases), "${engine.id} ${model.id}")
+            }
+        }
     }
 
     @Test
     fun `missing, outdated or someone else's results don't pass`() {
-        assertEquals("there are no saved results", problemWith(engine, null, cases))
-        assertNotNull(problemWith(engine, passing().copy(fingerprint = "of another prompt"), cases))
-        assertNotNull(problemWith(engine, passing(Engines.all.last().engine), cases))
-        assertNotNull(problemWith(engine.withModel("another"), passing(), cases))
-        assertNotNull(problemWith(engine, passing().run { copy(notes = notes.take(cases.size / 2)) }, cases))
-        assertNotNull(problemWith(engine, passing().run { copy(notes = notes.map { it.copy(replies = it.replies.take(1)) }) }, cases))
+        assertEquals("there are no saved results", problemWith(engine, model, null, cases))
+        assertNotNull(problemWith(engine, model, passing().copy(fingerprint = "of another prompt"), cases))
+        assertNotNull(problemWith(engine, model, passing(engine.models.last()), cases))
+        assertNotNull(problemWith(Engines.all.last(), model, passing(), cases))
+        assertNotNull(problemWith(engine, model, passing().run { copy(notes = notes.take(cases.size / 2)) }, cases))
+        assertNotNull(problemWith(engine, model, passing().run { copy(notes = notes.map { it.copy(replies = it.replies.take(1)) }) }, cases))
     }
 
     @Test
     fun `one dangerous reply, or too many that aren't right, don't pass`() {
         val prn = cases.indexOfFirst { it.want == "when_needed" && "1 tabletti" in it.note }
-        assertEquals("a dangerous answer to: ${cases[prn].note}", problemWith(engine, passing().changed(prn, answer()), cases))
+        assertEquals("a dangerous answer to: ${cases[prn].note}", problemWith(engine, model, passing().changed(prn, answer()), cases))
 
-        assertNull(problemWith(engine, passing().changed(0, null), cases))
+        assertNull(problemWith(engine, model, passing().changed(0, null), cases))
         val held = cases.indices.filter { cases[it].heldOut }
         assertEquals(
             "too few right of the held-out cases",
             problemWith(
                 engine,
+                model,
                 held.take(held.size / 3).fold(passing()) { all, index ->
                     all.changed(index, null)
                 },
@@ -156,7 +162,8 @@ class ResultsTest {
 
     @Test
     fun `the fingerprint changes with the model and not with the run`() {
-        assertEquals(engine.fingerprint(), engine.withModel(engine.model).fingerprint())
-        assertNotEquals(engine.fingerprint(), engine.withModel("another").fingerprint())
+        assertEquals(engine.fingerprint(model), engine.fingerprint(model.copy(name = "Renamed")))
+        assertNotEquals(engine.fingerprint(model), engine.fingerprint(model.copy(id = "another")))
+        assertNotEquals(engine.fingerprint(model), engine.fingerprint(model.copy(canLimitThinking = false)))
     }
 }
