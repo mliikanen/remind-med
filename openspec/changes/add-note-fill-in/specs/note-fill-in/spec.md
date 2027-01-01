@@ -7,7 +7,7 @@ Fills in the med form from the instructions in the med's note, so that the user 
 ## ADDED Requirements
 
 ### Requirement: The form can be filled in from the note
-The system SHALL let the user fill in the form of a new or an existing med from its note, with an engine set up in the settings. It SHALL start only when the user asks for it.
+The system SHALL let the user fill in the form of a new or an existing med from its note. It SHALL start only when the user asks for it.
 
 #### Scenario: New med
 - **WHEN** the note says "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan" and the user fills in the form from it
@@ -87,26 +87,34 @@ When the note describes a med taken only when needed, amounts or days that chang
 - **THEN** no times are filled in, and the system says that the instructions change over time
 
 ### Requirement: Failures leave the form usable
-If the engine can't be reached, refuses the key, has no credit left or doesn't answer within 30 seconds, the system SHALL say which it was and leave the form as it was. The user SHALL be able to edit and save the med by hand at any time.
+If the service can't be reached, refuses the key, is busy, has no credit left or doesn't answer within 30 seconds, the system SHALL say which it was and leave the form as it was. The user SHALL be able to edit and save the med by hand at any time.
 
 #### Scenario: Offline
 - **WHEN** the phone has no connection and the user fills in from the note
 - **THEN** the system says that there is no connection, and the med can be saved with its note
+
+#### Scenario: Free model busy
+- **WHEN** the free model is busy or the day's free requests are used
+- **THEN** the system says so and offers to try again or to choose another model, and doesn't use another by itself
+
+#### Scenario: No credit left
+- **WHEN** a paid model is in use and the user's account has no credit left
+- **THEN** the system says so, offers the way to add credit and to choose another model, and doesn't use another by itself
 
 #### Scenario: Form left while waiting
 - **WHEN** the user leaves the form before the engine has answered
 - **THEN** the request is cancelled and its answer changes nothing
 
 ### Requirement: Only the note is sent
-The system SHALL send only the text of the note to the chosen engine, and no other data about the user or their meds. The form SHALL show which engine the note goes to.
+The system SHALL send only the text of the note to the connected service, and no other data about the user or their meds. The form SHALL show which service the note goes to. The service SHALL be told not to use companies that keep the note or train on it.
 
 #### Scenario: What is sent
 - **WHEN** the user fills in from the note of a med named "Thyroxine"
 - **THEN** the request has the note's text, and not the med's name or its current schedule
 
-### Requirement: Reminders don't depend on an engine
-Adding, editing and reminding about meds SHALL work without a connection and without an engine.
+### Requirement: Reminders don't depend on the service
+Adding, editing and reminding about meds SHALL work without a connection and without the service.
 
-#### Scenario: No engine set up
-- **WHEN** no engine is set up and the user asks to fill in from the note
-- **THEN** the system offers to open the settings, and everything else in the form works
+#### Scenario: Never connected
+- **WHEN** the user has never connected to the service
+- **THEN** everything works except filling in from the note

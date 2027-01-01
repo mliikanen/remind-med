@@ -19,6 +19,8 @@ class MedsProcessor(private val reminders: Reminders) : PresentationProcessor<Me
 
         is MedsIntent.Open -> sideEffect { MedsEffect.ShowForm(intent.med) }
 
+        MedsIntent.OpenSettings -> sideEffect { MedsEffect.ShowSettings }
+
         is MedsIntent.Resume -> {
             reminders.edit { resume(intent.med) }
             null

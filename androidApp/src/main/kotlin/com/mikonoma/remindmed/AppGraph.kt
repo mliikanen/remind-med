@@ -3,8 +3,13 @@ package com.mikonoma.remindmed
 import android.content.Context
 import android.os.UserManager
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.mikonoma.noteparser.NoteParser
 import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.notes.EngineSettings
+import com.mikonoma.remindmed.notes.KeystoreCipher
+import com.mikonoma.remindmed.notes.NoteReader
+import com.mikonoma.remindmed.notes.Preferences
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.MedStore
@@ -29,6 +34,10 @@ class AppGraph(private val context: Context) {
     )
 
     val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+
+    val engineSettings by lazy { EngineSettings(noteEngines, Preferences(context), KeystoreCipher()) }
+
+    val notes by lazy { NoteReader(engineSettings, NoteParser(noteHttp)) }
 
     val phone: Phone by lazy { AndroidPhone(context) }
 

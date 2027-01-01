@@ -1,8 +1,21 @@
 package com.mikonoma.remindmed
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Engine
+import com.mikonoma.noteparser.EngineReply
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpRequest
+import com.mikonoma.noteparser.HttpResponse
+import com.mikonoma.noteparser.KeyHint
+import com.mikonoma.noteparser.NoteParser
+import com.mikonoma.noteparser.Question
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.notes.EngineSettings
+import com.mikonoma.remindmed.notes.KeyCipher
+import com.mikonoma.remindmed.notes.NoteReader
+import com.mikonoma.remindmed.notes.PrivateValues
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
@@ -20,12 +33,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.SideEffect
 import org.junit.rules.ExternalResource
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -57,6 +72,32 @@ class TestApp : ExternalResource() {
     private val unlockedMeds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
     private val meds = MutableStateFlow<MedStore?>(unlockedMeds)
     val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, dispatcher) }
+
+    /** Stands in for the engine: what it answers to a note, or how it fails. */
+    var onNote: suspend (String) -> HttpResponse = { throw IOException("No answer in this test") }
+    val stored = mutableMapOf<String, String>()
+    private val values = object : PrivateValues {
+        override fun get(name: String) = stored[name]
+
+        override fun set(name: String, value: String?) {
+            if (value == null) stored.remove(name) else stored[name] = value
+        }
+    }
+
+    /** Only so that what is stored isn't the key. Anything else can't be decrypted. */
+    private val cipher = object : KeyCipher {
+        override fun encrypt(text: String) = "encrypted ${text.reversed()}"
+
+        override fun decrypt(text: String) = if (text.startsWith("encrypted ")) text.removePrefix("encrypted ").reversed() else null
+    }
+    val engineSettings = EngineSettings(listOf(TestEngine("one"), TestEngine("two")), values, cipher, dispatcher)
+    val notes = NoteReader(engineSettings, NoteParser { onNote(it.body) })
+
+    /** As if the user had chosen an engine and entered a key. */
+    fun setUpEngine() = runBlocking {
+        engineSettings.choose("one")
+        engineSettings.saveKey("one", checkNotNull(ApiKey.of(KEY)))
+    }
 
     override fun before() = Dispatchers.setMain(dispatcher)
 
@@ -95,7 +136,22 @@ class TestApp : ExternalResource() {
     fun <E : SideEffect> effectsOf(processor: PresentationProcessor<*, *, E>): List<E> =
         mutableListOf<E>().also { effects -> scope.launch { processor.sideEffects.collect { effects += it } } }
 
+    private class TestEngine(override val id: String) : Engine {
+        override val name = "Engine $id"
+        override val model = id
+        override val keyHint = KeyHint("$id.example")
+
+        override fun withModel(model: String) = this
+
+        override fun request(question: Question, key: ApiKey) = HttpRequest("https://$id.example", mapOf("key" to key.value), question.note)
+
+        override fun answer(response: HttpResponse) =
+            if (response.status == 200) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.entries[response.status])
+    }
+
     companion object {
+        const val KEY = "sk-secret-0123456789"
+
         /** A Monday. */
         val DAY: LocalDate = LocalDate.of(2027, 1, 11)
 

@@ -1,0 +1,12 @@
+# Used by the other flows: chooses the scripted engine in the settings. The key is ${KEY}.
+appId: com.mikonoma.remindmed
+---
+- tapOn: "Meds"
+- tapOn: "Settings"
+- tapOn: "Scripted"
+- tapOn: "API key"
+- inputText: ${KEY}
+- hideKeyboard
+- tapOn: "Save key"
+- assertVisible: "A key .*is saved."
+- tapOn: "Close"

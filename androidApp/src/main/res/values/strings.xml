@@ -134,4 +134,45 @@
 
     <string name="note">Note</string>
     <string name="note_hint">Such as the instructions on the pharmacy\'s label</string>
+    <string name="fill_in">Fill in from note</string>
+    <string name="fill_in_goes_to">Sends this note to %1$s, and nothing else about you or your meds.</string>
+    <string name="filling_in">Asking %1$s…</string>
+    <string name="filled_in">Filled in from the note. Check that it\'s right.</string>
+    <string name="filled_in_nothing">Nothing changed: the form already has what the note says.</string>
+    <string name="undo">Undo</string>
+    <string name="change">%1$s → %2$s</string>
+    <string name="change_name">Name: %1$s</string>
+    <string name="change_added">Added %1$s</string>
+    <string name="change_removed">Removed %1$s</string>
+    <string name="change_end">Last day: %1$s → %2$s</string>
+    <string name="time_chosen_by_app">The note doesn\'t say when, so the app chose this time</string>
+    <string name="note_when_needed">The note says to take this only when needed. The app can\'t remind about such a med yet.</string>
+    <string name="note_changes">The note\'s instructions change over time. The app can\'t set that up yet, so enter the times for now yourself.</string>
+    <string name="note_no_schedule">The note doesn\'t say when to take this.</string>
+    <string name="no_engine">Reading notes needs a language model, which you can choose in the settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="failed_no_connection">No connection. You can still fill in the form yourself.</string>
+    <string name="failed_key">%1$s refused your key. Check it in the settings.</string>
+    <string name="failed_credit">Your %1$s account has no credit left.</string>
+    <string name="failed_too_many">%1$s says there were too many requests. Try again in a moment.</string>
+    <string name="failed_timeout">%1$s didn\'t answer in time. Try again in a moment.</string>
+    <string name="failed_unreadable">The note couldn\'t be read reliably, so nothing was filled in.</string>
+    <string name="failed_other">%1$s can\'t be used right now. If this goes on, the app may need an update.</string>
+
+    <string name="settings">Settings</string>
+    <string name="reading_notes">Reading notes</string>
+    <string name="reading_notes_text">A language model can fill in a med\'s form from its note, such as the instructions on the pharmacy\'s label. Reminders work without one.</string>
+    <string name="no_engine_chosen">Off</string>
+    <string name="no_engines">None is available in this version yet.</string>
+    <string name="engine_sends">When you choose “Fill in from note”, that note is sent to %1$s. It may use your key\'s credit, usually less than a cent a note.</string>
+    <string name="engine_key_from">You need an API key of your own from %1$s. Make one only for this app, with a low spending limit.</string>
+    <string name="api_key">API key</string>
+    <string name="new_api_key">New API key</string>
+    <string name="key_saved">A key is saved.</string>
+    <string name="key_saved_ending">A key ending in %1$s is saved.</string>
+    <string name="save_key">Save key</string>
+    <string name="remove_key">Remove key</string>
+    <string name="test_engine">Test</string>
+    <string name="test_works">It works.</string>
+    <string name="test_unreadable">%1$s answered, but didn\'t understand the test note.</string>
 </resources>

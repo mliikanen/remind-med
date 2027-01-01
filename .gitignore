@@ -5,6 +5,7 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+.firebase/
 # Signing material lives outside the repository; these are a safety net.
 *.jks
 keystore.properties

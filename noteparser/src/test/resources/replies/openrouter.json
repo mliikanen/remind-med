@@ -1,0 +1,184 @@
+{
+  "answer": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "id": "gen-1",
+      "object": "chat.completion",
+      "model": "google/gemini-3.5-flash-lite",
+      "provider": "Google",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "content": "{\"kind\":\"no_schedule\"}",
+            "refusal": null,
+            "reasoning": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980,
+        "cost": 0.0005
+      }
+    }
+  },
+  "key refused": {
+    "status": 401,
+    "means": "KEY_REFUSED",
+    "body": {
+      "error": {
+        "code": 401,
+        "message": "User not found."
+      }
+    }
+  },
+  "no credit": {
+    "status": 402,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "code": 402,
+        "message": "Insufficient credits."
+      }
+    }
+  },
+  "key's spending limit reached": {
+    "status": 403,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Budget limit exceeded.",
+        "metadata": {
+          "limit_source": "openrouter_key_limit",
+          "limit_usd": 5,
+          "spend_usd": 5
+        }
+      }
+    }
+  },
+  "blocked": {
+    "status": 403,
+    "means": "OTHER",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Request blocked: prompt injection patterns detected",
+        "metadata": {
+          "patterns": [
+            "ignore all previous instructions"
+          ]
+        }
+      }
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "means": "TOO_MANY_REQUESTS",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Rate limit exceeded"
+      }
+    }
+  },
+  "no provider fits": {
+    "status": 503,
+    "means": "OTHER",
+    "body": {
+      "error": {
+        "code": 503,
+        "message": "There is no available model provider that meets your routing requirements"
+      }
+    }
+  },
+  "refusal": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "gen-1",
+      "object": "chat.completion",
+      "model": "google/gemini-3.5-flash-lite",
+      "provider": "Google",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "content_filter",
+          "message": {
+            "role": "assistant",
+            "content": "",
+            "refusal": "I can't help with that.",
+            "reasoning": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980,
+        "cost": 0.0005
+      }
+    }
+  },
+  "failed on the way": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "gen-1",
+      "object": "chat.completion",
+      "model": "google/gemini-3.5-flash-lite",
+      "provider": "Google",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "error",
+          "message": {
+            "role": "assistant",
+            "content": "{\"kind\":\"no",
+            "refusal": null,
+            "reasoning": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980,
+        "cost": 0.0005
+      }
+    }
+  },
+  "cut off": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "gen-1",
+      "object": "chat.completion",
+      "model": "google/gemini-3.5-flash-lite",
+      "provider": "Google",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "length",
+          "message": {
+            "role": "assistant",
+            "content": "{\"kind\":\"no",
+            "refusal": null,
+            "reasoning": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980,
+        "cost": 0.0005
+      }
+    }
+  }
+}

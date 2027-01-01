@@ -1,0 +1,30 @@
+# An existing med filled in from a new note, and undone. Times that the app chose are marked.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "3600: Iron"
+- runFlow:
+    file: steps/set-up.yaml
+    env:
+      KEY: "scripted-key-123456"
+- tapOn: "Iron"
+- tapOn: "Note"
+- inputText: "1 tabletti 3 kertaa"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Added 14:00, 1 tabletti"
+- scrollUntilVisible:
+    element: "The note doesn't say when, so the app chose this time"
+- scrollUntilVisible:
+    element: "Undo"
+    direction: UP
+- tapOn: "Undo"
+- assertNotVisible: "Added 14:00, 1 tabletti"
+- assertVisible: "1 tabletti 3 kertaa"
+- scrollUntilVisible:
+    element: "1 tablet"

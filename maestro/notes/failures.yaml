@@ -1,0 +1,40 @@
+# What can't be filled in says why: a med taken when needed, no connection, and a refused key. A slow answer can be cancelled.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- runFlow:
+    file: steps/set-up.yaml
+    env:
+      KEY: "refused"
+- tapOn: "Add a med"
+- tapOn: "Note"
+- inputText: "1 tabletti tarvittaessa"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Scripted refused your key.*"
+- tapOn: "Open settings"
+- tapOn: "New API key"
+- inputText: "scripted-key-123456"
+- hideKeyboard
+- tapOn: "Save key"
+- tapOn: "Close"
+- tapOn: "Fill in from note"
+- assertVisible: "The note says to take this only when needed.*"
+- tapOn: "1 tabletti tarvittaessa"
+- eraseText
+- inputText: "offline"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "No connection.*"
+- tapOn: "offline"
+- eraseText
+- inputText: "slow"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Asking Scripted…"
+- tapOn: "Cancel"
+- assertVisible: "Fill in from note"

@@ -60,3 +60,15 @@ From `add-med-schedules`. Do check 1 first: it needs the previous version on the
 | 5 | Set a med to be taken on its own with a wait of 15 minutes, and another for 5 minutes later. Mark the first as taken | The other rings 15 minutes after that | |
 | 6 | Pause a med until tomorrow | It doesn't ring today, and does tomorrow | |
 | 7 | Use the app for a week | Every dose rings, and none rings twice | |
+
+## Part 4: notes, with the released app
+
+From `add-note-fill-in`. Needs an API key for one of the offered engines.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | In Meds, open the settings, choose an engine, and save a wrong key. **Test** | It says that the key was refused | |
+| 2 | Save your real key. **Test** | It works, and only the key's last four characters show | |
+| 3 | Add a med, type a real label as its note, **Fill in from note** | The form has what the label says, and the list shows each change | |
+| 4 | The same in flight mode | It says there is no connection, and the med can be saved | |
+| 5 | Restart the phone, unlock it, and **Test** again | It still works, without entering the key again | |

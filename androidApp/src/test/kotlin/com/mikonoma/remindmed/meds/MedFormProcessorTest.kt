@@ -18,7 +18,7 @@ class MedFormProcessorTest {
     @get:Rule
     val app = TestApp()
 
-    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders).apply { dispatch(MedFormIntent.Show) }
+    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders, app.notes).apply { dispatch(MedFormIntent.Show) }
 
     private fun meds() = MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) }
 
@@ -113,7 +113,7 @@ class MedFormProcessorTest {
         assertEquals(entered, form.draft)
 
         val saved = Json.encodeToString(MedFormState.serializer(), form.state)
-        val restored = MedFormProcessor(MedId("Iron"), app.reminders)
+        val restored = MedFormProcessor(MedId("Iron"), app.reminders, app.notes)
         restored.restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
         // As the screen does. The overview is known already, and doesn't change.
         restored.dispatch(MedFormIntent.Show)

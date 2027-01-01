@@ -1,5 +1,9 @@
 package com.mikonoma.remindmed.meds
 
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Suggestion
+import com.mikonoma.remindmed.notes.DraftChange
+import com.mikonoma.remindmed.notes.changesFrom
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.fuusio.kide.presentation.SideEffect
@@ -16,14 +20,40 @@ data class MedFormState(
     val original: MedDraft? = null,
     val isAskingToDiscard: Boolean = false,
     val hasTriedToSave: Boolean = false,
+    /** How filling in from the note went, until the user changes the form. */
+    val fillIn: FillIn? = null,
+    /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
+    @Transient val isFillingIn: Boolean = false,
+    /** The name of the engine that the note would go to, or null if none is set up. */
+    @Transient val engine: String? = null,
     @Transient val today: LocalDate? = null,
     /** When each time would ring, by its ID. Null while the days or times don't make sense yet. */
     @Transient val proposals: Map<String, Proposal>? = null,
 ) : ViewState {
     val hasEdits get() = draft != original
 
+    /** What was filled in, or null if nothing was. */
+    val changes: List<DraftChange>? get() = (fillIn as? FillIn.Done)?.let { draft?.changesFrom(it.before, it.hadOwnTimes) }
+
     /** What is missing shows once the user tries to save. */
     val problems get() = if (hasTriedToSave) draft?.problems.orEmpty() else emptySet()
+}
+
+@Serializable
+sealed interface FillIn {
+    /** [before] is what undoing returns to. */
+    @Serializable
+    data class Done(val before: MedDraft, val hadOwnTimes: Boolean) : FillIn
+
+    /** The note describes something that the app can't set up. */
+    @Serializable
+    data class NotPossible(val reason: Suggestion.None) : FillIn
+
+    @Serializable
+    data class Failed(val kind: FailureKind) : FillIn
+
+    @Serializable
+    data object NoEngine : FillIn
 }
 
 sealed interface MedFormIntent : ViewIntent {
@@ -31,6 +61,12 @@ sealed interface MedFormIntent : ViewIntent {
     data object Show : MedFormIntent
     data class Change(val draft: MedDraft) : MedFormIntent
     data object Save : MedFormIntent
+
+    /** Sends the note to the engine. Nothing else does. */
+    data object FillInFromNote : MedFormIntent
+    data object CancelFillIn : MedFormIntent
+    data object UndoFillIn : MedFormIntent
+    data object OpenSettings : MedFormIntent
 
     /** Asks first if there are edits. */
     data object Leave : MedFormIntent
@@ -40,4 +76,5 @@ sealed interface MedFormIntent : ViewIntent {
 
 sealed interface MedFormEffect : SideEffect {
     data object Close : MedFormEffect
+    data object ShowSettings : MedFormEffect
 }

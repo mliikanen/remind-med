@@ -30,7 +30,10 @@ private val RESULTS = File(EVALS, "results")
 private val KEYS = File(System.getProperty("user.home"), ".config/remind-med/eval-keys.properties")
 
 /** What to run, once the command makes sense. */
-private class Plan(val engine: Engine, val models: List<String>, val key: ApiKey, val ownCases: File?, val isSaving: Boolean)
+private class Plan(val engine: Engine, val models: List<String>, val key: ApiKey, val ownCases: File?, val isSaving: Boolean, val pace: Pace)
+
+/** How many times each note is read, and how many are read at once. Free plans allow few requests. */
+private class Pace(val runs: Int, val atOnce: Int)
 
 private class Problem(message: String) : Exception(message)
 
@@ -46,15 +49,21 @@ private fun plan(options: Map<String, String>): Plan {
     val models = options["model"]?.split(",") ?: listOf(engine.model)
     demand(!isSaving || own == null) { "Your own cases are never saved, so --cases can't be used with --save." }
     demand(!isSaving || models == listOf(engine.model)) { "Only ${engine.model} can be saved, as it is the model the app would use." }
+    val pace = Pace(options.number("runs") ?: RUNS, options.number("at-once") ?: AT_ONCE)
+    demand(!isSaving || pace.runs == RUNS) { "Only results with $RUNS runs can be saved." }
     val key = key(engine) ?: throw Problem("Add a line ${engine.id}=<your key> to $KEYS")
-    return Plan(engine, models, key, own, isSaving)
+    return Plan(engine, models, key, own, isSaving, pace)
+}
+
+private fun Map<String, String>.number(name: String): Int? = this[name]?.let { text ->
+    text.toIntOrNull()?.takeIf { it > 0 } ?: throw Problem("--$name has to be a number above 0.")
 }
 
 private suspend fun run(plan: Plan) {
     val cases = readCases(plan.ownCases ?: File(EVALS, "cases.json"))
     val measured = plan.models.map { model ->
         val engine = plan.engine.withModel(model)
-        measure(engine, plan.key, cases).also { showMistakes(it, cases) } to engine
+        measure(engine, plan.key, cases, plan.pace).also { showMistakes(it, cases) } to engine
     }
     if (plan.isSaving) measured.single().first.write(RESULTS)
     val saved = if (plan.ownCases == null) Engines.all.mapNotNull { readResults(RESULTS, it.engine.id) } else emptyList()
@@ -81,13 +90,13 @@ private const val ATTEMPTS = 5
 private const val FIRST_WAIT_MS = 2_000L
 
 /** Stops if the engine can't be used, as that says nothing about how well it reads. */
-private suspend fun measure(engine: Engine, key: ApiKey, cases: List<Case>): Results = coroutineScope {
-    println("${engine.name} ${engine.model}: ${cases.size} notes, $RUNS times each")
+private suspend fun measure(engine: Engine, key: ApiKey, cases: List<Case>, pace: Pace): Results = coroutineScope {
+    println("${engine.name} ${engine.model}: ${cases.size} notes, ${pace.runs} times each")
     // Before the rest, so that a wrong key costs one request.
     ask(engine, key, cases.first().note)
-    val permits = Semaphore(AT_ONCE)
+    val permits = Semaphore(pace.atOnce)
     val notes = cases.map { case ->
-        async { NoteResult(case.note, List(RUNS) { async { permits.withPermit { ask(engine, key, case.note) } } }.awaitAll()) }
+        async { NoteResult(case.note, List(pace.runs) { async { permits.withPermit { ask(engine, key, case.note) } } }.awaitAll()) }
     }.awaitAll()
     Results(engine.id, engine.model, engine.fingerprint(), LocalDate.now().toString(), notes)
 }

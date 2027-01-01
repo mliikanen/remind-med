@@ -4,6 +4,7 @@ import com.mikonoma.noteparser.engines.Anthropic
 import com.mikonoma.noteparser.engines.Gemini
 import com.mikonoma.noteparser.engines.Mistral
 import com.mikonoma.noteparser.engines.OpenAi
+import com.mikonoma.noteparser.engines.OpenRouter
 
 /** Every engine there is. Adding one takes a line here, and nothing else in existing code. */
 object Engines {
@@ -13,6 +14,7 @@ object Engines {
     data class Entry(val engine: Engine, val status: Status)
 
     val all: List<Entry> = listOf(
+        Entry(OpenRouter(), Status.CANDIDATE),
         Entry(Gemini(), Status.CANDIDATE),
         Entry(Mistral(), Status.CANDIDATE),
         Entry(OpenAi(), Status.CANDIDATE),

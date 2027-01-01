@@ -15,10 +15,27 @@ import java.util.UUID
 enum class DaysKind { EVERY_DAY, WEEKDAYS, INTERVAL, CYCLE }
 
 @Serializable
-data class DraftTime(@Serializable(LocalTimeSerializer::class) val time: LocalTime, val amount: String, val id: String = newId())
+data class DraftTime(
+    @Serializable(LocalTimeSerializer::class) val time: LocalTime,
+    val amount: String,
+    val id: String = newId(),
+    /** The note said how many times a day, but not when. Until the user changes the time, they are asked to check it. */
+    val isChosenByApp: Boolean = false,
+) {
+    fun at(time: LocalTime) = copy(time = time, isChosenByApp = false)
+}
 
 /** What keeps a draft from being saved. */
 enum class DraftProblem { NO_NAME, SAME_TIME_TWICE, NO_WEEKDAY, BAD_INTERVAL, BAD_CYCLE, ENDS_BEFORE_START }
+
+/** What is wrong when days of this kind don't make sense. */
+private val DaysKind.problem
+    get() = when (this) {
+        DaysKind.EVERY_DAY -> null
+        DaysKind.WEEKDAYS -> DraftProblem.NO_WEEKDAY
+        DaysKind.INTERVAL -> DraftProblem.BAD_INTERVAL
+        DaysKind.CYCLE -> DraftProblem.BAD_CYCLE
+    }
 
 /** What the user has entered in the med form, valid or not. It can be saved, so that it is kept when Android ends the process. */
 @Serializable
@@ -44,11 +61,31 @@ data class MedDraft(
         get() = buildSet {
             if (name.isBlank()) add(DraftProblem.NO_NAME)
             if (times.distinctBy { it.time }.size < times.size) add(DraftProblem.SAME_TIME_TWICE)
-            if (kind == DaysKind.WEEKDAYS && weekdays.isEmpty()) add(DraftProblem.NO_WEEKDAY)
-            if (kind == DaysKind.INTERVAL && interval.toIntOrNull() !in 2..LONGEST_INTERVAL) add(DraftProblem.BAD_INTERVAL)
-            if (kind == DaysKind.CYCLE && listOf(daysOn, daysOff).any { it.toIntOrNull() !in 1..LONGEST_INTERVAL }) add(DraftProblem.BAD_CYCLE)
+            if (days == null) kind.problem?.let(::add)
             if (end != null && end < start) add(DraftProblem.ENDS_BEFORE_START)
         }
+
+    /** Null if they don't make sense yet. */
+    val days: Days?
+        get() = when (kind) {
+            DaysKind.EVERY_DAY -> Days.Every
+
+            DaysKind.WEEKDAYS -> weekdays.takeIf { it.isNotEmpty() }?.let { Days.OfWeek(it) }
+
+            DaysKind.INTERVAL -> interval.toIntOrNull()?.takeIf { it in 2..LONGEST_INTERVAL }?.let { Days.Interval(it) }
+
+            DaysKind.CYCLE -> (daysOn.toCycleLength() to daysOff.toCycleLength()).let { (on, off) ->
+                if (on == null ||
+                    off == null
+                ) {
+                    null
+                } else {
+                    Days.Cycle(on, off)
+                }
+            }
+        }
+
+    private fun String.toCycleLength() = toIntOrNull()?.takeIf { it in 1..LONGEST_INTERVAL }
 
     /** Adds a time a few hours after the last one, with its amount. */
     fun withAnotherTime(): MedDraft {
@@ -73,12 +110,7 @@ data class MedDraft(
         times = times.sortedBy { it.time }.map { DoseTime(it.id, it.time) },
         start = start,
         end = end,
-        days = when (kind) {
-            DaysKind.EVERY_DAY -> Days.Every
-            DaysKind.WEEKDAYS -> Days.OfWeek(weekdays)
-            DaysKind.INTERVAL -> Days.Interval(interval.toInt())
-            DaysKind.CYCLE -> Days.Cycle(daysOn.toInt(), daysOff.toInt())
-        },
+        days = checkNotNull(days),
         pausedUntil = pausedUntil,
         waitAfter = if (isAlone) Duration.ofMinutes(waitMinutes) else null,
     )

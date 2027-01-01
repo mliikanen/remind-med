@@ -16,8 +16,8 @@ For anything but schedule, use not_stated for days, and leave the rest null or e
 
 days
 - every_day also when the text gives times or a number of times a day without naming any days.
-- "Joka toinen päivä" is every_n_days 2, "kerran viikossa" is every_n_days 7. With a named day, as in "once a week on Mondays", use weekdays.
-- days_on_and_off: so many days of taking, then so many without, again and again.
+- every_n_days always has the number in every_days: "joka toinen päivä" is every_days 2, "viiden päivän välein" is 5, "kerran viikossa" is 7. With a named day, as in "once a week on Mondays", use weekdays.
+- days_on_and_off: so many days of taking, then so many without, again and again. The numbers go in days_on and days_off.
 
 doses, or times_a_day: always exactly one of them
 - doses: when the text says the time of day for each. Use clock only for a time in numbers. "Aamuin illoin" is morning and evening. "Päivällä" and "keskipäivällä" are noon, "iltapäivällä" is afternoon, "nukkumaan mennessä" is bedtime.
@@ -35,8 +35,8 @@ Examples, with only the fields that aren't null or empty:
 "Kefalex 500 mg. 1 tabletti aamulla ja 2 tablettia illalla." -> schedule, name "Kefalex 500 mg", every_day, doses morning "1 tabletti" and evening "2 tablettia"
 "1/2 tablettia klo 9 ja klo 21." -> schedule, every_day, doses clock 09:00 "1/2 tablettia" and clock 21:00 "1/2 tablettia"
 "1 tabletti torstaisin ja sunnuntaisin aamulla." -> schedule, weekdays thu and sun, doses morning "1 tabletti"
-"1 kapseli kerran kahdessa viikossa." -> schedule, every_n_days 14, times_a_day 1, amount_each_time "1 kapseli"
-"1 tabletti päivässä 14 päivää, sitten 14 päivän tauko, ja alusta." -> schedule, days_on_and_off 14 and 14, times_a_day 1, amount_each_time "1 tabletti"
+"1 kapseli kerran kahdessa viikossa." -> schedule, every_n_days with every_days 14, times_a_day 1, amount_each_time "1 kapseli"
+"1 tabletti päivässä 14 päivää, sitten 14 päivän tauko, ja alusta." -> schedule, days_on_and_off with days_on 14 and days_off 14, times_a_day 1, amount_each_time "1 tabletti"
 "1 tabletti tarvittaessa kipuun, enintään 2 kertaa päivässä." -> when_needed
 "3 tablettia päivässä 3 päivän ajan, sitten 2 tablettia päivässä." -> changes_over_time
 "Ohjeen mukaan." -> no_schedule"""

@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.MedsProcessor
 import com.mikonoma.remindmed.meds.MedsState
 import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.settings.SettingsProcessor
 import com.mikonoma.remindmed.today.TodayProcessor
 import org.fuusio.kide.navigation.ScreenContext
 import org.fuusio.kide.navigation.ScreenNavKey
@@ -25,7 +26,8 @@ fun ScreenNavKey<*>.ifOnTop(context: ScreenContext<*>, navigate: ScreenContext<*
 }
 
 /** Must run before the first screen shows, which may be one that Android restores. */
-fun registerScreens(graph: AppGraph) = listOf(TodayNavKey(graph), MedsNavKey(graph), MedFormNavKey(graph, null)).forEach(ScreenNavKeyRegistry::register)
+fun registerScreens(graph: AppGraph) =
+    listOf(TodayNavKey(graph), MedsNavKey(graph), MedFormNavKey(graph, null), SettingsNavKey(graph)).forEach(ScreenNavKeyRegistry::register)
 
 class TodayNavKey(private val graph: AppGraph) : ScreenNavKey<TodayProcessor> {
     override val serialKey = "today"
@@ -58,6 +60,7 @@ class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
         MedsScreen(
             context.processor,
             onShowForm = { med -> ifOnTop(context) { navigateTo(MedFormNavKey(graph, med)) } },
+            onShowSettings = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
             navigationBar = { MainBar(isToday = false) { ifOnTop(context) { onBack() } } },
         )
     }
@@ -75,10 +78,15 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
 
     override val stateSerializer get() = MedFormState.serializer()
 
-    override fun createProcessor() = MedFormProcessor(med, graph.reminders)
+    override fun createProcessor() = MedFormProcessor(med, graph.reminders, graph.notes)
 
     override val screen: @Composable (ScreenContext<MedFormProcessor>) -> Unit = { context ->
-        MedFormScreen(context.processor, isNew = med == null, onClose = { ifOnTop(context) { onBack() } })
+        MedFormScreen(
+            context.processor,
+            isNew = med == null,
+            onClose = { ifOnTop(context) { onBack() } },
+            onShowSettings = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
+        )
     }
 
     override fun saveArgs() = med?.value
@@ -90,4 +98,20 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
     override fun hashCode() = med.hashCode()
 
     override fun toString() = "MedFormNavKey($med)"
+}
+
+class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcessor> {
+    override val serialKey = "settings"
+
+    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.notes)
+
+    override val screen: @Composable (ScreenContext<SettingsProcessor>) -> Unit = { context ->
+        SettingsScreen(context.processor, onClose = { ifOnTop(context) { onBack() } })
+    }
+
+    override fun equals(other: Any?) = other is SettingsNavKey
+
+    override fun hashCode() = serialKey.hashCode()
+
+    override fun toString() = "SettingsNavKey"
 }

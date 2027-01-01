@@ -49,11 +49,12 @@ import com.mikonoma.remindmed.meds.Words
 import org.fuusio.kide.navigation.CollectSideEffects
 
 @Composable
-fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit) {
+fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit, onShowSettings: () -> Unit) {
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             MedFormEffect.Close -> onClose()
+            MedFormEffect.ShowSettings -> onShowSettings()
         }
     }
     LaunchedEffect(processor) { processor.dispatch(MedFormIntent.Show) }
@@ -90,7 +91,7 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             NameField(draft.name, isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
-            NoteField(draft.note) { onChange(draft.copy(note = it)) }
+            NoteSection(draft, state, rememberWords(today), onChange, onIntent)
             TimesSection(draft, state, rememberWords(today), onChange)
             DaysSection(draft, state.problems, rememberWords(today), onChange)
             DatesSection(draft, state.problems, today, onChange)
@@ -108,17 +109,6 @@ private fun NameField(name: String, isMissing: Boolean, onChange: (String) -> Un
     isError = isMissing,
     supportingText = if (isMissing) ({ Text(stringResource(R.string.problem_no_name)) }) else null,
     singleLine = true,
-    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-)
-
-@Composable
-private fun NoteField(note: String, onChange: (String) -> Unit) = OutlinedTextField(
-    note,
-    onChange,
-    Modifier.fillMaxWidth(),
-    label = { Text(stringResource(R.string.note)) },
-    supportingText = { Text(stringResource(R.string.note_hint)) },
-    minLines = 2,
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 )
 
@@ -161,6 +151,14 @@ private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onCha
                     IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_time, timeText)) }
                 }
             }
+            if (time.isChosenByApp) {
+                Text(
+                    stringResource(R.string.time_chosen_by_app),
+                    Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
             if (proposal != null) {
                 Text(
                     proposal,
@@ -174,7 +172,7 @@ private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onCha
     if (isChoosing) {
         TimeDialog(time.time, onDismiss = { isChoosing = false }) {
             isChoosing = false
-            onChange(time.copy(time = it))
+            onChange(time.at(it))
         }
     }
 }

@@ -1,0 +1,44 @@
+# From nothing set up to a med filled in from its note: the way to the settings, a key, a test, and a note kept as written.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Kefalex"
+- tapOn: "Note"
+- inputText: "1 tabletti aamulla ja 2 tablettia illalla"
+- pressKey: Enter
+- inputText: "10 vrk."
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Reading notes needs a language model.*"
+- tapOn: "Open settings"
+- tapOn: "Scripted"
+- assertVisible: ".*that note is sent to Scripted.*"
+- tapOn: "API key"
+- inputText: "scripted-key-123456"
+- hideKeyboard
+- tapOn: "Save key"
+- assertVisible: "A key ending in 3456 is saved."
+- tapOn: "Test"
+- assertVisible: "It works."
+- tapOn: "Close"
+# What was entered is still there.
+- assertVisible: "Kefalex"
+- tapOn: "Fill in from note"
+- assertVisible: "Filled in from the note.*"
+- assertVisible: "Added 08:00, 1 tabletti"
+- assertVisible: "Added 20:00, 2 tablettia"
+- assertVisible: "Last day: No last day → .*"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+- tapOn: "Meds"
+- assertVisible: "Every day at 08:00, 20:00 · Until .*"
+- tapOn: "Kefalex"
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla\n10 vrk."

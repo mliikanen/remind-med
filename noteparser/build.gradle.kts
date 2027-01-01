@@ -55,11 +55,22 @@ abstract class Eval : JavaExec() {
     var cases: String? = null
 
     @get:Input
+    @get:Optional
+    @set:Option(option = "runs", description = "How many times each note is read, if not 3. Fewer can't be saved")
+    var runs: String? = null
+
+    @get:Input
+    @get:Optional
+    @set:Option(option = "at-once", description = "How many notes are read at once, for plans with a low rate limit")
+    var atOnce: String? = null
+
+    @get:Input
     @set:Option(option = "save", description = "Saves the results, which an engine needs before the app offers it")
     var save: Boolean = false
 
     override fun exec() {
-        args(listOfNotNull(engine?.let { "--engine=$it" }, model?.let { "--model=$it" }, cases?.let { "--cases=$it" }, "--save".takeIf { save }))
+        val options = mapOf("engine" to engine, "model" to model, "cases" to cases, "runs" to runs, "at-once" to atOnce)
+        args(options.mapNotNull { (name, value) -> value?.let { "--$name=$it" } } + listOfNotNull("--save".takeIf { save }))
         super.exec()
     }
 }
