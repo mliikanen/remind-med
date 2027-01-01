@@ -30,6 +30,7 @@ repo="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwn
 # end rather than exiting at the next heading: exiting early would SIGPIPE the writer on a long body, failing the script.
 section_of() {
   tr -d '\r' | awk '
+    /^🤖 Generated with / { next } # the attribution line that ends a description is not for testers
     /^## / { if (in_section) { done = 1 } else if ($0 ~ /^## Release notes[[:space:]]*$/) { in_section = 1; next } }
     in_section && !done { print }
   ' | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}'

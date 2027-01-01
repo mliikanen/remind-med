@@ -12,6 +12,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 git fetch --tags origin
+# The build is recorded as this commit, so it must contain nothing else.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Uncommitted changes: commit or stash them first, so that testers get exactly what the tag says." >&2
+  exit 1
+fi
+# A branch can have more commits, and so a higher versionCode, than main gets after the squash merge. Android would then
+# refuse main's next build as an update.
+if ! git merge-base --is-ancestor HEAD origin/main; then
+  echo "HEAD is not on origin/main: only merged commits are distributed." >&2
+  exit 1
+fi
 # A tag whose push failed last time (the upload had succeeded) is pushed now, so the remote knows it was distributed.
 git push --quiet origin 'refs/tags/dist-v*:refs/tags/dist-v*'
 
