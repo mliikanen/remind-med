@@ -8,11 +8,13 @@ import org.fuusio.kide.presentation.sideEffect
 
 class MedsProcessor(private val reminders: Reminders) : PresentationProcessor<MedsIntent, MedsState, MedsEffect>(MedsState()) {
 
-    init {
-        observe("overview", reminders.overview) { overview -> reduce { copy(today = overview.day, meds = overview.meds) } }
-    }
-
     override suspend fun map(intent: MedsIntent): Action<MedsState, MedsEffect>? = when (intent) {
+        MedsIntent.Show -> {
+            // Not earlier: a restored state would replace what was observed by then.
+            if (!isObserving(OVERVIEW)) observe(OVERVIEW, reminders.overview) { reduce { copy(today = it.day, meds = it.meds) } }
+            null
+        }
+
         MedsIntent.Add -> sideEffect { MedsEffect.ShowForm(null) }
 
         is MedsIntent.Open -> sideEffect { MedsEffect.ShowForm(intent.med) }
@@ -34,5 +36,9 @@ class MedsProcessor(private val reminders: Reminders) : PresentationProcessor<Me
         }
 
         MedsIntent.Cancel -> reduce { copy(question = null) }
+    }
+
+    private companion object {
+        const val OVERVIEW = "overview"
     }
 }

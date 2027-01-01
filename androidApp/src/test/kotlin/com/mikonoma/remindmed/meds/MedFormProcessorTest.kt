@@ -18,7 +18,9 @@ class MedFormProcessorTest {
     @get:Rule
     val app = TestApp()
 
-    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders)
+    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders).apply { dispatch(MedFormIntent.Show) }
+
+    private fun meds() = MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) }
 
     private val MedFormProcessor.draft get() = assertNotNull(state.draft)
 
@@ -41,7 +43,7 @@ class MedFormProcessorTest {
         assertEquals(emptySet(), form.state.problems)
         form.dispatch(MedFormIntent.Save)
         assertEquals(listOf<MedFormEffect>(MedFormEffect.Close), effects)
-        assertEquals(listOf("Iron"), MedsProcessor(app.reminders).state.meds.map { it.med.name })
+        assertEquals(listOf("Iron"), meds().state.meds.map { it.med.name })
     }
 
     @Test
@@ -50,7 +52,7 @@ class MedFormProcessorTest {
         val form = form("Iron")
         form.dispatch(MedFormIntent.Change(form.draft.copy(name = "Iron plus")))
         form.dispatch(MedFormIntent.Save)
-        assertEquals(listOf(MedId("Iron") to "Iron plus"), MedsProcessor(app.reminders).state.meds.map { it.med.id to it.med.name })
+        assertEquals(listOf(MedId("Iron") to "Iron plus"), meds().state.meds.map { it.med.id to it.med.name })
     }
 
     @Test
@@ -100,8 +102,10 @@ class MedFormProcessorTest {
         assertEquals(entered, form.draft)
 
         val saved = Json.encodeToString(MedFormState.serializer(), form.state)
-        val restored = form("Iron").apply { restoreState(Json.decodeFromString(MedFormState.serializer(), saved)) }
-        app.moveTo("07:01")
+        val restored = MedFormProcessor(MedId("Iron"), app.reminders)
+        restored.restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
+        // As the screen does. The overview is known already, and doesn't change.
+        restored.dispatch(MedFormIntent.Show)
         assertEquals(form.state, restored.state)
         assertTrue(restored.state.hasEdits)
     }

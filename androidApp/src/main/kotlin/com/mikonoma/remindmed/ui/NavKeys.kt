@@ -5,6 +5,7 @@ import com.mikonoma.remindmed.AppGraph
 import com.mikonoma.remindmed.meds.MedFormProcessor
 import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.MedsProcessor
+import com.mikonoma.remindmed.meds.MedsState
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.today.TodayProcessor
 import org.fuusio.kide.navigation.ScreenContext
@@ -48,6 +49,8 @@ class TodayNavKey(private val graph: AppGraph) : ScreenNavKey<TodayProcessor> {
 
 class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
     override val serialKey = "meds"
+
+    override val stateSerializer get() = MedsState.serializer()
 
     override fun createProcessor() = MedsProcessor(graph.reminders)
 

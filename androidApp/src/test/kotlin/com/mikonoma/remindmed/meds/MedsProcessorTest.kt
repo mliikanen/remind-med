@@ -4,6 +4,7 @@ import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.DAY
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Schedule
+import kotlinx.serialization.json.Json
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +15,7 @@ class MedsProcessorTest {
     val app = TestApp()
 
     private val iron = MedId("Iron")
-    private val processor by lazy { MedsProcessor(app.reminders) }
+    private val processor by lazy { MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) } }
 
     @Test
     fun `it is known that there are no meds`() {
@@ -47,6 +48,21 @@ class MedsProcessorTest {
         processor.dispatch(MedsIntent.Ask(MedQuestion.Delete(iron, "Iron")))
         processor.dispatch(MedsIntent.Confirm)
         assertEquals(emptyList(), processor.state.meds)
+    }
+
+    @Test
+    fun `a question is kept when Android ends the process`() {
+        app.add("Iron", "08:00")
+        for (question in listOf(MedQuestion.Pause(iron, "Iron", until = DAY.plusDays(3)), MedQuestion.Pause(iron, "Iron"), MedQuestion.Delete(iron, "Iron"))) {
+            processor.dispatch(MedsIntent.Ask(question))
+            val saved = Json.encodeToString(MedsState.serializer(), processor.state)
+            val restored = MedsProcessor(app.reminders)
+            restored.restoreState(Json.decodeFromString(MedsState.serializer(), saved))
+            restored.dispatch(MedsIntent.Show)
+            assertEquals(question, restored.state.question)
+            assertEquals(processor.state.copy(meds = emptyList()), restored.state.copy(meds = emptyList()))
+            assertEquals(listOf("Iron"), restored.state.meds.map { it.med.name })
+        }
     }
 
     @Test

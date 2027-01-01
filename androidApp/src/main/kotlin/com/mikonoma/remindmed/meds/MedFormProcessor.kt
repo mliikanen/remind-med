@@ -14,22 +14,30 @@ class MedFormProcessor(private val med: MedId?, private val reminders: Reminders
 
     private var latest: Overview? = null
 
-    init {
-        observe("overview", reminders.overview) { overview ->
-            latest = overview
-            reduce { (if (draft == null) opened(overview) else this).copy(today = overview.day).proposing() }
-        }
-    }
-
     override suspend fun map(intent: MedFormIntent): Action<MedFormState, MedFormEffect>? = when (intent) {
+        MedFormIntent.Show -> {
+            // Not earlier: a restored state would replace what was observed by then.
+            if (!isObserving(OVERVIEW)) observeOverview()
+            null
+        }
+
         is MedFormIntent.Change -> reduce { copy(draft = intent.draft).proposing() }
+
         MedFormIntent.Save -> save()
+
         MedFormIntent.Leave -> if (state.hasEdits) reduce { copy(isAskingToDiscard = true) } else close
+
         MedFormIntent.KeepEditing -> reduce { copy(isAskingToDiscard = false) }
+
         MedFormIntent.Discard -> composite(reduce { copy(isAskingToDiscard = false) }, close)
     }
 
     private val close = sideEffect<MedFormState, MedFormEffect> { MedFormEffect.Close }
+
+    private fun observeOverview() = observe(OVERVIEW, reminders.overview) { overview ->
+        latest = overview
+        reduce { (if (draft == null) opened(overview) else this).copy(today = overview.day).proposing() }
+    }
 
     private fun save(): Action<MedFormState, MedFormEffect>? {
         val draft = state.draft ?: return null
@@ -47,5 +55,9 @@ class MedFormProcessor(private val med: MedId?, private val reminders: Reminders
     private fun MedFormState.proposing(): MedFormState {
         val schedule = draft?.takeIf { (it.problems - DraftProblem.NO_NAME).isEmpty() }?.toSchedule()
         return copy(proposals = schedule?.let { latest?.proposals(it) })
+    }
+
+    private companion object {
+        const val OVERVIEW = "overview"
     }
 }

@@ -24,10 +24,10 @@ sealed interface RingingIntent : ViewIntent {
 sealed interface RingingEffect : SideEffect
 
 class RingingProcessor(private val reminders: Reminders) :
-    PresentationProcessor<RingingIntent, RingingState, RingingEffect>(RingingState(reminders.phase.value, reminders.reminder.value)) {
+    PresentationProcessor<RingingIntent, RingingState, RingingEffect>(RingingState(reminders.phase, reminders.reminder.value)) {
 
     init {
-        observe("phase", reminders.phase) { phase -> reduce { copy(phase = phase) } }
+        observe("phase", reminders.phases) { phase -> reduce { copy(phase = phase) } }
         observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
     }
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -42,8 +43,13 @@ class Reminders(
 ) {
     private val edited = MutableStateFlow(0)
 
-    /** What the active reminder is doing, without the moment it takes [reminder] to read the names. */
-    val phase: StateFlow<Phase> = engine.state.map { it.phase }.stateIn(scope, SharingStarted.Eagerly, engine.state.value.phase)
+    /**
+     * What the active reminder is doing. It comes straight from the engine, as [reminder] takes a moment to follow: a ringing screen that
+     * opened on an older phase would close at once.
+     */
+    val phases: Flow<Phase> = engine.state.map { it.phase }.distinctUntilChanged()
+
+    val phase: Phase get() = engine.state.value.phase
 
     val reminder: StateFlow<ReminderView> = combine(engine.state, meds, ::view)
         .stateIn(scope, SharingStarted.Eagerly, view(engine.state.value, meds.value))

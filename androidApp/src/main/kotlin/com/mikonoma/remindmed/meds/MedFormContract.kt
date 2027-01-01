@@ -27,6 +27,8 @@ data class MedFormState(
 }
 
 sealed interface MedFormIntent : ViewIntent {
+    /** The screen is shown, and what Android kept of it is restored. */
+    data object Show : MedFormIntent
     data class Change(val draft: MedDraft) : MedFormIntent
     data object Save : MedFormIntent
 
