@@ -3,6 +3,7 @@ DROP TABLE plannedDose;
 
 CREATE TABLE schedule (
     med TEXT NOT NULL PRIMARY KEY,
+    revision TEXT NOT NULL,
     days TEXT NOT NULL,
     startDay TEXT NOT NULL,
     endDay TEXT,
@@ -14,7 +15,7 @@ CREATE TABLE doseTime (
     id TEXT NOT NULL PRIMARY KEY,
     med TEXT NOT NULL,
     time TEXT NOT NULL,
-    effectiveFrom INTEGER NOT NULL
+    effectiveFrom TEXT NOT NULL
 );
 
 ALTER TABLE dose ADD COLUMN rings TEXT;

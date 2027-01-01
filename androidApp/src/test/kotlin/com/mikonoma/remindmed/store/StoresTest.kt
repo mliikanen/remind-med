@@ -70,7 +70,8 @@ class StoresTest {
 
     private val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
     private val moment = Instant.parse("2027-01-11T18:00:00Z")
-    private val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING, moment)), DAY)
+    private val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING, DAY.atTime(12, 0))), DAY)
+    private val state = AlarmState(schedules = listOf(schedule), doses = listOf(Dose(id)))
 
     private fun AlarmStore.all() = load(LocalDateTime.MIN)
 
@@ -81,7 +82,7 @@ class StoresTest {
     fun `the state survives reopening, in every phase`() {
         val phases = listOf(Phase.Idle, Phase.Ringing(moment), Phase.Paused(moment), Phase.Snoozed(moment, 3, moment.minusSeconds(1800)))
         for (phase in phases) {
-            val state = AlarmState(
+            val saved = AlarmState(
                 schedules = listOf(schedule),
                 doses = listOf(
                     Dose(id, rings = id.planned.minusMinutes(20)),
@@ -92,9 +93,9 @@ class StoresTest {
             )
             databases.alarms {
                 it.all()
-                it.save(state)
+                it.save(saved)
             }
-            assertEquals(state, databases.alarms { it.all() })
+            assertEquals(saved, databases.alarms { it.all() })
         }
     }
 
@@ -129,10 +130,10 @@ class StoresTest {
     @Test
     fun `the store readable before unlock has no med names`() {
         databases.meds {
-            it.save(Med(id.med, "Ibuprofen", mapOf(EVENING to "400 mg")))
-            it.keepDetails(listOf(id))
+            it.add(Med(id.med, "Ibuprofen", mapOf(EVENING to "400 mg")))
+            it.keepDetails(state)
         }
-        databases.alarms { it.save(AlarmState(schedules = listOf(schedule), doses = listOf(Dose(id)))) }
+        databases.alarms { it.save(state) }
         assertTrue("Ibuprofen" in databases.file("med.db").readText(Charsets.ISO_8859_1))
         val readable = databases.file("alarm.db").readText(Charsets.ISO_8859_1)
         assertFalse("Ibuprofen" in readable || "400 mg" in readable)
@@ -141,12 +142,28 @@ class StoresTest {
     @Test
     fun `a dose keeps the name and the amount of its time as they were when it came due`() {
         databases.meds {
-            it.save(Med(id.med, "Ibuprofen", mapOf(LocalTime.of(8, 0) to "200 mg", EVENING to "400 mg")))
-            it.keepDetails(listOf(id))
-            it.save(Med(id.med, "Ibu", mapOf(EVENING to "100 mg")))
-            it.keepDetails(listOf(id))
+            it.add(Med(id.med, "Ibuprofen", mapOf(LocalTime.of(8, 0) to "200 mg", EVENING to "400 mg")))
+            it.keepDetails(state)
+            it.add(Med(id.med, "Ibu", mapOf(EVENING to "100 mg"), revision = "2"))
+            it.keepDetails(state.copy(schedules = listOf(schedule.copy(revision = "2"))))
         }
-        assertEquals(mapOf(id to DoseDetails("Ibuprofen", "400 mg")), databases.meds { it.details(LocalDateTime.MIN) })
+        assertEquals(mapOf(id to DoseDetails("Ibuprofen", "400 mg")), databases.meds { it.detailsOf(AlarmState(doses = listOf(Dose(id))), LocalDateTime.MAX) })
+    }
+}
+
+class ForgottenDetailsTest {
+    @Test
+    fun `a dose that came due too early gets new details when it is due`() {
+        val meds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
+        val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
+        val old = id.copy(planned = id.planned.minusDays(99))
+        val schedule = Schedule(id.med, listOf(DoseTime("t1", EVENING)), DAY)
+        meds.add(Med(id.med, "Iron", mapOf(EVENING to "1 tablet")))
+        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(id), Dose(old))), id.planned.plusDays(1))
+        meds.detailsOf(AlarmState(listOf(schedule), listOf(Dose(old))), DAY.atTime(12, 0))
+        meds.add(Med(id.med, "Iron", mapOf(EVENING to "2 tablets"), revision = "2"))
+        val details = meds.detailsOf(AlarmState(listOf(schedule.copy(revision = "2")), listOf(Dose(id), Dose(old))), id.planned)
+        assertEquals(listOf("2 tablets", "1 tablet"), listOf(id, old).map { details[it]?.amount })
     }
 }
 
@@ -177,8 +194,13 @@ class MigrationTest {
         val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
         val state = databases.alarms { it.load(LocalDateTime.MIN) }
         assertEquals(AlarmState(doses = listOf(Dose(id, DoseStatus.TAKEN, Instant.ofEpochMilli(1799690400000)))), state)
-        assertEquals(emptyList(), databases.meds { it.meds() })
-        assertEquals(mapOf(id to DoseDetails("Vitamin D", "1 tablet")), databases.meds { it.details(LocalDateTime.MIN) })
+        assertEquals(emptyList(), databases.meds { it.meds(state.schedules) })
+        assertEquals(
+            mapOf(id to DoseDetails("Vitamin D", "1 tablet")),
+            databases.meds {
+                it.detailsOf(AlarmState(doses = listOf(Dose(id))), LocalDateTime.MAX)
+            },
+        )
 
         val fresh = Databases(folder.newFolder())
         fresh.alarms { }
@@ -190,6 +212,8 @@ class MigrationTest {
 class MedEditorTest {
     @get:Rule
     val folder = TemporaryFolder()
+
+    private data class Saved(val name: String, val amounts: Map<LocalTime, String>, val times: List<LocalTime>)
 
     private class Stopped : RuntimeException()
 
@@ -232,8 +256,11 @@ class MedEditorTest {
         }
     }
 
+    private val iron = Saved("Iron", mapOf(morning to "1 tablet"), listOf(morning))
+
     /** Runs [change] stopped after every possible number of writes, then checks what the next start finds. */
-    private fun stoppedAnywhere(change: (MedEditor) -> Unit, check: (ReminderEngine, MedStore) -> Unit) {
+    private fun stoppedAnywhere(after: Set<Saved>, change: (MedEditor) -> Unit, check: (ReminderEngine, MedStore) -> Unit) {
+        val before = setOf(iron)
         var writes = 0
         do {
             val databases = prepared()
@@ -241,41 +268,47 @@ class MedEditorTest {
             if (stopped != null && stopped !is Stopped) throw stopped
             databases.edit { editor, engine, meds ->
                 editor.cleanUp()
-                val names = meds.meds().associateBy { it.id }
-                assertEquals(engine.state.value.schedules.mapTo(mutableSetOf()) { it.med }, names.keys)
-                for (schedule in engine.state.value.schedules) {
-                    assertTrue(schedule.times.all { !names[schedule.med]?.amounts?.get(it.time).isNullOrEmpty() }, "stopped after ${writes - 1} writes")
-                }
+                val schedules = engine.state.value.schedules
+                val found = meds.meds(schedules).map { med -> Saved(med.name, med.amounts, schedules.single { it.med == med.id }.times.map { it.time }) }
+                // All of the change or nothing of it.
+                assertTrue(found.toSet() == before || found.toSet() == after, "stopped after ${writes - 1} writes: $found")
                 check(engine, meds)
             }
         } while (stopped != null)
         assertTrue(writes > 3)
     }
 
-    private fun keepsMorningDose(meds: MedStore) =
-        meds.details(LocalDateTime.MIN)[DoseId(med, DAY.atTime(morning))]?.let { assertEquals(DoseDetails("Iron", "1 tablet"), it) }
+    private fun keepsMorningDose(meds: MedStore) = DoseId(med, DAY.atTime(morning)).let {
+        meds.detailsOf(AlarmState(doses = listOf(Dose(it))), DAY.atTime(12, 0))[it]
+    }?.let { assertEquals(DoseDetails("Iron", "1 tablet"), it) }
 
     @Test
     fun `adding can stop anywhere`() {
         val added = MedId("m2")
-        stoppedAnywhere({ it.save(Med(added, "Zinc", mapOf(EVENING to "2 drops")), Schedule(added, listOf(DoseTime("t2", EVENING)), DAY)) }) { _, _ -> }
+        val zinc = Saved("Zinc", mapOf(EVENING to "2 drops"), listOf(EVENING))
+        stoppedAnywhere(setOf(iron, zinc), {
+            it.save(Med(added, "Zinc", mapOf(EVENING to "2 drops")), Schedule(added, listOf(DoseTime("t2", EVENING)), DAY))
+        }) { _, _ -> }
     }
 
     @Test
-    fun `editing can stop anywhere, and doses that came due keep their details`() = stoppedAnywhere({
-        it.save(Med(med, "Iron plus", mapOf(EVENING to "3 tablets")), Schedule(med, listOf(DoseTime("t1", EVENING)), DAY))
-    }) { _, meds -> keepsMorningDose(meds) }
+    fun `editing can stop anywhere, and doses that came due keep their details`() {
+        // The same time with another amount: with the old schedule, the new amount would be wrong.
+        val changed = Med(med, "Iron plus", mapOf(morning to "3 tablets"))
+        val schedule = Schedule(med, listOf(DoseTime("t1", morning)), DAY, days = Days.Interval(2))
+        stoppedAnywhere(setOf(Saved("Iron plus", changed.amounts, listOf(morning))), { it.save(changed, schedule) }) { _, meds -> keepsMorningDose(meds) }
+    }
 
     @Test
-    fun `deleting can stop anywhere, and keeps the details`() = stoppedAnywhere({ it.delete(med) }) { _, meds -> keepsMorningDose(meds) }
+    fun `deleting can stop anywhere, and keeps the details`() = stoppedAnywhere(emptySet(), { it.delete(med) }) { _, meds -> keepsMorningDose(meds) }
 
     @Test
     fun `a finished edit leaves no old amounts`() {
         val databases = prepared()
         val changed = Med(med, "Iron", mapOf(EVENING to "2 tablets"))
         databases.edit { editor, _, _ -> editor.save(changed, Schedule(med, listOf(DoseTime("t1", EVENING)), DAY)) }
-        databases.edit { _, _, meds ->
-            assertEquals(listOf(changed), meds.meds())
+        databases.edit { _, engine, meds ->
+            assertEquals(listOf(changed), meds.meds(engine.state.value.schedules).map { it.copy(revision = "") })
             keepsMorningDose(meds)
         }
     }

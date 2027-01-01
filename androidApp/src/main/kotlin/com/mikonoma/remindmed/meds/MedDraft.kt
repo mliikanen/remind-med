@@ -54,7 +54,10 @@ data class MedDraft(
     fun withAnotherTime(): MedDraft {
         val last = times.last()
         val taken = times.mapTo(mutableSetOf()) { it.time }
-        val next = generateSequence(last.time.plusHours(HOURS_BETWEEN)) { it.plusHours(1) }.first { it !in taken }
+        // Every hour of the day, and if all are taken, every minute.
+        val hours = (0L until HOURS_A_DAY).map { last.time.plusHours(HOURS_BETWEEN + it) }
+        val minutes = (1L until MINUTES_A_DAY).map { last.time.plusMinutes(it) }
+        val next = (hours + minutes).firstOrNull { it !in taken } ?: return this
         return copy(times = times + DraftTime(next, last.amount))
     }
 
@@ -87,6 +90,8 @@ data class MedDraft(
         private const val DEFAULT_WAIT = 30L
         private const val LONGEST_INTERVAL = 365
         private const val HOURS_BETWEEN = 4L
+        private const val HOURS_A_DAY = 24L
+        private const val MINUTES_A_DAY = 1440L
 
         fun of(med: Med, schedule: Schedule): MedDraft {
             val draft = MedDraft(

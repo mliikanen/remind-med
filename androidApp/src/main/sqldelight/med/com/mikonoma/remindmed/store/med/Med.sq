@@ -1,15 +1,20 @@
 -- Encrypted until the phone is first unlocked.
+
+-- Each time a med is saved it gets a new revision. The one that counts is the one its schedule names.
 CREATE TABLE med (
-    id TEXT NOT NULL PRIMARY KEY,
-    name TEXT NOT NULL
+    id TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (id, revision)
 );
 
 -- How much is taken at each time of day.
 CREATE TABLE amount (
     med TEXT NOT NULL,
+    revision TEXT NOT NULL,
     time TEXT NOT NULL,
     amount TEXT NOT NULL,
-    PRIMARY KEY (med, time)
+    PRIMARY KEY (med, revision, time)
 );
 
 -- What the med was called, and how much of it, when the dose came due.
@@ -27,27 +32,30 @@ SELECT * FROM med ORDER BY name COLLATE NOCASE;
 selectAmounts:
 SELECT * FROM amount;
 
-replaceMed:
-INSERT OR REPLACE INTO med(id, name) VALUES (?, ?);
+insertMed:
+INSERT INTO med(id, revision, name) VALUES (?, ?, ?);
 
-replaceAmount:
-INSERT OR REPLACE INTO amount(med, time, amount) VALUES (?, ?, ?);
-
-deleteOtherAmounts:
-DELETE FROM amount WHERE med = :med AND time NOT IN :times;
+insertAmount:
+INSERT INTO amount(med, revision, time, amount) VALUES (?, ?, ?, ?);
 
 deleteMed:
-DELETE FROM med WHERE id = ?;
+DELETE FROM med WHERE id = ? AND revision = ?;
 
 deleteAmounts:
-DELETE FROM amount WHERE med = ?;
+DELETE FROM amount WHERE med = ? AND revision = ?;
 
 -- planned is a local date and time such as 2027-01-11T20:00, so its time of day starts at the 12th character.
 keepDetails:
 INSERT OR IGNORE INTO doseDetails(med, planned, name, amount)
 SELECT med.id, :planned, med.name, coalesce(amount.amount, '')
-FROM med LEFT JOIN amount ON amount.med = med.id AND amount.time = substr(:planned, 12)
-WHERE med.id = :med;
+FROM med LEFT JOIN amount ON amount.med = med.id AND amount.revision = med.revision AND amount.time = substr(:planned, 12)
+WHERE med.id = :med AND med.revision = :revision;
+
+selectUpcomingDetails:
+SELECT med, planned FROM doseDetails WHERE planned > :now;
+
+deleteDetails:
+DELETE FROM doseDetails WHERE med = ? AND planned = ?;
 
 selectDetails:
 SELECT * FROM doseDetails WHERE planned >= :since;

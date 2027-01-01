@@ -48,7 +48,7 @@ class MedDraftTest {
     fun `another time copies the last amount and is never a duplicate`() {
         var many = draft.copy(times = listOf(time("08:00", "2 tablets"), time("20:00", "1 tablet"))).withAnotherTime()
         assertEquals(LocalTime.of(0, 0) to "1 tablet", many.times.last().run { time to amount })
-        repeat(10) { many = many.withAnotherTime() }
+        repeat(30) { many = many.withAnotherTime() }
         assertEquals(emptySet(), many.problems)
     }
 

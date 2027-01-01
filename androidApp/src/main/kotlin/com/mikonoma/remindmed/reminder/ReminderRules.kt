@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.reminder
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** How soon another press must follow to add to the snooze. */
@@ -16,13 +17,17 @@ const val MAX_SNOOZE_PRESSES = 6
 class ReminderRules(private val timing: Timing = Timing()) {
 
     fun reconcile(state: AlarmState, now: Instant, zone: ZoneId): Outcome {
-        val corrected = state.copy(schedules = state.schedules.map { it.corrected(now) }, doses = state.doses.filterNot { it.isFromWrongClock(now, zone) })
-        val plan = Plan(corrected.schedules, timing.group, zone)
-        val current = corrected.withDueDoses(plan, now, zone)
+        val corrected = state.copy(
+            schedules = state.schedules.map {
+                it.corrected(now.local(zone))
+            },
+            doses = state.doses.filterNot { it.isFromWrongClock(now, zone) },
+        )
+        val current = corrected.withDueDoses(now, zone)
         val phase = if (current.asked.isEmpty()) Phase.Idle else current.phase.at(now)
         val missed = if (current.unanswered.isEmpty()) 0 else current.missedReminders
         val settled = current.copy(phase = phase, missedReminders = missed)
-        val nextDose = plan.next(now, settled.doses.mapTo(mutableSetOf()) { it.id }).firstOrNull()
+        val nextDose = Plan(settled.schedules, timing.group, zone, settled.doses).next(now).firstOrNull()
         return Outcome(settled, listOfNotNull(phase.nextChange(now), settled.waiting.until, nextDose?.rings?.at(zone)).minOrNull())
     }
 
@@ -44,35 +49,36 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return state.copy(phase = Phase.Snoozed(now + timing.snoozeStep.multipliedBy(presses.toLong()), presses, now))
     }
 
-    private fun AlarmState.withDueDoses(plan: Plan, now: Instant, zone: ZoneId): AlarmState {
-        val known = doses.mapTo(mutableSetOf()) { it.id }
-        val due = plan.due(now).filter { it.id !in known }
+    private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId): AlarmState {
+        val due = Plan(schedules, timing.group, zone, doses).due(now)
         if (due.isEmpty()) return withWaiting(now)
 
-        val newest = due.maxOf { it.rings }
-        val wasDown = due.any { it.isLate(now, zone) }
-        // Of the reminders that came due while the app couldn't run, only the newest rings. Those due just now overlap.
-        val (ringing, tooOld) = due.partition { it.rings == newest || !it.isLate(now, zone) }
+        // Of the reminders that came due while the app couldn't run, only the newest rings. Those due just now overlap, and so do all
+        // that were held back by the same wait.
+        val waitEnd = waitEnd(now)
+        fun ringTime(rings: LocalDateTime) = rings.at(zone).let { if (waitEnd != null && waitEnd > it) waitEnd else it }
+        fun isLate(rings: LocalDateTime) = ringTime(rings) + timing.late < now
+        val newest = due.maxOf { ringTime(it.rings) }
+        val wasDown = due.any { isLate(it.rings) }
+        val (ringing, tooOld) = due.partition { ringTime(it.rings) == newest || !isLate(it.rings) }
         val latestOfMed = ringing.groupBy({ it.id.med }, { it.id.planned }).mapValues { (_, planned) -> planned.max() }
 
-        val older = doses.map { if (wasDown || it.id.med in latestOfMed) it.missed() else it }
+        val replaced = if (wasDown) unanswered.filter { ringTime(it.rings) < newest } else emptyList()
+        val older = doses.map { if (it in replaced || it.id.med in latestOfMed) it.missed() else it }
         val added = due.map { planned ->
             val dose = Dose(planned.id, rings = planned.rings, waitAfter = planned.waitAfter)
             if (planned in tooOld || latestOfMed[planned.id.med] != planned.id.planned) dose.missed() else dose
         }
-        val missedNow = if (wasDown) (unanswered.map { it.rings } + tooOld.map { it.rings }).distinct().size else 0
+        val missedNow = (replaced.map { ringTime(it.rings) } + tooOld.map { ringTime(it.rings) }).distinct().size
         val updated = copy(doses = older + added, missedReminders = missedReminders + missedNow).withWaiting(now)
         // A dose that has to wait doesn't disturb the reminder it waits for.
-        return if (updated.asked.any { it.id !in known }) updated.copy(phase = Phase.Ringing(now)) else updated
+        val new = due.mapTo(mutableSetOf()) { it.id }
+        return if (updated.asked.any { it.id in new }) updated.copy(phase = Phase.Ringing(now)) else updated
     }
 
     /** Works out what is held back by meds taken on their own (design decision 4). */
     private fun AlarmState.withWaiting(now: Instant): AlarmState {
-        val until = doses.filter { it.status == DoseStatus.TAKEN && it.waitAfter != null }
-            // An answer from the future was given before the clock moved back. It would hold the others for too long.
-            .mapNotNull { dose -> dose.answeredAt?.takeIf { it <= now }?.plus(dose.waitAfter) }
-            .filter { it > now }
-            .maxOrNull()
+        val until = waitEnd(now)?.takeIf { it > now }
         val first = unanswered.filter { it.waitAfter != null }.minByOrNull { it.rings }
         val held = when {
             until != null -> unanswered
@@ -120,8 +126,6 @@ class ReminderRules(private val timing: Timing = Timing()) {
         is Phase.Paused -> until
         is Phase.Snoozed -> until
     }
-
-    private fun PlannedDose.isLate(now: Instant, zone: ZoneId) = rings.at(zone) + timing.late < now
 
     private companion object {
         val FARTHEST_TRAVEL: Duration = Duration.ofHours(26)

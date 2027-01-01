@@ -55,13 +55,13 @@ private class Day(vararg schedules: Schedule) {
 
     fun pause(time: String, med: MedId, until: LocalDate = Schedule.UNTIL_FURTHER_NOTICE) = change(at(time)) { rules.pause(it, med, until, at(time)) }
 
-    fun resume(now: Instant, med: MedId) = change(now) { rules.resume(it, med, now) }
+    fun resume(now: Instant, med: MedId) = change(now) { rules.resume(it, med, now, ZONE) }
 
     fun delete(time: String, med: MedId) = change(at(time)) { rules.delete(it, med, at(time)) }
 
     fun status(id: DoseId) = state.doses.find { it.id == id }?.status
 
-    fun clockSetTo(now: Instant) = apply { outcome = rules.reconcile(state, now, ZONE) }
+    fun clockSetTo(now: Instant, zone: ZoneId = ZONE) = apply { outcome = rules.reconcile(state, now, zone) }
 }
 
 private fun Schedule.moved(from: String, to: String) =
@@ -199,6 +199,16 @@ class WaitingTest {
     }
 
     @Test
+    fun `meds held back while the phone was off still ring when the wait ends`() {
+        val day = Day(daily(FIRST, "07:30", wait = Duration.ofHours(1)), daily(A, "07:35"), daily(B, "08:10"))
+            .answer("07:40", Answer.TAKEN, first).startedAt("08:20")
+        assertFalse(day.rings)
+        day.until("08:40")
+        assertEquals(listOf(dose(A, "07:35"), dose(B, "08:10")), day.asked)
+        assertEquals(0, day.state.missedReminders)
+    }
+
+    @Test
     fun `moving the clock back doesn't prolong the wait`() {
         val day = morning(daily(A, "07:35")).answer("07:40", Answer.TAKEN, first).clockSetTo(at("07:36"))
         assertTrue(day.rings)
@@ -278,6 +288,43 @@ class EditTest {
         assertEquals(listOf(dose(B, "08:00")), day.asked)
         assertEquals(DoseStatus.SKIPPED, day.status(morning))
         assertEquals(listOf(B), day.state.schedules.map { it.med })
+    }
+
+    @Test
+    fun `changing a med that rang leaves the others' groups alone`() {
+        val c = MedId("c")
+        val changes = listOf<Day.(String) -> Day>(
+            { save(it, daily(A, "08:00")) },
+            { save(it, daily(A, "08:00").copy(end = DAY.plusDays(9))) },
+            { pause(it, A) },
+            { delete(it, A) },
+        )
+        for (change in changes) {
+            for (time in listOf("08:05", "08:30")) {
+                val day = Day(daily(A, "08:00"), daily(B, "08:20"), daily(c, "08:40")).answer("08:01", Answer.TAKEN, morning).snooze("08:02")
+                day.change(time)
+                assertEquals(DoseStatus.UNANSWERED, day.status(dose(B, "08:20")))
+                assertNull(day.status(dose(c, "08:40")))
+                day.until("08:40")
+                assertEquals(DoseStatus.UNANSWERED, day.status(dose(c, "08:40")))
+            }
+        }
+    }
+
+    @Test
+    fun `a moved time doesn't ask for a second dose after travelling`() {
+        val day = Day(daily(A, "08:00")).answer("08:01", Answer.TAKEN, morning).save("09:00", daily(A, "08:00").moved("08:00", "20:00"))
+        val newYork = ZoneId.of("America/New_York")
+        assertFalse(day.clockSetTo(DAY.atTime(20, 1).at(newYork), newYork).rings)
+        assertTrue(day.clockSetTo(tomorrow.atTime(20, 1).at(newYork), newYork).rings)
+    }
+
+    @Test
+    fun `an edit made while the clock was a day ahead applies today`() {
+        val day = Day()
+        val ahead = ReminderRules().save(day.state, daily(A, "20:00"), at("12:00", tomorrow), ZONE)
+        day.outcome = Outcome(ahead, null)
+        assertEquals(at("20:00"), day.clockSetTo(at("12:00")).outcome.wakeAt)
     }
 
     @Test

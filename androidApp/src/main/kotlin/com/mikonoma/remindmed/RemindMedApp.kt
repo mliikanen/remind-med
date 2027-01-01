@@ -14,10 +14,8 @@ import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
 import com.mikonoma.remindmed.meds.Overview
 import com.mikonoma.remindmed.reminder.AlarmState
-import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
-import com.mikonoma.remindmed.store.DoseDetails
 import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
@@ -101,14 +99,11 @@ class RemindMedApp : Application() {
 
     private fun overview(state: AlarmState): Overview? = meds?.let { store ->
         val details = store.detailsOf(state)
-        Overview(state, store.meds(), details, alarmTiming(readableBeforeUnlock).group, Instant.now(), ZoneId.systemDefault())
+        Overview(state, store.meds(state.schedules), details, alarmTiming(readableBeforeUnlock).group, Instant.now(), ZoneId.systemDefault())
     }
 
     /** Also keeps the names and amounts of doses that have come due, as they are now. */
-    private fun MedStore.detailsOf(state: AlarmState): Map<DoseId, DoseDetails> {
-        keepDetails(state.doses.map { it.id })
-        return details(LocalDateTime.now().minusDays(ReminderEngine.RECENT_DAYS))
-    }
+    private fun MedStore.detailsOf(state: AlarmState) = detailsOf(state, LocalDateTime.now())
 }
 
 /** Now, and at the start of each minute. */

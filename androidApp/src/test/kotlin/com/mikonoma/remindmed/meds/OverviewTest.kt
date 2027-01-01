@@ -61,6 +61,13 @@ class OverviewTest {
     }
 
     @Test
+    fun `the next reminder during a wait is at its end`() {
+        val state = AlarmState(schedules = listOf(schedule("Thyroxine", "07:30", wait = window), schedule("Iron", "07:45")))
+            .at("07:30").answer("07:32", Answer.TAKEN, id("Thyroxine", "07:30"))
+        assertEquals(day.atTime(8, 2), overview(state, "07:33").next)
+    }
+
+    @Test
     fun `each med with its next reminder`() {
         val paused = schedule("Zinc", "08:00").copy(pausedUntil = Schedule.UNTIL_FURTHER_NOTICE)
         val state = AlarmState(schedules = listOf(schedule("Iron", "08:20", "20:00"), paused, schedule("Salt", "08:00"))).at("07:00")

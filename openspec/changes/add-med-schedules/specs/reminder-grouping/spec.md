@@ -29,7 +29,7 @@ While the user edits a med, the system SHALL show for each of its times which me
 - **THEN** the form shows that it rings alone at 08:20
 
 ### Requirement: A med can be taken on its own
-A med set to be taken on its own SHALL NOT be grouped. It SHALL ring at its planned time, in a reminder that asks for nothing else.
+A med set to be taken on its own SHALL NOT be grouped. It SHALL ring at its planned time, or when it is no longer held back by another such med, in a reminder that asks for nothing else.
 
 #### Scenario: Same time as others
 - **WHEN** a med taken on its own and two other meds are all planned for 08:00
@@ -73,8 +73,12 @@ While other meds are held back, the system SHALL show in the app that they are w
 - **THEN** the app shows that two meds are waiting until 08:02
 
 ### Requirement: Waiting survives interruptions
-A wait SHALL end at the same moment whether or not the phone restarted or the app stopped in between.
+A wait SHALL end at the same moment whether or not the phone restarted or the app stopped in between. Doses held back by a wait SHALL NOT become missed because their planned times passed while the phone was off: for recovery, they count as due when the wait ends.
 
 #### Scenario: Restart during the wait
 - **WHEN** a wait ends at 08:02 and the phone restarts at 07:50
 - **THEN** the held meds ring at 08:02
+
+#### Scenario: Doses come due while the phone is off during the wait
+- **WHEN** a wait ends at 08:40, one med is held back since 07:35, another comes due at 08:10 while the phone is off, and it is turned on at 08:20
+- **THEN** both ring at 08:40 and neither is recorded as missed

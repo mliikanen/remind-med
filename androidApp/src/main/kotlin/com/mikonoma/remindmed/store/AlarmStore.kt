@@ -27,10 +27,10 @@ class AlarmStore(driver: SqlDriver) {
     fun load(since: LocalDateTime): AlarmState = queries.transactionWithResult {
         val phase = queries.selectPhase().executeAsOneOrNull()
         val times = queries.selectTimes { id, med, time, effectiveFrom ->
-            med to DoseTime(id, LocalTime.parse(time), Instant.ofEpochMilli(effectiveFrom))
+            med to DoseTime(id, LocalTime.parse(time), LocalDateTime.parse(effectiveFrom))
         }.executeAsList().groupBy({ it.first }, { it.second })
         AlarmState(
-            schedules = queries.selectSchedules { med, days, start, end, pausedUntil, waitAfter ->
+            schedules = queries.selectSchedules { med, revision, days, start, end, pausedUntil, waitAfter ->
                 Schedule(
                     MedId(med),
                     times[med].orEmpty(),
@@ -39,6 +39,7 @@ class AlarmStore(driver: SqlDriver) {
                     days.toDays(),
                     pausedUntil?.let(LocalDate::parse),
                     waitAfter?.let(Duration::ofMillis),
+                    revision,
                 )
             }.executeAsList(),
             doses = queries.selectRecentDoses(since.toString()) { med, planned, status, answeredAt, rings, waitAfter ->
@@ -91,13 +92,14 @@ class AlarmStore(driver: SqlDriver) {
             val med = schedule.med.value
             queries.replaceSchedule(
                 med,
+                schedule.revision,
                 schedule.days.toText(),
                 schedule.start.toString(),
                 schedule.end?.toString(),
                 schedule.pausedUntil?.toString(),
                 schedule.waitAfter?.toMillis(),
             )
-            schedule.times.forEach { queries.insertTime(it.id, med, it.time.toString(), it.effectiveFrom.toEpochMilli()) }
+            schedule.times.forEach { queries.insertTime(it.id, med, it.time.toString(), it.effectiveFrom.toString()) }
         }
     }
 

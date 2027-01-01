@@ -88,7 +88,7 @@ class ScheduleTest {
             val schedules = List(random.nextInt(1, 4)) { index -> random.schedule(MedId("m$index")) }
             val plan = Plan(schedules, WINDOW, ZONE)
             val now = on(MARCH_1.plusDays(random.nextLong(40)), "00:00") + Duration.ofMinutes(random.nextLong(1440))
-            val found = plan.next(now, emptySet()).firstOrNull()?.rings?.at(ZONE)
+            val found = plan.next(now).firstOrNull()?.rings?.at(ZONE)
             val limit = found ?: (now + Duration.ofDays(40))
             val rings = (0L..45L).flatMap { plan.of(now.atZone(ZONE).toLocalDate().plusDays(it)) }.mapTo(mutableSetOf()) { it.rings.at(ZONE) }
             val searched = generateSequence(now + Duration.ofMinutes(1)) { it + Duration.ofMinutes(1) }.takeWhile { it <= limit }.firstOrNull { it in rings }
@@ -109,6 +109,15 @@ class ScheduleTest {
             pausedUntil = if (nextInt(4) == 0) start.plusDays(nextLong(20)) else null,
             waitAfter = if (nextInt(4) == 0) WINDOW else null,
         )
+    }
+}
+
+class DaylightSavingTest {
+    @Test
+    fun `a time that is skipped doesn't hold up the one after it`() {
+        val night = LocalDate.of(2027, 3, 28)
+        val plan = Plan(listOf(schedule(times = arrayOf("03:15", "04:00"))), WINDOW, ZONE)
+        assertEquals(on(night, "04:00"), plan.next(on(night, "01:00")).first().rings.at(ZONE))
     }
 }
 
@@ -143,7 +152,7 @@ class GroupingTest {
 
     @Test
     fun `a dose added after its group rang rings at its own time`() {
-        val added = med("b", "08:10").let { it.copy(times = it.times.map { time -> time.copy(effectiveFrom = on(march(4), "08:05")) }) }
+        val added = med("b", "08:10").let { it.copy(times = it.times.map { time -> time.copy(effectiveFrom = march(4).atTime(8, 5)) }) }
         assertEquals(listOf("08:00 at 08:00", "08:10 at 08:10"), rings(med("a", "08:00"), added))
     }
 }

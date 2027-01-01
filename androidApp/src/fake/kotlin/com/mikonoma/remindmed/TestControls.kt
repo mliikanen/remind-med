@@ -9,7 +9,6 @@ import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.reminder.Timing
 import com.mikonoma.remindmed.store.Med
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -48,9 +47,9 @@ private fun RemindMedApp.addMed(name: String, at: LocalDateTime) {
     val med = Med(MedId(UUID.randomUUID().toString()), name.substringBefore("/"), mapOf(at.toLocalTime() to "1 tablet"))
     val wait = name.substringAfter("/", "").toLongOrNull()?.let(Duration::ofSeconds)
     // Not through the editor, which never lets a dose in the past come due.
-    val time = DoseTime(UUID.randomUUID().toString(), at.toLocalTime(), Instant.EPOCH)
+    val time = DoseTime(UUID.randomUUID().toString(), at.toLocalTime())
     val schedule = Schedule(med.id, listOf(time), start = at.toLocalDate(), end = at.toLocalDate(), waitAfter = wait)
-    engine.edit(before = { checkNotNull(meds).save(med) }) { state, _, _ -> state.copy(schedules = state.schedules + schedule) }
+    engine.edit(before = { checkNotNull(meds).add(med) }) { state, _, _ -> state.copy(schedules = state.schedules + schedule) }
 }
 
 /** [context] must be readable before the phone is first unlocked. */

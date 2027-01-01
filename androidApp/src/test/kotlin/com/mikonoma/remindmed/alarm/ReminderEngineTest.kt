@@ -4,13 +4,16 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.DoseStatus
 import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.reminder.Schedule
+import com.mikonoma.remindmed.reminder.save
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -90,6 +93,29 @@ class ReminderEngineTest {
         engine().answer(setOf(dose), Answer.TAKEN)
         assertEquals(Phase.Idle, engine().state.value.phase)
         assertNull(device.scheduled)
+    }
+
+    @Test
+    fun `an answer is remembered when the app started while the clock was ahead`() {
+        engine().plan(dose)
+        now = due
+        engine().apply { wake() }.answer(setOf(dose), Answer.TAKEN)
+        now = due.plus(Duration.ofDays(60))
+        val engine = engine().apply { wake() }
+        now = due.plusSeconds(60)
+        engine.wake()
+        assertEquals(listOf(DoseStatus.TAKEN), engine.state.value.doses.map { it.status })
+        assertEquals(Phase.Idle, engine.state.value.phase)
+    }
+
+    @Test
+    fun `a dose that comes due during an edit isn't lost`() {
+        now = due.minusMillis(1)
+        val engine = engine().apply { plan(dose) }
+        val schedule = engine.state.value.schedules.single()
+        engine.edit(before = { now = due.plusMillis(20) }) { state, now, zone -> save(state, schedule.copy(end = null), now, zone) }
+        engine.wake()
+        assertIs<Phase.Ringing>(engine.state.value.phase)
     }
 
     @Test

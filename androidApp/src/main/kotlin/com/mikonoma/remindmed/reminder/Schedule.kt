@@ -2,11 +2,9 @@ package com.mikonoma.remindmed.reminder
 
 import java.time.DayOfWeek
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** On which days a med is taken, counted from its start date. */
@@ -46,9 +44,9 @@ private fun LocalDate.daysUntil(day: LocalDate) = ChronoUnit.DAYS.between(this, 
 
 /**
  * One time of day. [id] stays when the user moves it. Nothing planned before [effectiveFrom] comes due, so that an edit never
- * asks for a dose in the past.
+ * asks for a dose in the past. It is a local time like the doses, so that it means the same in another time zone.
  */
-data class DoseTime(val id: String, val time: LocalTime, val effectiveFrom: Instant = Instant.EPOCH)
+data class DoseTime(val id: String, val time: LocalTime, val effectiveFrom: LocalDateTime = LocalDateTime.MIN)
 
 /** When a med is taken. Holds no name or amount, because it is readable before the phone is first unlocked. */
 data class Schedule(
@@ -61,6 +59,8 @@ data class Schedule(
     val pausedUntil: LocalDate? = null,
     /** How long other meds wait after this one, which is then taken on its own. Null for a med that is grouped with others. */
     val waitAfter: Duration? = null,
+    /** Which saved name and amounts belong to this schedule. They are in another store, so this is what ties them together. */
+    val revision: String = "",
 ) {
     fun isPaused(today: LocalDate) = pausedUntil != null && pausedUntil > today
 
@@ -77,17 +77,19 @@ data class Schedule(
     private val firstDay get() = if (pausedUntil != null && pausedUntil > start) pausedUntil else start
 
     /** This schedule in place of [old], from [now] on. [doses] are those that have come due. */
-    fun replacing(old: Schedule?, doses: List<Dose>, now: Instant, zone: ZoneId): Schedule {
-        val today = now.atZone(zone).toLocalDate()
+    fun replacing(old: Schedule?, doses: List<Dose>, now: LocalDateTime): Schedule {
+        val today = now.toLocalDate()
         val known = doses.mapTo(mutableSetOf()) { it.id }
+        val isOnSameDays = old != null && copy(times = old.times, revision = old.revision) == old
         return copy(
             times = times.map { time ->
                 val before = old?.times?.find { it.id == time.id }
                 val cameDueToday = before != null && before.time != time.time && DoseId(med, today.atTime(before.time)) in known
                 time.copy(
                     effectiveFrom = when {
-                        cameDueToday -> today.plusDays(1).atStartOfDay(zone).toInstant()
-                        before != null && before.effectiveFrom > now -> before.effectiveFrom
+                        cameDueToday -> today.plusDays(1).atStartOfDay()
+                        before == null -> now
+                        before.effectiveFrom > now || (isOnSameDays && before.time == time.time) -> before.effectiveFrom
                         else -> now
                     },
                 )
@@ -95,23 +97,18 @@ data class Schedule(
         )
     }
 
-    fun resumed(now: Instant) = copy(pausedUntil = null, times = times.map { it.copy(effectiveFrom = maxOf(now, it.effectiveFrom)) })
+    fun resumed(now: LocalDateTime) = copy(pausedUntil = null, times = times.map { it.copy(effectiveFrom = maxOf(now, it.effectiveFrom)) })
 
-    /** Brings back what was set while the clock was wrong. No edit reaches further ahead than the start of the next day. */
-    fun corrected(now: Instant): Schedule {
-        val limit = now + LONGEST_DAY
-        return if (times.none { it.effectiveFrom > limit }) {
-            this
-        } else {
-            copy(times = times.map { if (it.effectiveFrom > limit) it.copy(effectiveFrom = now) else it })
-        }
-    }
+    /** Brings back to [now] what was set while the clock was ahead. */
+    fun corrected(now: LocalDateTime) =
+        if (times.none { it.isFromWrongClock(now) }) this else copy(times = times.map { if (it.isFromWrongClock(now)) it.copy(effectiveFrom = now) else it })
+
+    /** Only a moved time starts later than it was edited: at the start of a day, which travel to the west can put two days ahead. */
+    private fun DoseTime.isFromWrongClock(now: LocalDateTime) = effectiveFrom > now &&
+        (effectiveFrom.toLocalTime() != LocalTime.MIDNIGHT || effectiveFrom > now.toLocalDate().plusDays(2).atStartOfDay())
 
     companion object {
         val UNTIL_FURTHER_NOTICE: LocalDate = LocalDate.of(9999, 12, 31)
-
-        /** A day on which daylight saving ends, and some travel to the west. */
-        private val LONGEST_DAY = Duration.ofHours(50)
     }
 }
 

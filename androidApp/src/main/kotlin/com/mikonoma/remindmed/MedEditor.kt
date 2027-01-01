@@ -10,34 +10,33 @@ import com.mikonoma.remindmed.reminder.save
 import com.mikonoma.remindmed.store.Med
 import com.mikonoma.remindmed.store.MedStore
 import java.time.LocalDate
+import java.util.UUID
 
 /**
- * Changes meds, whose names and schedules are in different stores. In each step order, losing the process in between leaves at worst a
- * name without a schedule, never an alarm without a name (design decision 5).
+ * Changes meds, whose names and schedules are in different stores. Saving the schedule is what makes a change count: if the process is
+ * lost before that, everything stays as it was (design decision 5).
  */
 class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) {
 
     fun save(med: Med, schedule: Schedule) {
-        engine.edit(before = { due ->
+        val revision = UUID.randomUUID().toString()
+        engine.edit(before = { state ->
             // Doses that have come due keep the name and amount they had.
-            meds.keepDetails(due)
-            meds.save(med)
-        }) { state, now, zone -> save(state, schedule, now, zone) }
-        meds.deleteOldAmounts(med)
+            meds.keepDetails(state)
+            meds.add(med.copy(revision = revision))
+        }) { state, now, zone -> save(state, schedule.copy(revision = revision), now, zone) }
+        cleanUp()
     }
 
     fun pause(med: MedId, until: LocalDate) = engine.edit { state, now, _ -> pause(state, med, until, now) }
 
-    fun resume(med: MedId) = engine.edit { state, now, _ -> resume(state, med, now) }
+    fun resume(med: MedId) = engine.edit { state, now, zone -> resume(state, med, now, zone) }
 
     fun delete(med: MedId) {
         engine.edit(before = meds::keepDetails) { state, now, _ -> delete(state, med, now) }
-        meds.delete(med)
+        cleanUp()
     }
 
-    /** Finishes what was interrupted: removes names without a schedule. */
-    fun cleanUp() {
-        val scheduled = engine.state.value.schedules.mapTo(mutableSetOf()) { it.med }
-        meds.meds().filter { it.id !in scheduled }.forEach { meds.delete(it.id) }
-    }
+    /** Removes what no longer counts, or never did because saving was interrupted. */
+    fun cleanUp() = meds.deleteOthers(engine.state.value.schedules)
 }

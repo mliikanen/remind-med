@@ -9,14 +9,14 @@ import java.time.ZoneId
 /** Adds [schedule], or replaces the one of the same med. */
 fun ReminderRules.save(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId): AlarmState {
     val old = state.schedules.find { it.med == schedule.med }
-    return state.copy(schedules = state.schedules.filter { it.med != schedule.med } + schedule.replacing(old, state.doses, now, zone))
+    return state.copy(schedules = state.schedules.filter { it.med != schedule.med } + schedule.replacing(old, state.doses, now.local(zone)))
 }
 
 /** Pauses [med] until the start of [until]. Like [delete], this ends its ringing dose as skipped. */
 fun ReminderRules.pause(state: AlarmState, med: MedId, until: LocalDate, now: Instant): AlarmState =
     skipDue(state, med, now).change(med) { it.copy(pausedUntil = until) }
 
-fun ReminderRules.resume(state: AlarmState, med: MedId, now: Instant): AlarmState = state.change(med) { it.resumed(now) }
+fun ReminderRules.resume(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState = state.change(med) { it.resumed(now.local(zone)) }
 
 fun ReminderRules.delete(state: AlarmState, med: MedId, now: Instant): AlarmState =
     skipDue(state, med, now).let { it.copy(schedules = it.schedules.filter { schedule -> schedule.med != med }) }

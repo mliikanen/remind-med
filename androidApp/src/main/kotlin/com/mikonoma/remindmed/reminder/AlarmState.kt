@@ -42,6 +42,12 @@ data class AlarmState(
 
     /** The doses the active reminder asks for. */
     val asked: List<Dose> get() = unanswered.filter { it.id !in waiting.doses }
+
+    /** When the wait after the last med taken on its own ends or ended. Nothing rings before that. */
+    fun waitEnd(now: Instant): Instant? = doses.filter { it.status == DoseStatus.TAKEN && it.waitAfter != null }
+        // An answer from the future was given before the clock moved back. It would hold the others for too long.
+        .mapNotNull { dose -> dose.answeredAt?.takeIf { it <= now }?.plus(dose.waitAfter) }
+        .maxOrNull()
 }
 
 /** Doses held back, and until when. That is unknown while the med they wait for is unanswered. */
