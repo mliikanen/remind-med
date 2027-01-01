@@ -1,5 +1,5 @@
 # Refusing notifications shows a warning that leads to the setting, and goes away when fixed.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true
@@ -9,7 +9,7 @@ appId: com.mikonoma.remindmed
 - tapOn: "Don.t allow"
 - assertVisible: "Notifications are off.*"
 - tapOn: "Fix"
-- tapOn: "All Remind Med notifications"
+- tapOn: "All Remind Med Fake notifications"
 - back
 - assertVisible: "No meds yet"
 - assertNotVisible: "Notifications are off.*"

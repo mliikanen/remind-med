@@ -1,5 +1,5 @@
 # Meds opens from the navigation bar, and back leads to Today.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true
