@@ -110,7 +110,7 @@ A pasted key stays in the text field while it is typed, and isn't in the Kide st
 
 ### 6. Signing in
 
-The app makes a random verifier and state, keeps them encrypted like the key, and opens the provider's page in the browser with the verifier's hash, a name for the key, a suggested spending limit and the state. The provider returns a code, which the app exchanges for a key over HTTPS. A return with another state, or that nobody asked for, is ignored. The verifier is deleted after one use, or after 10 minutes, when the code expires.
+The app makes a random verifier and state, keeps them encrypted like the key, and opens the provider's page in the browser with the verifier's hash, a name for the key, a suggested spending limit of $5 and expiry in a year, and the state. The user can change both there. An expired key is refused like any other, and the app offers to connect again. The provider returns a code, which the app exchanges for a key over HTTPS. A return with another state, or that nobody asked for, is ignored. The verifier is deleted after one use, or after 10 minutes, when the code expires.
 
 Why in the browser: the app never sees the password, and the user may be signed in already.
 
@@ -120,7 +120,7 @@ Tried on a Pixel 11 Pro with Android 17 on 2027-01-01:
 
 | Way back | Result |
 |---|---|
-| The verified web address | "Open app" opened the app, which had a working key 9 seconds after starting. It also worked when signed out of OpenRouter at first |
+| The verified web address | "Open app" opened the app, which had a working key 9 seconds after starting. It also worked when signed out of OpenRouter at first, with the app frozen for 51 seconds meanwhile |
 | An address that only apps have (`com.mikonoma...://`) | OpenRouter went to its home page instead of asking for approval |
 | `http://localhost`, with the app listening | Android freezes the app about 10 seconds after the browser opens, so the code arrives only when the user goes back by hand |
 

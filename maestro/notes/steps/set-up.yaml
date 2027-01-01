@@ -1,5 +1,5 @@
 # Used by the other flows: chooses the scripted engine in the settings. The key is ${KEY}.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - tapOn: "Meds"
 - tapOn: "Settings"

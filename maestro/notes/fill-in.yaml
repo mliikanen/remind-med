@@ -1,5 +1,5 @@
 # From nothing set up to a med filled in from its note: the way to the settings, a key, a test, and a note kept as written.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true

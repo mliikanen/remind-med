@@ -33,7 +33,7 @@
 
 ## 5. Connecting and settings
 
-- [ ] 5.1 Try the ways back from the browser with the real sign-in, and choose one; publish the page for it; try it also signed out of OpenRouter, and after the app was frozen
+- [x] 5.1 Try the ways back from the browser with the real sign-in, and choose one; publish the page for it; try it also signed out of OpenRouter, and after the app was frozen
 - [ ] 5.2 Add the sign-in: verifier, state, the exchange for a key and OpenRouter's part; unit tests for an unexpected, repeated, expired and refused return
 - [x] 5.3 Add `EngineSettings` with keys encrypted by Android Keystore; test the repository with a stand-in for the Keystore, including a key that can't be decrypted
 - [ ] 5.4 Keep the chosen model in `EngineSettings`, starting with none and set only by the user's choice. Add a unit test that no model is chosen after installing, connecting, a failure, an update with other models, or when only one is offered, and that nothing is sent without one. Write the reasoning of design decision 8 in the test and in `EngineSettings`

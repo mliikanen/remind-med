@@ -1,5 +1,5 @@
 # What can't be filled in says why: a med taken when needed, no connection, and a refused key. A slow answer can be cancelled.
-appId: com.mikonoma.remindmed
+appId: com.mikonoma.remindmed.fake.debug
 ---
 - launchApp:
     clearState: true
