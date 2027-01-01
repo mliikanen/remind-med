@@ -34,15 +34,38 @@ import com.mikonoma.remindmed.R
 fun FilledInIcon(modifier: Modifier = Modifier, description: String? = stringResource(R.string.filled_in_value)) =
     Icon(painterResource(R.drawable.ic_filled_in), description, modifier.size(18.dp))
 
+/**
+ * With a highlight, everything in it has the one color that can be read on it, or the two swapped. The theme's other colors may not differ
+ * from it: a highlight can be light in a dark theme.
+ */
+@Composable
+fun ColorsOnHighlight(isHighlighted: Boolean, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, on) = scheme.tertiaryContainer to scheme.onTertiaryContainer
+    val onHighlight = scheme.copy(
+        primary = on,
+        onPrimary = container,
+        secondaryContainer = on,
+        onSecondaryContainer = container,
+        onSurface = on,
+        onSurfaceVariant = on,
+        outline = on,
+        outlineVariant = on,
+    )
+    MaterialTheme(if (isHighlighted) onHighlight else scheme, content = content)
+}
+
 /** Around a part of the form. */
 @Composable
-fun Highlight(isHighlighted: Boolean, padding: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) = Surface(
-    Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
-    color = if (isHighlighted) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-    contentColor = if (isHighlighted) MaterialTheme.colorScheme.onTertiaryContainer else LocalContentColor.current,
-) {
-    Column(Modifier.padding(if (isHighlighted) padding else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+fun Highlight(isHighlighted: Boolean, padding: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) = ColorsOnHighlight(isHighlighted) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (isHighlighted) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
+        contentColor = if (isHighlighted) MaterialTheme.colorScheme.onTertiaryContainer else LocalContentColor.current,
+    ) {
+        Column(Modifier.padding(if (isHighlighted) padding else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
 }
 
 /** A button that shows a value, which it lets the user change. */
@@ -70,6 +93,7 @@ fun highlightColors(isHighlighted: Boolean) = if (isHighlighted) {
         unfocusedContainerColor = container,
         focusedTrailingIconColor = content,
         unfocusedTrailingIconColor = content,
+        cursorColor = content,
     )
 } else {
     OutlinedTextFieldDefaults.colors()

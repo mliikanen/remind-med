@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -143,6 +144,11 @@ abstract class ScreenTest {
 
     protected fun see(text: Regex) = see(hasWhole(text), "$text")
 
+    /** Something with this text, of which screen readers also say [description]. */
+    protected fun see(text: String, description: String) = see(hasWhole(text) and isSaidToBe(description), "'$text' ($description)")
+
+    protected fun dontSee(text: String, description: String) = waitUntil("no '$text' ($description)") { !exists(hasWhole(text) and isSaidToBe(description)) }
+
     protected fun dontSee(text: String) = waitUntil("no '$text'") { !exists(hasWhole(text)) }
 
     protected fun dontSee(text: Regex) = waitUntil("no $text") { !exists(hasWhole(text)) }
@@ -166,6 +172,8 @@ abstract class ScreenTest {
         val wanted = hasWhole(field) and hasSetTextAction()
         see(wanted, "the field '$field'")
         compose.onAllNodes(wanted)[index].performScrollTo().performTextReplacement(text)
+        // What typing changes around the field must not end it.
+        waitUntil("the focus to stay in '$field'") { exists(hasWhole(text) and hasSetTextAction() and isFocused()) }
     }
 
     protected fun back(app: ActivityScenario<MainActivity>) {
@@ -248,6 +256,11 @@ private class ScreenshotOfFailure : TestWatcher() {
 private fun hasWhole(text: String) = SemanticsMatcher("'$text'") { node -> node.texts().any { it == text } }
 
 private fun hasWhole(text: Regex) = SemanticsMatcher("$text") { node -> node.texts().any(text::matches) }
+
+private fun isSaidToBe(description: String) = SemanticsMatcher(description) { node ->
+    description in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() ||
+        node.config.getOrNull(SemanticsProperties.StateDescription) == description
+}
 
 private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
     listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text) +

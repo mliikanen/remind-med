@@ -31,7 +31,7 @@ enum class Field { NAME, DAYS, LAST_DAY, ALONE }
 
 One pure function compares two drafts and returns the values that differ. Both steps use it:
 
-- Filling in adds what differs between the draft before and after. For a new med, its default time doesn't count as a value the user had, as with `hadOwnTimes` now. A blank amount is never highlighted, as nothing was filled in.
+- Filling in adds what differs between the draft before and after. For a new med, its default time doesn't count as a value the user had, as with `hadOwnTimes` now. A blank amount is never highlighted, as nothing was filled in, and neither is the amount that the user had entered at that default time.
 - `Change` removes what differs between the draft before and after. Times that were removed go with it.
 
 Days count as one value, with their kind, weekdays and numbers, and so does being taken alone with its wait. Undoing returns to the highlights from before, which `FillIn.Done` keeps next to the draft.
@@ -44,7 +44,7 @@ If the form already had the value, the user has chosen or checked it before. If 
 
 ### 3. `tertiaryContainer` and an icon
 
-Material 3 has the tertiary colors for accents that stand out from the primary ones, and `onTertiaryContainer` on `tertiaryContainer` is readable with every wallpaper, in light and dark. The error color keeps its meaning, and wins when a value has a problem.
+Material 3 has the tertiary colors for accents that stand out from the primary ones, and `onTertiaryContainer` on `tertiaryContainer` is readable with every wallpaper, in light and dark. The other colors aren't: the container can be light in a dark theme. So everything inside a highlight uses only these two, by giving it a color scheme of its own. The error color keeps its meaning, and wins when a value has a problem.
 
 | Value | How |
 |---|---|
@@ -55,7 +55,9 @@ Material 3 has the tertiary colors for accents that stand out from the primary o
 | Taken on its own | The container behind the switch's row and the waits, with the icon |
 | The card with the changes | The container of the card, with the icon |
 
-The container can be close to the background in lightness, so the icon is needed for those who don't see the difference in color. One modifier and one icon composable do all of it, and set the `stateDescription` for screen readers.
+The container can be close to the background in lightness, so the icon is needed for those who don't see the difference in color. `Highlight.kt` has all of it. Screen readers get it from the icon's description, which is read together with the value. Only a text field has it as its `stateDescription`, as descriptions inside a field aren't read. Elsewhere that would replace "on" or "selected".
+
+The layout around a value is the same with and without its highlight. The highlight goes away at the first key press, and another layout would take the focus from the field.
 
 *Alternative:* an animation or a flash when filled in. It is gone before the user has scrolled to the value.
 

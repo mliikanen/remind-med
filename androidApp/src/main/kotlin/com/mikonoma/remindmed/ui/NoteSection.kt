@@ -76,36 +76,45 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
     val fillIn = state.fillIn ?: return
     // The same as the values' own, which shows what that means.
     val hasChanges = !state.changes.isNullOrEmpty()
-    val colors = if (hasChanges) CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer) else CardDefaults.cardColors()
-    Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (fillIn) {
-                is FillIn.Done -> {
-                    state.service?.let { ModelWarning(it) }
-                    Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
-                }
+    ColorsOnHighlight(hasChanges) {
+        val colors = if (hasChanges) {
+            CardDefaults.cardColors(
+                MaterialTheme.colorScheme.tertiaryContainer,
+                MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+        } else {
+            CardDefaults.cardColors()
+        }
+        Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (fillIn) {
+                    is FillIn.Done -> {
+                        state.service?.let { ModelWarning(it) }
+                        Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
+                    }
 
-                is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
+                    is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
 
-                is FillIn.Failed -> {
-                    Text(failureText(fillIn.kind, state.service))
-                    WaysOn(
-                        fillIn.kind,
-                        state.service,
-                        state.connecting,
-                        onConnect = { onIntent(MedFormIntent.Connect) },
-                        onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
-                    )
-                }
+                    is FillIn.Failed -> {
+                        Text(failureText(fillIn.kind, state.service))
+                        WaysOn(
+                            fillIn.kind,
+                            state.service,
+                            state.connecting,
+                            onConnect = { onIntent(MedFormIntent.Connect) },
+                            onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
+                        )
+                    }
 
-                FillIn.NoService -> {
-                    Text(stringResource(R.string.no_engine))
-                    TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
-                }
+                    FillIn.NoService -> {
+                        Text(stringResource(R.string.no_engine))
+                        TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
+                    }
 
-                FillIn.NeedsConnecting -> state.service?.let { service ->
-                    Text(stringResource(R.string.connect_text, service.name))
-                    ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
+                    FillIn.NeedsConnecting -> state.service?.let { service ->
+                        Text(stringResource(R.string.connect_text, service.name))
+                        ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
+                    }
                 }
             }
         }

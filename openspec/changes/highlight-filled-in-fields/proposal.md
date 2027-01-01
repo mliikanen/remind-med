@@ -25,5 +25,5 @@ None.
 ## Impact
 
 - The med form: its state, processor and screen in `androidApp`. Nothing is added to what is saved with a med, and `noteparser` isn't touched.
-- The Maestro area `notes`.
+- The screen tests. The Maestro flows stay as they are.
 - Builds on `add-note-fill-in` (PR #6).

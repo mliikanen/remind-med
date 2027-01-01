@@ -5,6 +5,7 @@
 1. Branch from an up-to-date `main`: `change/<name>`, where `<name>` is the OpenSpec change when there is one.
 2. Propose the change there (`/opsx:propose`), then push and open a **draft** pull request.
 3. Implement it (`/opsx:apply`). Before marking it ready, run the checks below and the Maestro areas it touches.
+   If it changes how the app looks, put screenshots of that in the description, with made-up meds.
 4. If it changes what testers get, add a `## Release notes` section to the description: short, plain bullets about what
    they will notice. Without one, the notes are the names of the archived changes.
 5. Once review is settled, archive the change (`/opsx:archive`) as the last commit. It moves to `openspec/changes/archive/` and
