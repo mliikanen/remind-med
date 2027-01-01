@@ -1,9 +1,17 @@
+import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.firebaseAppDistribution)
 }
+
+// The version comes from git and is never edited by hand: the number of commits, and the commit itself.
+val gitCommitCount = providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toInt()
+val gitShortSha = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.get().trim()
 
 android {
     namespace = "com.mikonoma.remindmed"
@@ -17,8 +25,8 @@ android {
         applicationId = "com.mikonoma.remindmed"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = gitCommitCount
+        versionName = "$gitCommitCount-$gitShortSha"
     }
 
     buildFeatures { compose = true }
@@ -36,6 +44,43 @@ android {
         // These compare with what is published online, so they would fail without a code change.
         disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi")
     }
+}
+
+// A block, so that the configuration cache stores the values and not the script.
+run {
+    // The signing key and its properties stay outside the repository (docs/distribution.md).
+    val keystorePropertiesFile = File(System.getProperty("user.home"), ".android-keystores/remind-med.properties")
+    val isSigningConfigured = keystorePropertiesFile.exists()
+
+    android {
+        if (isSigningConfigured) {
+            val keystore = Properties().apply { keystorePropertiesFile.inputStream().use(::load) }
+            val releaseSigning = signingConfigs.create("release") {
+                storeFile = file(keystore.getProperty("storeFile"))
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
+            }
+            buildTypes.getByName("release") { signingConfig = releaseSigning }
+        }
+        // Only the real app is distributed. The notes have no default: whoever uploads must supply them.
+        productFlavors.getByName("production") {
+            firebaseAppDistribution {
+                appId = project.property("firebaseAppId") as String
+                groups = project.property("firebaseTesterGroup") as String
+                releaseNotesFile = project.findProperty("distributionReleaseNotesFile") as String? ?: ""
+            }
+        }
+    }
+
+    // The tasks that write a release depend on this, so that an unsigned one is never built.
+    val keystorePropertiesPath = keystorePropertiesFile.path
+    val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+        doLast {
+            if (!isSigningConfigured) throw GradleException("Missing $keystorePropertiesPath: release signing is not configured. See docs/distribution.md.")
+        }
+    }
+    tasks.matching { it.name.matches(Regex("package(Production|Fake)Release(Bundle)?")) }.configureEach { dependsOn(checkReleaseSigning) }
 }
 
 // Two stores, split by sensitivity (design decision 7).
