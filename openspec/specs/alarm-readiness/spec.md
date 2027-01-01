@@ -1,0 +1,32 @@
+# alarm-readiness Specification
+
+## Purpose
+
+Makes sure the user finds out that phone settings would silence or hide reminders before a dose is missed because of them.
+
+## Requirements
+
+### Requirement: Needed permissions are requested
+On first use the system SHALL explain why reminders need notifications, and request the permission.
+
+#### Scenario: First start
+- **WHEN** the user opens the app for the first time
+- **THEN** it explains the need and then shows Android's notification permission request
+
+### Requirement: Problems are shown
+The home screen SHALL warn when notifications are off, when full-screen alarms are not allowed, or when the alarm volume is at its lowest. Each warning SHALL link to where it can be fixed.
+
+#### Scenario: Notifications turned off
+- **WHEN** notifications are turned off for the app and the user opens it
+- **THEN** the home screen warns that reminders may not be seen and links to the notification settings
+
+#### Scenario: Problem fixed
+- **WHEN** the user fixes the problem and returns to the app
+- **THEN** the warning is gone
+
+### Requirement: Missing permissions don't stop the alarm
+When notifications or full-screen alarms are not allowed, the system SHALL still sound due reminders and let the user answer them in the app.
+
+#### Scenario: Full-screen alarms not allowed
+- **WHEN** a reminder comes due on a locked phone where full-screen alarms are not allowed
+- **THEN** it sounds and vibrates, and can be answered by opening the app
