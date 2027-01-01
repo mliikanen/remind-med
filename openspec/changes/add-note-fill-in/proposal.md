@@ -17,6 +17,7 @@ Setting up a med means turning the pharmacy's instructions into times, days and 
 **Out of scope, each a later change:**
 - Scanning the sticker and the packaging with the camera. It will put text in the same note and use the same button.
 - Signing in to an engine instead of entering a key, self-hosted engines, and a chat for describing meds.
+- Adding over-the-counter meds by the barcode on the pack.
 - Reminders or logging for meds taken when needed, and amounts that change over time.
 - On-device models. Gemini Nano was tried on a Pixel 11 Pro and misread most instructions.
 
