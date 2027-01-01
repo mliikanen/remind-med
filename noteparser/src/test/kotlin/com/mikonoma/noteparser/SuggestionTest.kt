@@ -312,7 +312,10 @@ class SuggestionTest {
         accepts("1 tablespoon", "1 tbsp every morning")
         accepts("1 teelusikallinen", "1 tl kolmesti")
         refusesAmount("5 mg/ml", "Siirappi 5 mg/ml, 5 ml päivässä")
-        refusesAmount("250 mg/5 ml", "Siirappi 250 mg/5 ml, 5 ml päivässä")
+        for (strength in listOf("250 mg/5 ml", "250 mg/2.5 ml", "250 mg / 2,5 ml", "50 mg per ml")) {
+            refusesAmount(strength, "Siirappi $strength, 5 ml päivässä")
+            accepts("5 ml", "Siirappi $strength, 5 ml päivässä")
+        }
     }
 
     @Test

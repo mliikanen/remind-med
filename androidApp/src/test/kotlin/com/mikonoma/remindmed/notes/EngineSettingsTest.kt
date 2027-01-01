@@ -119,6 +119,17 @@ class EngineSettingsTest {
     }
 
     @Test
+    fun `an answer about the key before says nothing about the new one`() = runBlocking {
+        app.setUpEngine()
+        app.onNote = {
+            app.engineSettings.connect("one", assertNotNull(ApiKey.of("another-$KEY")))
+            HttpResponse(FailureKind.KEY_REFUSED.ordinal, "")
+        }
+        app.notes.read("1 tabletti")
+        assertNull(item().problem)
+    }
+
+    @Test
     fun `disconnecting forgets everything`() = runBlocking {
         app.setUpEngine()
         read(FailureKind.NO_CREDIT)

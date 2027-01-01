@@ -104,10 +104,14 @@ class EngineSettings(
     /** Forgets everything about the service, also the model. */
     suspend fun disconnect(engine: String) = change { saved.forget(engine) }
 
-    /** What the last answer said about [used]. Null means that it works. Says nothing about a model that the user has chosen since. */
+    /** What the last answer said about [used]. Null means that it works. Says nothing about a model or a key that the user has changed to since. */
     suspend fun saveProblem(used: ReadyEngine, kind: FailureKind?) = change {
         val engine = used.engine.id
-        if (saved.model(engine)?.id == used.model.id) saved.setProblem(engine, kind?.let { LastingProblem(it, now().epochSecond) })
+        if (saved.model(engine)?.id == used.model.id &&
+            saved.key(engine) == used.key
+        ) {
+            saved.setProblem(engine, kind?.let { LastingProblem(it, now().epochSecond) })
+        }
     }
 
     /** The current service with its key and the chosen model, or null if something is missing. */

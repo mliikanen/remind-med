@@ -25,8 +25,8 @@ internal fun unitsIn(text: String): Set<String> {
     return UNITS.filterValues { unit -> words.any(unit::matches) }.keys
 }
 
-private val CONCENTRATION = Regex("""(\p{L}+)\s*/\s*(?:\d+\s*)?(\p{L}+)""")
+private val CONCENTRATION = Regex("""(\p{L}+)\s*(?:/|per(?!\p{L}))\s*(?:\d+(?:[.,]\d+)?\s*)?(\p{L}+)""")
 
 /** "5 mg/ml" says how strong it is, not how much to take. */
 internal fun isConcentration(text: String) =
-    CONCENTRATION.findAll(text).any { match -> match.destructured.let { (of, per) -> unitsIn(of).isNotEmpty() && unitsIn(per).isNotEmpty() } }
+    CONCENTRATION.findAll(text.lowercase()).any { match -> match.destructured.let { (of, per) -> unitsIn(of).isNotEmpty() && unitsIn(per).isNotEmpty() } }
