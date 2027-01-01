@@ -60,4 +60,7 @@
 ## 9. Integration checks
 
 - [x] 9.1 Run all unit tests, `codeQuality`, spec validation and `maestro/run.sh --all`; verify everything passes
-- [ ] 9.2 Complete `docs/pixel-checklist.md` on the Pixel: audible with the app closed, overnight idle ring on time, Android 17 audio, restart before unlock, three volume presses; verify each result is recorded
+
+## Workflow follow-up
+
+- Complete part 2 of `docs/pixel-checklist.md` with the released app. Moved there from task 9.2, because it can only be done after the release.

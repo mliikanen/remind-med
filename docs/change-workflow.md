@@ -7,8 +7,17 @@
 3. Implement it (`/opsx:apply`). Before marking it ready, run the checks below and the Maestro areas it touches.
 4. If it changes what testers get, add a `## Release notes` section to the description: short, plain bullets about what
    they will notice. Without one, the notes are the names of the archived changes.
-5. Once review is settled, archive the change (`/opsx:archive`) as the last commit.
+5. Once review is settled, archive the change (`/opsx:archive`) as the last commit. It moves to `openspec/changes/archive/` and
+   updates `openspec/specs/`. The `change-archived` check fails until then, except on a draft.
 6. Squash-merge when the checks pass. **Merging publishes to the testers** (`distribution.md`).
+
+So code, specs and archive reach `main` in one commit, and `main` describes only what is built. Proposals in progress are the
+open pull requests. Two rules follow:
+
+- **Checks that need the released build don't hold up archiving.** They go in `pixel-checklist.md`, not in the change's tasks. If
+  one fails, the fix is a new change.
+- **Changes that build on each other are archived in order.** The later one names the earlier in its `.openspec.yaml`
+  (`x-depends-on: [<change>]`), and merges `main` in before it is archived.
 
 Changes to tooling, CI, tests or docs alone need no OpenSpec change. Specs describe the app's behavior; how it is built and
 released is described in `docs/`.
@@ -20,6 +29,7 @@ released is described in `docs/`.
 | `tests-and-build` | `./gradlew testFakeDebugUnitTest :androidApp:assembleDebug` | Yes |
 | `code-quality` | `./gradlew codeQuality` | Yes |
 | `spec-validation` | The scripts' tests and `scripts/validate-specs.sh` | Yes |
+| `change-archived` | No change is left unarchived (`scripts/ci/change-archived.sh`). Passes on a draft | Yes |
 | `release-notes` | Shows in its summary what merging would publish | No |
 
 Maestro isn't run in CI. Run it locally.
@@ -28,7 +38,7 @@ Maestro isn't run in CI. Run it locally.
 
 These live in GitHub, not in the repository:
 
-- Ruleset `main-is-pr-only`: pull requests only, with the three required checks passed and every review thread resolved.
+- Ruleset `main-is-pr-only`: pull requests only, with the four required checks passed and every review thread resolved.
   No approval is needed, and the branch needn't be up to date.
 - Ruleset `main-retain`: `main` can't be deleted or force-pushed.
 - Squash merging only, with the pull request's title and description as the commit message. Merged branches are deleted.
