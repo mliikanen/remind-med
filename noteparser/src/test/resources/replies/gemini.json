@@ -1,0 +1,136 @@
+{
+  "answer": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "parts": [
+              {
+                "text": "Hmm",
+                "thought": true
+              },
+              {
+                "text": "{\"kind\":\"no_schedule\"}"
+              }
+            ],
+            "role": "model"
+          },
+          "finishReason": "STOP",
+          "index": 0
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 900,
+        "candidatesTokenCount": 50,
+        "thoughtsTokenCount": 30,
+        "totalTokenCount": 980
+      }
+    }
+  },
+  "key refused": {
+    "status": 400,
+    "means": "KEY_REFUSED",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "API key not valid. Please pass a valid API key.",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+  },
+  "project denied": {
+    "status": 403,
+    "means": "KEY_REFUSED",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Your project has been denied access.",
+        "status": "PERMISSION_DENIED"
+      }
+    }
+  },
+  "no credit": {
+    "status": 429,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Your prepayment credits are depleted.",
+        "status": "RESOURCE_EXHAUSTED"
+      }
+    }
+  },
+  "no credit, as payment required": {
+    "status": 402,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "code": 402,
+        "message": "Payment required.",
+        "status": "FAILED_PRECONDITION"
+      }
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "means": "TOO_MANY_REQUESTS",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "You exceeded your current quota.",
+        "status": "RESOURCE_EXHAUSTED"
+      }
+    }
+  },
+  "bad request": {
+    "status": 400,
+    "means": "OTHER",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Invalid value at 'contents'.",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+  },
+  "refusal": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "promptFeedback": {
+        "blockReason": "PROHIBITED_CONTENT"
+      },
+      "usageMetadata": {
+        "promptTokenCount": 900
+      }
+    }
+  },
+  "cut off": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "parts": [
+              {
+                "text": "{\"kind\":\"no"
+              }
+            ],
+            "role": "model"
+          },
+          "finishReason": "MAX_TOKENS",
+          "index": 0
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 900,
+        "candidatesTokenCount": 50,
+        "thoughtsTokenCount": 30,
+        "totalTokenCount": 980
+      }
+    }
+  }
+}

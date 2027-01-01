@@ -1,0 +1,153 @@
+{
+  "answer": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "abc"
+        },
+        {
+          "type": "text",
+          "text": "{\"kind\":\"no_schedule\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80
+      }
+    }
+  },
+  "key refused": {
+    "status": 401,
+    "means": "KEY_REFUSED",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "authentication_error",
+        "message": "invalid x-api-key"
+      },
+      "request_id": "req_1"
+    }
+  },
+  "no credit": {
+    "status": 402,
+    "means": "NO_CREDIT",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "billing_error",
+        "message": "Your account has a billing problem."
+      },
+      "request_id": "req_1"
+    }
+  },
+  "no credit, as a bad request": {
+    "status": 400,
+    "means": "NO_CREDIT",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "Your credit balance is too low to access the Anthropic API."
+      },
+      "request_id": "req_1"
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "means": "TOO_MANY_REQUESTS",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "rate_limit_error",
+        "message": "This request would exceed your rate limit."
+      },
+      "request_id": "req_1"
+    }
+  },
+  "overloaded": {
+    "status": 529,
+    "means": "OTHER",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "overloaded_error",
+        "message": "Overloaded"
+      },
+      "request_id": "req_1"
+    }
+  },
+  "retired model": {
+    "status": 404,
+    "means": "MODEL_GONE",
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "not_found_error",
+        "message": "model: claude-haiku-5-5"
+      },
+      "request_id": "req_1"
+    }
+  },
+  "refusal": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5",
+      "content": [],
+      "stop_reason": "refusal",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80
+      }
+    }
+  },
+  "cut off": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"kind\":\"no"
+        }
+      ],
+      "stop_reason": "max_tokens",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80
+      }
+    }
+  },
+  "doesn't match the schema": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5",
+      "content": [],
+      "stop_reason": "schema_enforcement_failed",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80
+      }
+    }
+  }
+}

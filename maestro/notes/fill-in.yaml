@@ -1,0 +1,43 @@
+# The first time: connecting in the browser and choosing a model on the way, without losing what was entered. A note is kept as written.
+appId: com.mikonoma.remindmed.fake.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Kefalex"
+- tapOn: "Note"
+- inputText: "1 tabletti aamulla ja 2 tablettia illalla"
+- pressKey: Enter
+- inputText: "10 vrk."
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "When you choose .*that note is sent to Scripted.*"
+# Coming back without approving changes nothing.
+- tapOn: "Connect Scripted"
+- assertVisible: "Scripted sign-in"
+- back
+- assertVisible: "Kefalex"
+- tapOn: "Connect Scripted"
+- tapOn: "Approve"
+# No model is chosen until the user does it.
+- assertVisible: "Choose a model"
+- assertNotVisible:
+    checked: true
+- tapOn: "Scripted Free"
+- assertVisible: "Filled in from the note.*"
+- assertVisible: "Added 08:00, 1 tabletti"
+- assertVisible: "Added 20:00, 2 tablettia"
+- assertVisible: "Last day: No last day → .*"
+- assertVisible: "Kefalex"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+- tapOn: "Meds"
+- assertVisible: "Every day at 08:00, 20:00 · Until .*"
+- tapOn: "Kefalex"
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla\n10 vrk."

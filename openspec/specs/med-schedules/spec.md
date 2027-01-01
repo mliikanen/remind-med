@@ -123,3 +123,21 @@ When the user moves a time whose dose has already come due that day, the new tim
 #### Scenario: Moved later the same day
 - **WHEN** the 08:00 dose was taken and the user moves that time to 09:00 at 08:30
 - **THEN** the med isn't due at 09:00 that day, and is due at 09:00 from the next planned day
+
+### Requirement: A med can have a note
+The system SHALL let the user add, change and remove a note of several lines for each med. It SHALL keep the note exactly as entered, and SHALL NOT change it by itself.
+
+#### Scenario: Pharmacy's instructions
+- **WHEN** the user saves a med with the pharmacy's instructions as its note
+- **THEN** opening the med shows them word for word, with their line breaks
+
+#### Scenario: Med from an earlier version
+- **WHEN** the app is updated from a version without notes
+- **THEN** each med is as it was, with an empty note
+
+### Requirement: Notes are protected like names
+A note SHALL NOT be readable before the phone is first unlocked after a restart.
+
+#### Scenario: Reminder before the first unlock
+- **WHEN** a reminder rings before the phone is first unlocked
+- **THEN** it rings without the med's name or its note

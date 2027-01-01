@@ -1,8 +1,27 @@
 package com.mikonoma.remindmed
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.Catalogue
+import com.mikonoma.noteparser.Connection
+import com.mikonoma.noteparser.Engine
+import com.mikonoma.noteparser.EngineReply
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpRequest
+import com.mikonoma.noteparser.HttpResponse
+import com.mikonoma.noteparser.Model
+import com.mikonoma.noteparser.NoteParser
+import com.mikonoma.noteparser.Question
+import com.mikonoma.noteparser.Verdict
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.notes.ChosenModel
+import com.mikonoma.remindmed.notes.Connecting
+import com.mikonoma.remindmed.notes.EngineSettings
+import com.mikonoma.remindmed.notes.KeyCipher
+import com.mikonoma.remindmed.notes.NoteReader
+import com.mikonoma.remindmed.notes.PrivateValues
+import com.mikonoma.remindmed.notes.SavedSetup
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
@@ -20,12 +39,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.SideEffect
 import org.junit.rules.ExternalResource
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -57,6 +78,41 @@ class TestApp : ExternalResource() {
     private val unlockedMeds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
     private val meds = MutableStateFlow<MedStore?>(unlockedMeds)
     val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, dispatcher) }
+
+    /** Stands in for the engine: what it answers to a note, or how it fails. */
+    var onNote: suspend (String) -> HttpResponse = { throw IOException("No answer in this test") }
+    val stored = mutableMapOf<String, String>()
+    private val values = object : PrivateValues {
+        override fun get(name: String) = stored[name]
+
+        override fun set(name: String, value: String?) {
+            if (value == null) stored.remove(name) else stored[name] = value
+        }
+    }
+
+    /** Only so that what is stored isn't the key. Anything else can't be decrypted. */
+    private val cipher = object : KeyCipher {
+        override fun encrypt(text: String) = "encrypted ${text.reversed()}"
+
+        override fun decrypt(text: String) = if (text.startsWith("encrypted ")) text.removePrefix("encrypted ").reversed() else null
+    }
+
+    private val saved = SavedSetup(values, cipher)
+
+    /** The app as it starts with these services, and with what is [stored]. */
+    fun settingsWith(vararg engines: Engine) = EngineSettings(engines.toList(), saved, dispatcher) { now }
+
+    private val service = TestEngine()
+    val engineSettings = settingsWith(service)
+    val parser = NoteParser { onNote(it.body.orEmpty()) }
+    val notes = NoteReader(engineSettings, parser)
+    val connecting = Connecting(listOf(service), engineSettings, saved, parser, dispatcher) { now }
+
+    /** As if the user had connected the service and chosen a model. */
+    fun setUpEngine() = runBlocking {
+        engineSettings.connect("one", checkNotNull(ApiKey.of(KEY)))
+        engineSettings.chooseModel("one", ChosenModel("tested", "Tested 1"))
+    }
 
     override fun before() = Dispatchers.setMain(dispatcher)
 
@@ -95,7 +151,32 @@ class TestApp : ExternalResource() {
     fun <E : SideEffect> effectsOf(processor: PresentationProcessor<*, *, E>): List<E> =
         mutableListOf<E>().also { effects -> scope.launch { processor.sideEffects.collect { effects += it } } }
 
+    /** Its sign-in sends the code as the body, so [onNote] answers that too, with the key. */
+    class TestEngine(
+        override val id: String = "one",
+        override val models: List<Model> = listOf(Model("tested", "Tested 1", Verdict.TESTED), Model("candidate", "Candidate 1", Verdict.CANDIDATE)),
+        override val catalogue: Catalogue? = null,
+    ) : Engine {
+        override val name = "Service $id"
+        override val connection = object : Connection.SignIn {
+            override val keysPage = "https://$id.example/keys"
+
+            override fun page(challenge: String, state: String, returnTo: String) = "https://$id.example/auth?state=$state"
+
+            override fun exchange(code: String, verifier: String) = HttpRequest("https://$id.example/key", emptyMap(), code)
+
+            override fun key(response: HttpResponse) = ApiKey.of(response.body).takeIf { response.status == 200 }
+        }
+
+        override fun request(question: Question, model: Model, key: ApiKey) = HttpRequest("https://$id.example", mapOf("key" to key.value), question.note)
+
+        override fun answer(response: HttpResponse) =
+            if (response.status == 200) EngineReply.Text(response.body) else EngineReply.Failure(FailureKind.entries[response.status])
+    }
+
     companion object {
+        const val KEY = "sk-secret-0123456789"
+
         /** A Monday. */
         val DAY: LocalDate = LocalDate.of(2027, 1, 11)
 

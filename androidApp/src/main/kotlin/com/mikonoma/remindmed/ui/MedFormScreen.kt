@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,11 +50,15 @@ import com.mikonoma.remindmed.meds.Words
 import org.fuusio.kide.navigation.CollectSideEffects
 
 @Composable
-fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit) {
+fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit, onShowSettings: () -> Unit, onShowModels: () -> Unit) {
+    val context = LocalContext.current
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             MedFormEffect.Close -> onClose()
+            MedFormEffect.ShowSettings -> onShowSettings()
+            MedFormEffect.ShowModels -> onShowModels()
+            is MedFormEffect.OpenPage -> context.openPage(effect.url)
         }
     }
     LaunchedEffect(processor) { processor.dispatch(MedFormIntent.Show) }
@@ -90,6 +95,7 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             NameField(draft.name, isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
+            NoteSection(draft, state, rememberWords(today), onChange, onIntent)
             TimesSection(draft, state, rememberWords(today), onChange)
             DaysSection(draft, state.problems, rememberWords(today), onChange)
             DatesSection(draft, state.problems, today, onChange)
@@ -149,6 +155,14 @@ private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onCha
                     IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_time, timeText)) }
                 }
             }
+            if (time.isChosenByApp) {
+                Text(
+                    stringResource(R.string.time_chosen_by_app),
+                    Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
             if (proposal != null) {
                 Text(
                     proposal,
@@ -162,7 +176,7 @@ private fun TimeCard(time: DraftTime, timeText: String, proposal: String?, onCha
     if (isChoosing) {
         TimeDialog(time.time, onDismiss = { isChoosing = false }) {
             isChoosing = false
-            onChange(time.copy(time = it))
+            onChange(time.at(it))
         }
     }
 }

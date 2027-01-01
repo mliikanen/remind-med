@@ -39,6 +39,7 @@ sealed interface MedsIntent : ViewIntent {
     /** The screen is shown, and what Android kept of it is restored. */
     data object Show : MedsIntent
     data object Add : MedsIntent
+    data object OpenSettings : MedsIntent
     data class Open(val med: MedId) : MedsIntent
     data class Resume(val med: MedId) : MedsIntent
 
@@ -51,4 +52,5 @@ sealed interface MedsIntent : ViewIntent {
 sealed interface MedsEffect : SideEffect {
     /** Of a new med if [med] is null. */
     data class ShowForm(val med: MedId?) : MedsEffect
+    data object ShowSettings : MedsEffect
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mikonoma.remindmed",
+      "sha256_cert_fingerprints": [
+        "E7:9F:0D:19:0F:D9:35:C3:AF:28:EC:DB:DF:8F:EE:FF:F9:19:AD:7D:19:E1:D4:F4:0D:A3:DE:E0:D9:C2:72:5B"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mikonoma.remindmed.debug",
+      "sha256_cert_fingerprints": [
+        "81:13:72:17:04:C2:62:5F:D2:82:19:A6:F8:6F:F8:CD:9F:E6:EE:72:CE:A6:0C:FE:47:EA:41:C0:D4:17:D7:87"
+      ]
+    }
+  }
+]

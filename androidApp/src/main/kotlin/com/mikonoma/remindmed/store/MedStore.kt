@@ -9,8 +9,11 @@ import com.mikonoma.remindmed.store.med.MedDatabase
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** What a med is called, and how much of it is taken at each time of day. It counts while the med's schedule names its [revision]. */
-data class Med(val id: MedId, val name: String, val amounts: Map<LocalTime, String>, val revision: String = "")
+/**
+ * What a med is called, how much of it is taken at each time of day, and the user's note about it. It counts while the med's schedule
+ * names its [revision].
+ */
+data class Med(val id: MedId, val name: String, val amounts: Map<LocalTime, String>, val revision: String = "", val note: String = "")
 
 data class DoseDetails(val name: String, val amount: String)
 
@@ -26,7 +29,7 @@ class MedStore(driver: SqlDriver) {
 
     /** Adds a revision of [med]. It doesn't count before the schedule with the same revision is saved. */
     fun add(med: Med) = queries.transaction {
-        queries.insertMed(med.id.value, med.revision, med.name)
+        queries.insertMed(med.id.value, med.revision, med.name, med.note)
         med.amounts.forEach { (time, amount) -> queries.insertAmount(med.id.value, med.revision, time.toString(), amount) }
     }
 
@@ -41,8 +44,8 @@ class MedStore(driver: SqlDriver) {
 
     private fun allRevisions(): List<Med> = queries.transactionWithResult {
         val amounts = queries.selectAmounts().executeAsList().groupBy { it.med to it.revision }
-        queries.selectMeds { id, revision, name ->
-            Med(MedId(id), name, amounts[id to revision].orEmpty().associate { LocalTime.parse(it.time) to it.amount }, revision)
+        queries.selectMeds { id, revision, name, note ->
+            Med(MedId(id), name, amounts[id to revision].orEmpty().associate { LocalTime.parse(it.time) to it.amount }, revision, note)
         }.executeAsList()
     }
 

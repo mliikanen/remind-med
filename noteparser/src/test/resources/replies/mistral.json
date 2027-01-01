@@ -1,0 +1,143 @@
+{
+  "answer": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "id": "1",
+      "object": "chat.completion",
+      "model": "mistral-small-2603",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"kind\":\"no_schedule\"}",
+            "tool_calls": null
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  },
+  "answer with thoughts": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "id": "1",
+      "object": "chat.completion",
+      "model": "mistral-small-2603",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": [
+                  {
+                    "type": "text",
+                    "text": "Hmm"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "{\"kind\":\"no_schedule\"}"
+              }
+            ],
+            "tool_calls": null
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  },
+  "key refused": {
+    "status": 401,
+    "means": "KEY_REFUSED",
+    "body": {
+      "detail": "Unauthorized"
+    }
+  },
+  "no credit": {
+    "status": 402,
+    "means": "NO_CREDIT",
+    "body": {
+      "object": "error",
+      "message": "This needs a paid plan.",
+      "type": "payment_required",
+      "code": "2314"
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "means": "TOO_MANY_REQUESTS",
+    "body": {
+      "object": "error",
+      "message": "Rate limit exceeded",
+      "type": "rate_limited",
+      "code": "1300"
+    }
+  },
+  "refusal": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "1",
+      "object": "chat.completion",
+      "model": "mistral-small-2603",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": null
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  },
+  "cut off": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "1",
+      "object": "chat.completion",
+      "model": "mistral-small-2603",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"kind\":\"no",
+            "tool_calls": null
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 900,
+        "completion_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  }
+}

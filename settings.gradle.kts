@@ -1,4 +1,5 @@
 rootProject.name = "remind-med"
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
     repositories {
@@ -28,4 +29,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":androidApp")
+include(":androidApp", ":noteparser")

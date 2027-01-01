@@ -1,0 +1,170 @@
+{
+  "data": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Anthropic: Claude Haiku 5.5",
+      "created": 1791397883,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.0000001",
+        "completion": "0.0000005"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.6",
+      "name": "Anthropic: Claude Sonnet 5.6",
+      "created": 1797877358,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.000002",
+        "completion": "0.00001"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "mistralai/mistral-5-flash",
+      "name": "Mistral: Mistral 5 Flash",
+      "created": 1797522689,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.000000084",
+        "completion": "0.00000024"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "z-ai/glm-5.3:free",
+      "name": "Z.ai: GLM 5.3 (free)",
+      "created": 1787086655,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "inclusionai/lingsante-3.1-air-vl",
+      "name": "inclusionAI: LingSante 3.1 Air VL",
+      "created": 1795705284,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.00000012",
+        "completion": "0.00000036"
+      },
+      "expiration_date": "2027-01-10"
+    },
+    {
+      "id": "inference-net/schematron-v2-turbo",
+      "name": "Inference.net: Schematron V2 Turbo",
+      "created": 1789176949,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.00000003",
+        "completion": "0.00000015"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "tencent/hy4.1-flash:tee",
+      "name": "Tencent: Hy4.1 flash (TEE)",
+      "created": 1798084902,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.0000006",
+        "completion": "0.0000024"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "~google/gemini-helium-latest",
+      "name": "Google: Gemini Helium Latest",
+      "created": 1797612338,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.0000015",
+        "completion": "0.0000075"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "typesafe/jev-router",
+      "name": "TypeSafe: Jev Router",
+      "created": 1790363560,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "-1",
+        "completion": "-1"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "google/lyria-4",
+      "name": "Google: Lyria 4",
+      "created": 1797376078,
+      "architecture": {
+        "output_modalities": [
+          "text",
+          "audio"
+        ]
+      },
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "expiration_date": null
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.6:batch",
+      "name": "Anthropic: Claude Sonnet 5.6 (batch)",
+      "created": 1797877358,
+      "architecture": {
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "pricing": {
+        "prompt": "0.000001",
+        "completion": "0.000005"
+      },
+      "expiration_date": null
+    }
+  ]
+}

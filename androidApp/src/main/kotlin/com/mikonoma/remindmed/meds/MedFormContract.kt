@@ -1,5 +1,11 @@
 package com.mikonoma.remindmed.meds
 
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Suggestion
+import com.mikonoma.remindmed.notes.Connecting
+import com.mikonoma.remindmed.notes.DraftChange
+import com.mikonoma.remindmed.notes.EngineItem
+import com.mikonoma.remindmed.notes.changesFrom
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.fuusio.kide.presentation.SideEffect
@@ -16,14 +22,69 @@ data class MedFormState(
     val original: MedDraft? = null,
     val isAskingToDiscard: Boolean = false,
     val hasTriedToSave: Boolean = false,
+    /** How filling in from the note went, until the user changes the form. */
+    val fillIn: FillIn? = null,
+    /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
+    val settingUp: SettingUp? = null,
+    /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
+    @Transient val isFillingIn: Boolean = false,
+    /** The service that the note would go to, or null if the user has to choose one first. */
+    @Transient val service: EngineItem? = null,
+    @Transient val connecting: Connecting.Progress = Connecting.Progress.None,
     @Transient val today: LocalDate? = null,
     /** When each time would ring, by its ID. Null while the days or times don't make sense yet. */
     @Transient val proposals: Map<String, Proposal>? = null,
 ) : ViewState {
     val hasEdits get() = draft != original
 
+    /** What was filled in, or null if nothing was. */
+    val changes: List<DraftChange>? get() = (fillIn as? FillIn.Done)?.let { draft?.changesFrom(it.before, it.hadOwnTimes) }
+
     /** What is missing shows once the user tries to save. */
     val problems get() = if (hasTriedToSave) draft?.problems.orEmpty() else emptySet()
+}
+
+/**
+ * What has to happen before filling in goes on. It is compared with what was there, as Android can end the process meanwhile: the note must
+ * not go to the model that the user is replacing.
+ */
+@Serializable
+sealed interface SettingUp {
+    fun isDone(service: EngineItem): Boolean
+
+    /** A key, or another one than [before], of which this is the ending. */
+    @Serializable
+    data class Connection(val before: String?) : SettingUp {
+        override fun isDone(service: EngineItem) = service.isConnected && service.keyEnding != before
+    }
+
+    /** A model, or another one than [before], of which this is the ID. */
+    @Serializable
+    data class Model(val before: String?) : SettingUp {
+        override fun isDone(service: EngineItem) = service.isConnected && service.model != null && service.model.id != before
+    }
+}
+
+@Serializable
+sealed interface FillIn {
+    /** [before] is what undoing returns to. */
+    @Serializable
+    data class Done(val before: MedDraft, val hadOwnTimes: Boolean) : FillIn
+
+    /** The note describes something that the app can't set up. */
+    @Serializable
+    data class NotPossible(val reason: Suggestion.None) : FillIn
+
+    @Serializable
+    data class Failed(val kind: FailureKind) : FillIn
+
+    /** There is no service, or several and none is chosen. */
+    @Serializable
+    data object NoService : FillIn
+
+    /** Says what will be sent and to whom before the user connects. */
+    @Serializable
+    data object NeedsConnecting : FillIn
 }
 
 sealed interface MedFormIntent : ViewIntent {
@@ -31,6 +92,17 @@ sealed interface MedFormIntent : ViewIntent {
     data object Show : MedFormIntent
     data class Change(val draft: MedDraft) : MedFormIntent
     data object Save : MedFormIntent
+
+    /** Sends the note to the service, or first helps to set that up. */
+    data object FillInFromNote : MedFormIntent
+
+    /** Something about the service changed, which may be what filling in was waiting for. */
+    data object ContinueFillIn : MedFormIntent
+    data object Connect : MedFormIntent
+    data object ChooseModel : MedFormIntent
+    data object CancelFillIn : MedFormIntent
+    data object UndoFillIn : MedFormIntent
+    data object OpenSettings : MedFormIntent
 
     /** Asks first if there are edits. */
     data object Leave : MedFormIntent
@@ -40,4 +112,12 @@ sealed interface MedFormIntent : ViewIntent {
 
 sealed interface MedFormEffect : SideEffect {
     data object Close : MedFormEffect
+    data object ShowSettings : MedFormEffect
+    data object ShowModels : MedFormEffect
+
+    /** In the browser. */
+    data class OpenPage(val url: String) : MedFormEffect {
+        // The address has the sign-in's state.
+        override fun toString() = "OpenPage"
+    }
 }

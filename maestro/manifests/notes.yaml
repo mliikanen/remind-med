@@ -1,0 +1,10 @@
+# Notes, filling in the form from them, and setting up an engine. Run with: maestro/run.sh notes
+flows:
+  - "notes/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - fill-in
+    - edit
+    - failures
+    - model

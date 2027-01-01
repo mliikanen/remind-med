@@ -1,0 +1,12 @@
+# Used by the other flows: connects in the settings and chooses ${MODEL}.
+appId: com.mikonoma.remindmed.fake.debug
+---
+- tapOn: "Meds"
+- tapOn: "Settings"
+- tapOn: "Connect Scripted"
+- tapOn: "Approve"
+- assertVisible: "Scripted is connected.*"
+- tapOn: "Choose a model"
+- tapOn: "${MODEL}"
+- assertVisible: "Notes are read by ${MODEL}.*"
+- tapOn: "Close"

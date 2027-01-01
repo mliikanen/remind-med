@@ -1,0 +1,50 @@
+# A model that can't be used stays chosen, and the app says which one it is and why, also after a restart. Only the user changes it, also to one that is untested.
+appId: com.mikonoma.remindmed.fake.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- runFlow:
+    file: steps/set-up.yaml
+    env:
+      MODEL: "Scripted Withdrawn"
+- tapOn: "Add a med"
+- tapOn: "Note"
+- inputText: "1 tabletti 3 kertaa"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Scripted Withdrawn is no longer available at Scripted."
+- tapOn: "Choose another model"
+- tapOn: "Scripted Paid"
+- assertVisible: "Scripted says there is no credit left.*"
+- assertVisible: "Add credit"
+- stopApp
+- launchApp:
+    stopApp: true
+- tapOn: "Meds"
+- tapOn: "Settings"
+- assertVisible: "Scripted can't be used now"
+- assertVisible: "Notes are read by Scripted Paid.*"
+- tapOn: "Change model"
+- assertNotVisible: "Scripted Careless"
+- tapOn: "More models.*"
+- scrollUntilVisible:
+    element: "Scripted Careless"
+- tapOn: "Scripted Careless"
+- assertVisible: "Sometimes got the days wrong in our tests. Check all.*"
+- tapOn: "Cancel"
+- scrollUntilVisible:
+    element: "Search models"
+    direction: UP
+- tapOn: "Search models"
+- inputText: "somebody"
+- hideKeyboard
+- assertNotVisible: "Scripted Careless"
+- tapOn: "Somebody's Model"
+- assertVisible: "Notes are read by Somebody's Model.*"
+- assertVisible: "This model hasn't been tested with the app.*"
+- assertNotVisible: "Scripted can't be used now"
+- tapOn: "Disconnect"
+- assertVisible: "Connect Scripted"

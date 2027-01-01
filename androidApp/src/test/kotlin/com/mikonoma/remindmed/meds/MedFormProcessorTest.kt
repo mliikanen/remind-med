@@ -18,7 +18,9 @@ class MedFormProcessorTest {
     @get:Rule
     val app = TestApp()
 
-    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders).apply { dispatch(MedFormIntent.Show) }
+    private fun form(med: String? = null) = MedFormProcessor(med?.let(::MedId), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
+        dispatch(MedFormIntent.Show)
+    }
 
     private fun meds() = MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) }
 
@@ -53,6 +55,17 @@ class MedFormProcessorTest {
         form.dispatch(MedFormIntent.Change(form.draft.copy(name = "Iron plus")))
         form.dispatch(MedFormIntent.Save)
         assertEquals(listOf(MedId("Iron") to "Iron plus"), meds().state.meds.map { it.med.id to it.med.name })
+    }
+
+    @Test
+    fun `a note is kept exactly as entered`() {
+        val note = " 1 tabletti aamulla,\n2 illalla.\n\nRuoan kanssa. "
+        app.add("Iron", "08:00")
+        val form = form("Iron")
+        assertEquals("", form.draft.note)
+        form.dispatch(MedFormIntent.Change(form.draft.copy(note = note)))
+        form.dispatch(MedFormIntent.Save)
+        assertEquals(note, form("Iron").draft.note)
     }
 
     @Test
@@ -102,7 +115,7 @@ class MedFormProcessorTest {
         assertEquals(entered, form.draft)
 
         val saved = Json.encodeToString(MedFormState.serializer(), form.state)
-        val restored = MedFormProcessor(MedId("Iron"), app.reminders)
+        val restored = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting)
         restored.restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
         // As the screen does. The overview is known already, and doesn't change.
         restored.dispatch(MedFormIntent.Show)

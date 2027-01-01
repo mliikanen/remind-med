@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.meds
 
 import com.mikonoma.remindmed.R
+import com.mikonoma.remindmed.notes.DraftChange
 import com.mikonoma.remindmed.reminder.Days
 import com.mikonoma.remindmed.reminder.Schedule
 import java.time.DayOfWeek
@@ -67,6 +68,21 @@ class Words(
         proposal.with.isEmpty() -> texts.text(R.string.next_dose_alone, moment(proposal.rings))
         else -> texts.text(R.string.next_dose_with, moment(proposal.rings), proposal.with.joinToString())
     }
+
+    /** Such as "08:00, 1 tablet → 08:00, 2 tablets". */
+    fun change(change: DraftChange): String = when (change) {
+        is DraftChange.Name -> texts.text(R.string.change_name, change.after)
+        is DraftChange.TimeAdded -> texts.text(R.string.change_added, dose(change.after))
+        is DraftChange.TimeChanged -> texts.text(R.string.change, dose(change.before), dose(change.after))
+        is DraftChange.TimeRemoved -> texts.text(R.string.change_removed, dose(change.before))
+        is DraftChange.OnDays -> change.before?.let { texts.text(R.string.change, days(it), days(change.after)) } ?: days(change.after)
+        is DraftChange.End -> texts.text(R.string.change_end, end(change.before), end(change.after))
+        is DraftChange.Alone -> texts.text(R.string.change_alone, "${change.waitMinutes}")
+    }
+
+    private fun dose(time: DraftTime) = listOf(time(time.time), time.amount.trim()).filter { it.isNotEmpty() }.joinToString()
+
+    private fun end(day: LocalDate?) = day?.let { day(it) } ?: texts.text(R.string.no_last_day)
 
     private fun days(days: Days): String = when (days) {
         Days.Every -> texts.text(R.string.every_day)

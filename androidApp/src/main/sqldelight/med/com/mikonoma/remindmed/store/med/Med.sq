@@ -5,6 +5,8 @@ CREATE TABLE med (
     id TEXT NOT NULL,
     revision TEXT NOT NULL,
     name TEXT NOT NULL,
+    -- As the user entered it, such as the pharmacy's instructions.
+    note TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (id, revision)
 );
 
@@ -33,7 +35,7 @@ selectAmounts:
 SELECT * FROM amount;
 
 insertMed:
-INSERT INTO med(id, revision, name) VALUES (?, ?, ?);
+INSERT INTO med(id, revision, name, note) VALUES (?, ?, ?, ?);
 
 insertAmount:
 INSERT INTO amount(med, revision, time, amount) VALUES (?, ?, ?, ?);

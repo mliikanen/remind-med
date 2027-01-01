@@ -46,11 +46,12 @@ import org.fuusio.kide.navigation.CollectSideEffects
 import java.time.LocalDate
 
 @Composable
-fun MedsScreen(processor: MedsProcessor, onShowForm: (MedId?) -> Unit, navigationBar: @Composable () -> Unit) {
+fun MedsScreen(processor: MedsProcessor, onShowForm: (MedId?) -> Unit, onShowSettings: () -> Unit, navigationBar: @Composable () -> Unit) {
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             is MedsEffect.ShowForm -> onShowForm(effect.med)
+            MedsEffect.ShowSettings -> onShowSettings()
         }
     }
     LaunchedEffect(processor) { processor.dispatch(MedsIntent.Show) }
@@ -62,7 +63,16 @@ fun MedsScreen(processor: MedsProcessor, onShowForm: (MedId?) -> Unit, navigatio
 private fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (today, meds, question) = state
     Scaffold(
-        topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.meds)) }) },
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.meds)) },
+                actions = {
+                    IconButton(onClick = { onIntent(MedsIntent.OpenSettings) }) {
+                        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+                    }
+                },
+            )
+        },
         bottomBar = navigationBar,
         floatingActionButton = {
             if (meds.isNotEmpty()) {
