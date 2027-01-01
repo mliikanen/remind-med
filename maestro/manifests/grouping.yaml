@@ -4,6 +4,5 @@ flows:
 executionOrder:
   continueOnFailure: false
   flowsOrder:
-    - proposal
     - rings-together
     - waits

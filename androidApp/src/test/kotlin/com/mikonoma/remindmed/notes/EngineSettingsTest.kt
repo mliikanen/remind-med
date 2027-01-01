@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 import java.io.IOException
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -149,7 +150,7 @@ class EngineSettingsTest {
 
             override fun decrypt(text: String) = text.also { onKeyRead() }
         }
-        val settings = EngineSettings(listOf(TestEngine()), SavedSetup(values, cipher), Dispatchers.IO)
+        val settings = EngineSettings(listOf(TestEngine()), SavedSetup(values, cipher), Dispatchers.IO) { Instant.EPOCH }
         runBlocking {
             settings.connect("one", key)
             settings.chooseModel("one", tested)

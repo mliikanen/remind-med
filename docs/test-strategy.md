@@ -1,18 +1,33 @@
 # Test strategy
 
-A check goes in the lowest level that can make it.
+A check goes in the lowest level that can make it, and the levels may overlap. Maestro is responsible for two things: flows from start to
+end, and what only a real Android does. **If a flow fails because of the app's own logic, a test below it should fail too.** If none does, add
+one with the fix. This is a guideline, not a strict rule.
 
 | Level | Covers | Run |
 |---|---|---|
 | Unit tests | Schedules, grouping, waiting, answers, snooze, recovery, storage and its migrations | `./gradlew testFakeDebugUnitTest` |
-| Processor tests | What each screen shows and does, without Android: `TestApp` has the real app below it, with a clock the test moves | `./gradlew testFakeDebugUnitTest` |
+| Processor tests | The logic of each screen, without a UI: intents go to the real Kide processor, and its state and effects are checked. `TestApp` has the real app below it, with a clock the test moves | `./gradlew testFakeDebugUnitTest` |
+| Screen tests | What the user sees and taps, in the whole `fake` app with Robolectric: `ScreenTest` | `./gradlew testFakeDebugUnitTest` |
 | `noteparser` tests | The engines' requests and replies, the checks on their answers, and the saved eval results | `./gradlew :noteparser:test` |
 | Evals | How well a real model reads notes. By hand, with a key (`docs/adding-an-engine.md`) | `./gradlew :noteparser:eval --engine=<id> --model=<id>` |
-| Maestro flows | Each feature end to end, in the `fake` app | `maestro/run.sh <area>` |
+| Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` app | `maestro/run.sh <area>` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
 | By hand on the Pixel | Real sound, overnight idle, physical buttons | `docs/pixel-checklist.md` |
 
-Every feature has Maestro flows, and isn't done until they pass.
+Every feature has processor tests for its logic, screen tests for what the user sees, and a Maestro flow for its main path. It isn't done until
+all of them pass.
+
+## Writing screen tests
+
+- Test logic in a processor test. A screen test shows that the screen, its processor and the rest of the app work together.
+- They are in `src/testFake`, as they use the `fake` app's test controls and Scripted engine, like the flows.
+- A failed test saves a screenshot. `androidApp/build/reports/roborazzi/fakeDebug/index.html` shows it, and the test's own report says where it is.
+  CI keeps both as `test-report`, on the run's page.
+- It is always noon on a Monday: `RemindMedApp` gives every class the function that tells the time, and the tests give another. Waiting is Android's part: check that the alarm is set to the right time (`seeAlarmAt`), and in a test of its own
+  what happens when Android lets it go off (`ring`).
+- Robolectric isn't a phone. `ScreenTest` does what Android does between the app's parts, such as opening the ringing screen, and replaces the
+  secure hardware that encrypts a key. Only Maestro covers those, and the keyboard.
 
 ## What Maestro can do on a locked phone
 
@@ -33,7 +48,7 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
   same title.
 - `reminders` adds real meds that are due once. They appear in Today and Meds like any other, also after they are answered.
 - The `fake` app's only engine is Scripted, which answers a few notes without a network (`NoteEngines.kt`). `ScriptedApproval` stands in
-  for the browser, and one of the models is withdrawn. `notes/steps/set-up.yaml` connects and chooses a model.
+  for the browser, and one of the models is withdrawn.
 - Don't type into the emulator from the computer: Android then hides the on-screen keyboard, and `hideKeyboard` goes back instead.
   `run.sh` undoes that before the flows.
 - `run.sh` sets the 24-hour clock, so flows can look for times such as 08:00.

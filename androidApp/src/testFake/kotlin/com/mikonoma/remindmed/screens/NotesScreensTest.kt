@@ -1,0 +1,129 @@
+package com.mikonoma.remindmed.screens
+
+import androidx.test.core.app.ActivityScenario
+import com.mikonoma.remindmed.MainActivity
+import com.mikonoma.remindmed.ScriptedApproval
+import org.junit.Test
+
+class NotesScreensTest : ScreenTest() {
+    /** The user approves in what stands in for the browser, which leads back to the app. */
+    private fun approve(app: ActivityScenario<MainActivity>) {
+        val browser = open<ScriptedApproval>(openedOutside().setClass(phone, ScriptedApproval::class.java))
+        tap("Approve")
+        val link = openedOutside()
+        browser.close()
+        returnTo(app, link)
+    }
+
+    private fun openAppWith(model: String, reminders: String? = null): ActivityScenario<MainActivity> {
+        val app = openApp(reminders)
+        tap("Meds")
+        tap("Settings")
+        tap("Connect Scripted")
+        approve(app)
+        see(Regex("Scripted is connected.*"))
+        tap("Choose a model")
+        tap(Regex("$model.*"))
+        see(Regex("Notes are read by $model.*"))
+        tap("Close")
+        return app
+    }
+
+    private fun fillInFrom(note: String) {
+        type("Note", note)
+        tap("Fill in from note")
+    }
+
+    @Test
+    fun `the first time, connecting and choosing a model lose nothing, and the note is kept as written`() {
+        val note = "1 tabletti aamulla ja 2 tablettia illalla\n10 vrk."
+        val app = openApp()
+        tap("Add a med")
+        type("Name", "Kefalex")
+        fillInFrom(note)
+        see(Regex("When you choose .*that note is sent to Scripted.*"))
+        // Coming back without approving changes nothing.
+        tap("Connect Scripted")
+        openedOutside()
+        see("Kefalex")
+        tap("Connect Scripted")
+        approve(app)
+        tap(Regex("Scripted Free.*"))
+        see(Regex("Filled in from the note.*"))
+        see("Added 08:00, 1 tabletti")
+        see("Added 20:00, 2 tablettia")
+        see(Regex("Last day: No last day → .*"))
+        see("Kefalex")
+        tap("Save")
+        tap("Meds")
+        see(Regex("Every day at 08:00, 20:00 · Until .*"))
+        tap("Kefalex")
+        see(note)
+    }
+
+    @Test
+    fun `an existing med is filled in, and undone`() {
+        openAppWith(model = "Scripted Free", reminders = "3600: Iron")
+        tap("Iron")
+        fillInFrom("1 tabletti 3 kertaa")
+        see("Added 14:00, 1 tabletti")
+        see("The note doesn't say when, so the app chose this time")
+        tap("Undo")
+        dontSee("Added 14:00, 1 tabletti")
+        see("1 tabletti 3 kertaa")
+        see("1 tablet")
+        fillInFrom("1 tabletti aamulla ennen muita")
+        see("Taken on its own, and other meds wait 30 min")
+        see("Other meds wait")
+    }
+
+    @Test
+    fun `what can't be filled in says why, and a slow answer can be cancelled`() {
+        openAppWith(model = "Scripted Free")
+        tap("Add a med")
+        fillInFrom("1 tabletti tarvittaessa")
+        see(Regex("The note says to take this only when needed.*"))
+        fillInFrom("offline")
+        see(Regex("No connection.*"))
+        fillInFrom("busy")
+        see(Regex("Scripted Free is busy.*"))
+        see("Choose another model")
+        fillInFrom("slow")
+        see("Asking Scripted Free…")
+        tap("Cancel")
+        see("Fill in from note")
+    }
+
+    @Test
+    fun `only the user changes a model that can't be used`() {
+        openAppWith(model = "Scripted Withdrawn").also {
+            tap("Add a med")
+            fillInFrom("1 tabletti 3 kertaa")
+            see("Scripted Withdrawn is no longer available at Scripted.")
+            tap("Choose another model")
+            tap(Regex("Scripted Paid.*"))
+            see(Regex("Scripted says there is no credit left.*"))
+            see("Add credit")
+            it.close()
+        }
+        openApp()
+        tap("Meds")
+        tap("Settings")
+        see("Scripted can't be used now")
+        see(Regex("Notes are read by Scripted Paid.*"))
+        tap("Change model")
+        dontSee("Scripted Careless")
+        tap(Regex("More models.*"))
+        tap("Scripted Careless")
+        see(Regex("Sometimes got the days wrong in our tests. Check all.*"))
+        tap("Cancel")
+        type("Search models", "somebody")
+        dontSee("Scripted Careless")
+        tap("Somebody's Model")
+        see(Regex("Notes are read by Somebody's Model.*"))
+        see(Regex("This model hasn't been tested with the app.*"))
+        dontSee("Scripted can't be used now")
+        tap("Disconnect")
+        see("Connect Scripted")
+    }
+}

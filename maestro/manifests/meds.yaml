@@ -1,11 +1,7 @@
-# Adding, editing, pausing and deleting meds. Run with: maestro/run.sh meds
+# Adding a med. Run with: maestro/run.sh meds
 flows:
   - "meds/*.yaml"
 executionOrder:
   continueOnFailure: false
   flowsOrder:
-    - navigate
     - add-daily
-    - cycle
-    - edit-time
-    - pause-and-delete

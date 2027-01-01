@@ -23,7 +23,7 @@ class Connecting(
     private val saved: SavedSetup,
     private val parser: NoteParser,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant,
 ) {
     sealed interface Progress {
         data object None : Progress

@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.reminder.Timing
+import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.Med
 import java.time.Duration
 import java.time.LocalDateTime
@@ -33,7 +34,7 @@ fun applyTestControls(context: Context, graph: AppGraph, intent: Intent) {
         if (reminders != null) putInt(GROUP, 0)
         LENGTHS.filter(intent::hasExtra).forEach { putInt(it, intent.getIntExtra(it, 0)) }
     }
-    val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
+    val now = graph.now().local(graph.zone()).truncatedTo(ChronoUnit.SECONDS)
     // In turn with the app's own changes.
     graph.reminders.edit {
         reminders?.split(";")?.forEach { reminder ->

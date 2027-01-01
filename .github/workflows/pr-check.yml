@@ -27,8 +27,25 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: ./.github/actions/setup-build
+      # Robolectric downloads Android itself (200 MB) while the tests run, which Gradle's cache doesn't see.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testFakeDebugUnitTest :noteparser:test
+      # With screenshots of the screen tests that failed: open reports/roborazzi/fakeDebug/index.html.
+      - name: Keep the report of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report
+          path: |
+            androidApp/build/reports/tests
+            androidApp/build/reports/roborazzi
+            androidApp/build/outputs/roborazzi
+          retention-days: 7
       - name: Debug build
         run: ./gradlew :androidApp:assembleDebug
       # No debug tools in a release. Building one runs this too, but that needs the signing key.

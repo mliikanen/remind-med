@@ -1,7 +1,0 @@
-# The home screen. Run with: maestro/run.sh today
-flows:
-  - "today/*.yaml"
-executionOrder:
-  continueOnFailure: false
-  flowsOrder:
-    - day
