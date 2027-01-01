@@ -102,6 +102,16 @@ class OverviewTest {
     }
 
     @Test
+    fun `a proposal during a wait is for its end, with all that waits`() {
+        val schedules = listOf(schedule("Thyroxine", "07:30", wait = window), schedule("Zinc", "07:31"), schedule("Salt", "08:01"))
+        val state = AlarmState(schedules = schedules).at("07:30").at("07:31").answer("07:32", Answer.TAKEN, id("Thyroxine", "07:30"))
+        val proposals = overview(state, "07:33").proposals(schedule("Iron", "07:45", "08:40"))
+        assertEquals(Proposal(day.atTime(8, 2), listOf("Salt", "Zinc")), proposals["Iron 07:45"])
+        assertEquals(Proposal(day.atTime(8, 40), emptyList()), proposals["Iron 08:40"])
+        assertEquals(Proposal(day.atTime(8, 2), emptyList()), overview(state, "07:33").proposals(schedule("Iron", "07:45", wait = window))["Iron 07:45"])
+    }
+
+    @Test
     fun `no proposal to ring with others for a med taken on its own, or with one that is`() {
         val state = AlarmState(schedules = listOf(schedule("Vitamin D", "08:00"), schedule("Thyroxine", "08:20", wait = window)))
         assertEquals(Proposal(day.atTime(8, 20), emptyList()), overview(state, "07:00").proposals(schedule("Iron", "08:20", wait = window))["Iron 08:20"])

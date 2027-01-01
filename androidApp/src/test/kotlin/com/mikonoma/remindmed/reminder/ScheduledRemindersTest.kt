@@ -334,6 +334,23 @@ class EditTest {
     }
 
     @Test
+    fun `a med added after a group rang starts a group of its own`() {
+        val c = MedId("c")
+        val d = MedId("d")
+        val day = Day(daily(A, "08:00"), daily(B, "08:20"), daily(d, "08:35")).until("08:00").save("08:05", daily(c, "08:10"))
+        assertEquals(
+            at("08:10"),
+            day.until("08:09").outcome.state.let {
+                Plan(it.schedules, HALF_HOUR, ZONE, it.doses).next(at("08:09"))
+            }.first().rings.at(ZONE),
+        )
+        day.until("08:10")
+        assertEquals(DoseStatus.UNANSWERED, day.status(dose(c, "08:10")))
+        // Planned within 30 minutes of the new one, it rings together with it.
+        assertEquals(DoseStatus.UNANSWERED, day.status(dose(d, "08:35")))
+    }
+
+    @Test
     fun `a moved time doesn't ask for a second dose after travelling`() {
         val day = Day(daily(A, "08:00")).answer("08:01", Answer.TAKEN, morning).save("09:00", daily(A, "08:00").moved("08:00", "20:00"))
         val newYork = ZoneId.of("America/New_York")

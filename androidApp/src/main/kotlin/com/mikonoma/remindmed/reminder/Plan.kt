@@ -64,7 +64,8 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
                 ringAt(rings, dose.id.med)
                 PlannedDose(dose.id, rings, null)
             } else {
-                (dose as Dose).run { ringAt(rings, id.med) }
+                // One that rang with an earlier group doesn't end the group that a dose added since has started.
+                (dose as Dose).takeUnless { rang -> start?.let { it.at(zone) > rang.rings.at(zone) } == true }?.run { ringAt(rings, id.med) }
                 null
             }
         }

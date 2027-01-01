@@ -77,7 +77,8 @@ class Overview(
         return buildMap {
             for (time in edited.times) {
                 val next = doses.firstOrNull { it.id.med == draft.med && it.id.planned.toLocalTime() == time.time } ?: continue
-                put(time.id, Proposal(next.rings, doses.filter { it.ringsWith(next) }.map { name(it.id.med) }.sorted()))
+                val with = doses.filter { it.ringsWith(next) }.map { it.id.med } + heldWith(next)
+                put(time.id, Proposal(next.ringTime(), with.distinct().map(::name).sorted()))
             }
         }
     }
@@ -91,7 +92,15 @@ class Overview(
     /** When it will ring, which is later than planned if a wait is still running then. */
     private fun PlannedDose.ringTime(): LocalDateTime = state.waitEnd?.takeIf { it > rings.at(zone) }?.local(zone) ?: rings
 
-    private fun PlannedDose.ringsWith(other: PlannedDose) = rings == other.rings && id.med != other.id.med && waitAfter == null && other.waitAfter == null
+    private fun PlannedDose.ringsWith(other: PlannedDose) =
+        ringTime() == other.ringTime() && id.med != other.id.med && waitAfter == null && other.waitAfter == null
+
+    /** Meds already due that ring with [dose] when the wait ends. */
+    private fun heldWith(dose: PlannedDose): List<MedId> = if (dose.waitAfter != null || dose.ringTime() == dose.rings) {
+        emptyList()
+    } else {
+        state.unanswered.filter { it.waitAfter == null && it.id.med != dose.id.med }.map { it.id.med }
+    }
 
     private fun name(med: MedId) = medsById[med]?.name.orEmpty()
 }
