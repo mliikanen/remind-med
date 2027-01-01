@@ -55,6 +55,10 @@ private class Databases(private val folder: File) {
         statements.forEach { connection.createStatement().execute(it) }
     }
 
+    fun count(name: String, table: String): Int = DriverManager.getConnection("jdbc:sqlite:${file(name)}").use { connection ->
+        connection.createStatement().executeQuery("SELECT count(*) FROM $table").getInt(1)
+    }
+
     fun tables(name: String): Map<String, List<String>> = DriverManager.getConnection("jdbc:sqlite:${file(name)}").use { connection ->
         val rows = connection.createStatement().executeQuery(
             "SELECT m.name, c.name, c.type, c.\"notnull\", c.pk FROM sqlite_master m, pragma_table_info(m.name) c",
@@ -131,13 +135,13 @@ class StoresTest {
     @Test
     fun `the store readable before unlock has no med names`() {
         databases.meds {
-            it.add(Med(id.med, "Ibuprofen", mapOf(EVENING to "400 mg")))
+            it.add(Med(id.med, "Ibuprofen", mapOf(EVENING to "400 mg"), note = "Ruoan kanssa"))
             it.keepDetails(state)
         }
         databases.alarms { it.save(state) }
         assertTrue("Ibuprofen" in databases.file("med.db").readText(Charsets.ISO_8859_1))
         val readable = databases.file("alarm.db").readText(Charsets.ISO_8859_1)
-        assertFalse("Ibuprofen" in readable || "400 mg" in readable)
+        assertFalse("Ibuprofen" in readable || "400 mg" in readable || "Ruoan kanssa" in readable)
     }
 
     @Test
@@ -233,6 +237,20 @@ class MigrationTest {
         fresh.alarms { }
         fresh.meds { }
         for (name in listOf("alarm.db", "med.db")) assertEquals(fresh.tables(name), databases.tables(name))
+    }
+}
+
+class NoteMigrationTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun `meds from before there were notes are kept, with an empty note`() {
+        val databases = Databases(folder.root)
+        databases.meds { }
+        databases.sql("med.db", "ALTER TABLE med DROP COLUMN note", "INSERT INTO med VALUES ('m1', '1', 'Iron')", "PRAGMA user_version = 2")
+        val schedule = Schedule(MedId("m1"), listOf(DoseTime("t1", EVENING)), DAY, revision = "1")
+        assertEquals(listOf(Med(MedId("m1"), "Iron", emptyMap(), "1", note = "")), databases.meds { it.meds(listOf(schedule)) })
     }
 }
 
@@ -357,11 +375,13 @@ class MedEditorTest {
     @Test
     fun `a finished edit leaves no old amounts`() {
         val databases = prepared()
-        val changed = Med(med, "Iron", mapOf(EVENING to "2 tablets"))
+        val changed = Med(med, "Iron", mapOf(EVENING to "2 tablets"), note = "With food")
         databases.edit { editor, _, _ -> editor.save(changed, Schedule(med, listOf(DoseTime("t1", EVENING)), DAY)) }
         databases.edit { _, engine, meds ->
             assertEquals(listOf(changed), meds.meds(engine.state.value.schedules).map { it.copy(revision = "") })
             keepsMorningDose(meds)
         }
+        databases.edit { editor, _, _ -> editor.delete(med) }
+        assertEquals(0, databases.count("med.db", "med"))
     }
 }

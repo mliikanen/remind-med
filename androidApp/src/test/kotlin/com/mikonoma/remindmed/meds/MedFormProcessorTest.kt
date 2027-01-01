@@ -56,6 +56,17 @@ class MedFormProcessorTest {
     }
 
     @Test
+    fun `a note is kept exactly as entered`() {
+        val note = " 1 tabletti aamulla,\n2 illalla.\n\nRuoan kanssa. "
+        app.add("Iron", "08:00")
+        val form = form("Iron")
+        assertEquals("", form.draft.note)
+        form.dispatch(MedFormIntent.Change(form.draft.copy(note = note)))
+        form.dispatch(MedFormIntent.Save)
+        assertEquals(note, form("Iron").draft.note)
+    }
+
+    @Test
     fun `leaving with edits asks first`() {
         val form = form()
         val effects = app.effectsOf(form)

@@ -25,6 +25,8 @@ enum class DraftProblem { NO_NAME, SAME_TIME_TWICE, NO_WEEKDAY, BAD_INTERVAL, BA
 data class MedDraft(
     val id: String = newId(),
     val name: String = "",
+    /** Kept exactly as entered. */
+    val note: String = "",
     val times: List<DraftTime> = listOf(DraftTime(MORNING, "")),
     val kind: DaysKind = DaysKind.EVERY_DAY,
     val weekdays: Set<DayOfWeek> = emptySet(),
@@ -63,7 +65,7 @@ data class MedDraft(
 
     fun without(time: DraftTime) = copy(times = times.filter { it.id != time.id })
 
-    fun toMed() = Med(MedId(id), name.trim(), times.associate { it.time to it.amount.trim() })
+    fun toMed() = Med(MedId(id), name.trim(), times.associate { it.time to it.amount.trim() }, note = note)
 
     /** Only for a draft without [problems] in its days. */
     fun toSchedule() = Schedule(
@@ -94,6 +96,7 @@ data class MedDraft(
             val draft = MedDraft(
                 id = med.id.value,
                 name = med.name,
+                note = med.note,
                 times = schedule.times.map { DraftTime(it.time, med.amounts[it.time].orEmpty(), it.id) },
                 start = schedule.start,
                 end = schedule.end,

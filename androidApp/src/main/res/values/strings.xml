@@ -131,4 +131,7 @@
     <string name="problem_notifications">Notifications are off, so you may not see reminders.</string>
     <string name="problem_full_screen">Full-screen alarms are not allowed, so reminders can\'t show over the lock screen.</string>
     <string name="problem_volume">The alarm volume is at its lowest, so you may not hear reminders.</string>
+
+    <string name="note">Note</string>
+    <string name="note_hint">Such as the instructions on the pharmacy\'s label</string>
 </resources>

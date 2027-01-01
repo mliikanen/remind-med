@@ -1,0 +1,160 @@
+{
+  "answer": {
+    "status": 200,
+    "means": "answer",
+    "body": {
+      "id": "resp_1",
+      "object": "response",
+      "status": "completed",
+      "output": [
+        {
+          "type": "reasoning",
+          "id": "rs_1",
+          "summary": []
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\"kind\":\"no_schedule\"}",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  },
+  "key refused": {
+    "status": 401,
+    "means": "KEY_REFUSED",
+    "body": {
+      "error": {
+        "message": "Incorrect API key provided.",
+        "type": "invalid_request_error",
+        "param": null,
+        "code": "invalid_api_key"
+      }
+    }
+  },
+  "no credit": {
+    "status": 429,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "message": "The credit balance is exhausted.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+      }
+    }
+  },
+  "spend limit": {
+    "status": 429,
+    "means": "NO_CREDIT",
+    "body": {
+      "error": {
+        "message": "The project reached its spend limit.",
+        "type": "requests",
+        "param": null,
+        "code": "project_spend_limit_exceeded"
+      }
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "means": "TOO_MANY_REQUESTS",
+    "body": {
+      "error": {
+        "message": "Slow down.",
+        "type": "rate_limit_error",
+        "param": null,
+        "code": "slow_down"
+      }
+    }
+  },
+  "retired model": {
+    "status": 404,
+    "means": "OTHER",
+    "body": {
+      "error": {
+        "message": "The model does not exist.",
+        "type": "invalid_request_error",
+        "param": null,
+        "code": "model_not_found"
+      }
+    }
+  },
+  "refusal": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "resp_1",
+      "object": "response",
+      "status": "completed",
+      "output": [
+        {
+          "type": "reasoning",
+          "id": "rs_1",
+          "summary": []
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "refusal",
+              "refusal": "I can't help with that."
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  },
+  "cut off": {
+    "status": 200,
+    "means": "UNREADABLE",
+    "body": {
+      "id": "resp_1",
+      "object": "response",
+      "status": "incomplete",
+      "output": [
+        {
+          "type": "reasoning",
+          "id": "rs_1",
+          "summary": []
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "incomplete",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\"kind\":\"no",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 80,
+        "total_tokens": 980
+      }
+    }
+  }
+}

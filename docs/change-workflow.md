@@ -26,7 +26,7 @@ released is described in `docs/`.
 
 | Check | Runs | Required |
 |---|---|---|
-| `tests-and-build` | `./gradlew testFakeDebugUnitTest :androidApp:assembleDebug` | Yes |
+| `tests-and-build` | `./gradlew testFakeDebugUnitTest :noteparser:test :androidApp:assembleDebug` | Yes |
 | `code-quality` | `./gradlew codeQuality` | Yes |
 | `spec-validation` | The scripts' tests and `scripts/validate-specs.sh` | Yes |
 | `change-archived` | No change is left unarchived (`scripts/ci/change-archived.sh`). Passes on a draft | Yes |

@@ -7,7 +7,7 @@ An Android app that reminds you to take your meds, reliably. Specs and planned c
 | Command | What it does |
 |---|---|
 | `./gradlew assembleDebug` | Builds the `production` and `fake` apps |
-| `./gradlew testFakeDebugUnitTest` | Unit tests |
+| `./gradlew testFakeDebugUnitTest :noteparser:test` | Unit tests |
 | `./gradlew codeQuality` | ktlint, detekt and Android lint. `./gradlew ktlintFormat` fixes formatting |
 | `scripts/validate-specs.sh` | Validates specs and changes |
 | `maestro/run.sh <area>...` or `--all` | Maestro flows on a running emulator. They clear the app's data |

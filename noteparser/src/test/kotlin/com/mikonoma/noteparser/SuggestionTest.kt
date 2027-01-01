@@ -1,0 +1,225 @@
+package com.mikonoma.noteparser
+
+import com.mikonoma.noteparser.DoseAt.PartOfDay.EVENING
+import com.mikonoma.noteparser.DoseAt.PartOfDay.MORNING
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.math.BigDecimal
+import java.time.DayOfWeek
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+/** An answer as an engine gives it: three times a day every day, unless [changes] say otherwise. */
+internal fun answer(vararg changes: Pair<String, JsonElement>): String = JsonObject(
+    mapOf(
+        "kind" to JsonPrimitive("schedule"),
+        "name" to JsonNull,
+        "days" to JsonPrimitive("every_day"),
+        "weekdays" to buildJsonArray { },
+        "every_days" to JsonNull,
+        "days_on" to JsonNull,
+        "days_off" to JsonNull,
+        "doses" to buildJsonArray { },
+        "times_a_day" to JsonPrimitive(3),
+        "amount_each_time" to JsonPrimitive("1 tabletti"),
+        "for_days" to JsonNull,
+    ) + changes,
+).toString()
+
+/** Doses at stated times: "morning" or "08:00", with an amount. */
+internal fun at(vararg doses: Pair<String, String?>): Array<Pair<String, JsonElement>> = arrayOf(
+    "times_a_day" to JsonNull,
+    "amount_each_time" to JsonNull,
+    "doses" to buildJsonArray {
+        for ((at, amount) in doses) {
+            val isClock = at.any { it.isDigit() }
+            add(
+                buildJsonObject {
+                    put("at", if (isClock) "clock" else at)
+                    put("clock", if (isClock) at else null)
+                    put("amount", amount)
+                },
+            )
+        }
+    },
+)
+
+class SuggestionTest {
+    private fun schedule(json: String, note: String) = checkedSuggestion(json, note) as Suggestion.Schedule?
+
+    private fun accepts(amount: String, note: String) = assertEquals(
+        amount,
+        (schedule(answer("amount_each_time" to JsonPrimitive(amount)), note)?.doses as SuggestedDoses.TimesADay?)?.amount,
+        "$amount in: $note",
+    )
+
+    private fun refuses(json: String, note: String) = assertNull(checkedSuggestion(json, note), "$json for: $note")
+
+    private fun refusesAmount(amount: String, note: String) = refuses(answer("amount_each_time" to JsonPrimitive(amount)), note)
+
+    @Test
+    fun `an answer becomes a suggestion`() {
+        val note = "Kefalex 500 mg. 1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
+        val json = answer(
+            *at("morning" to "1 tabletti", "evening" to "2 tablettia"),
+            "name" to JsonPrimitive("Kefalex 500 mg"),
+            "for_days" to JsonPrimitive(10),
+        )
+        val doses = listOf(SuggestedDose(MORNING, "1 tabletti"), SuggestedDose(EVENING, "2 tablettia"))
+        assertEquals(Suggestion.Schedule(SuggestedDoses.AtTimes(doses), SuggestedDays.Every, 10, "Kefalex 500 mg"), checkedSuggestion(json, note))
+        assertEquals(Suggestion.Schedule(SuggestedDoses.TimesADay(3, "1 tabletti"), SuggestedDays.Every), checkedSuggestion(answer(), "1 tabletti 3 kertaa"))
+    }
+
+    @Test
+    fun `what isn't a schedule has a reason`() {
+        val reasons = mapOf(
+            "when_needed" to Suggestion.None.WHEN_NEEDED,
+            "changes_over_time" to Suggestion.None.CHANGES_OVER_TIME,
+            "no_schedule" to Suggestion.None.NO_SCHEDULE,
+        )
+        for ((kind, reason) in reasons) assertEquals(reason, checkedSuggestion(answer("kind" to JsonPrimitive(kind)), ""))
+    }
+
+    @Test
+    fun `every kind of days`() {
+        fun days(vararg changes: Pair<String, JsonElement>) = schedule(answer(*changes), "1 tabletti")?.days
+        val weekdays = buildJsonArray {
+            add(JsonPrimitive("mon"))
+            add(JsonPrimitive("sun"))
+        }
+        assertEquals(SuggestedDays.OfWeek(setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)), days("days" to JsonPrimitive("weekdays"), "weekdays" to weekdays))
+        assertEquals(SuggestedDays.Interval(2), days("days" to JsonPrimitive("every_n_days"), "every_days" to JsonPrimitive(2)))
+        val cycle = arrayOf("days" to JsonPrimitive("days_on_and_off"), "days_on" to JsonPrimitive(21), "days_off" to JsonPrimitive(7))
+        assertEquals(SuggestedDays.Cycle(21, 7), days(*cycle))
+        assertNull(days("days" to JsonPrimitive("not_stated")))
+    }
+
+    @Test
+    fun `days that make no schedule are refused`() {
+        val note = "1 tabletti"
+        refuses(answer("days" to JsonPrimitive("weekdays")), note)
+        for (days in listOf(JsonNull, JsonPrimitive(1), JsonPrimitive(366))) {
+            refuses(answer("days" to JsonPrimitive("every_n_days"), "every_days" to days), note)
+        }
+        for ((on, off) in listOf(0 to 7, 21 to 0, 366 to 7)) {
+            refuses(answer("days" to JsonPrimitive("days_on_and_off"), "days_on" to JsonPrimitive(on), "days_off" to JsonPrimitive(off)), note)
+        }
+        refuses(answer("for_days" to JsonPrimitive(0)), note)
+    }
+
+    @Test
+    fun `a day has 1 to 12 doses, each at a time of its own`() {
+        val note = "1 tabletti klo 8 ja 8:00"
+        for (count in listOf(0, 13)) refuses(answer("times_a_day" to JsonPrimitive(count)), note)
+        assertNotNull(checkedSuggestion(answer("times_a_day" to JsonPrimitive(12)), note))
+        refuses(answer(*at("08:00" to "1 tabletti", "08:00" to "1 tabletti")), note)
+        refuses(answer(*at("morning" to "1 tabletti", "morning" to "1 tabletti")), note)
+        // Neither times nor a number of them, and both.
+        refuses(answer("times_a_day" to JsonNull), note)
+        refuses(answer(*at("morning" to "1 tabletti"), "times_a_day" to JsonPrimitive(1)), note)
+    }
+
+    @Test
+    fun `what doesn't match the schema is refused`() {
+        for (json in listOf(
+            "",
+            "I can't help with that.",
+            "{}",
+            "[]",
+            answer("kind" to JsonPrimitive("daily")),
+            answer("extra" to JsonNull),
+            answer().dropLast(5),
+        )) {
+            refuses(json, "1 tabletti")
+        }
+    }
+
+    @Test
+    fun `an amount has only numbers that the note has`() {
+        accepts("1 tabletti", "1 tabletti 3 kertaa päivässä")
+        accepts("2,5 ml", "2.5 ml kolmesti")
+        accepts("1-2 tablettia", "1-2 tablettia aamuisin")
+        accepts("1 1/2 tablettia", "1½ tablettia aamuisin")
+        accepts("tabletti", "Tabletti aamuisin")
+        refusesAmount("3 tablettia", "1 tabletti aamulla")
+        refusesAmount("10 ml", "1 ml")
+        refusesAmount("1/2 tablettia", "1 tabletti, 2 kertaa")
+        refusesAmount("1 tabletti", "Aamuisin")
+    }
+
+    @Test
+    fun `numbers in words count`() {
+        accepts("1/2 tablettia", "Puolikas tabletti aamulla")
+        accepts("puolikas", "1/2 tablettia aamulla")
+        accepts("2 tablettia", "Kaksi tablettia kolmesti päivässä")
+        accepts("1 tabletti", "Yksi tabletti")
+        accepts("1/2 tablet", "Take half a tablet")
+        accepts("1 tablet", "Take a tablet three times a day")
+        accepts("two tablets", "Take 2 tablets")
+        refusesAmount("2 tablets", "Take one tablet")
+        refusesAmount("1 tablet", "Take tablets three times a day")
+        refusesAmount("2 tablettia", "Puolikas tabletti kolmesti")
+    }
+
+    @Test
+    fun `a clock time is in the note`() {
+        fun time(time: String, note: String) = (schedule(answer(*at(time to null)), note)?.doses as SuggestedDoses.AtTimes?)?.doses?.single()?.at
+        for (note in listOf("klo 8", "klo 8.00", "08:00", "at 8 am", "1 tabletti klo 8 ja 20")) {
+            assertEquals(DoseAt.Clock(LocalTime.of(8, 0)), time("08:00", note), note)
+        }
+        for (note in listOf(
+            "klo 20",
+            "klo 8 illalla",
+            "at 8 pm",
+            "8pm",
+            "8 in the evening",
+        )) {
+            assertEquals(DoseAt.Clock(LocalTime.of(20, 0)), time("20:00", note), note)
+        }
+        assertEquals(DoseAt.Clock(LocalTime.of(7, 30)), time("07:30", "klo 7.30"))
+        for (note in listOf("aamulla", "klo 9", "klo 8.30", "klo 18")) assertNull(time("08:00", note), note)
+        assertNull(time("20:00", "klo 8"))
+        assertNull(time("25:00", "klo 25"))
+    }
+
+    @Test
+    fun `a name that isn't in the note is left out`() {
+        fun name(name: String, note: String) = assertNotNull(schedule(answer("name" to JsonPrimitive(name)), note)).name
+        assertEquals("Burana  400 mg", name("Burana  400 mg", "BURANA 400 mg\n1 tabletti"))
+        assertNull(name("Panadol", "Burana, 1 tabletti"))
+        assertNull(name(" ", "Burana, 1 tabletti"))
+    }
+
+    @Test
+    fun `numbers are found as they are written`() {
+        fun numbers(vararg of: String) = of.map { BigDecimal(it).setScale(4) }.toSet()
+        assertEquals(numbers("1.5"), numbersIn("1 1/2"))
+        assertEquals(numbers("0.5", "3"), numbersIn("½ tablettia 3 kertaa"))
+        assertEquals(numbers("1", "2"), numbersIn("1-2"))
+        assertEquals(emptySet(), numbersIn("1/0"))
+        assertEquals(emptySet(), numbersIn("Ohjeen mukaan, once more".replace("once", "")))
+    }
+
+    /** The strictest provider refuses a schema that leaves a field optional or open. */
+    @Test
+    fun `the schema requires every field and allows no others`() {
+        fun check(schema: JsonObject) {
+            val properties = schema.getValue("properties").jsonObject
+            assertEquals(properties.keys, schema.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet())
+            assertEquals(JsonPrimitive(false), schema["additionalProperties"])
+        }
+        check(ANSWER_SCHEMA)
+        check(ANSWER_SCHEMA.getValue("properties").jsonObject.getValue("doses").jsonObject.getValue("items").jsonObject)
+    }
+}

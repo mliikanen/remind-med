@@ -2,27 +2,27 @@
 
 ## 1. Notes
 
-- [ ] 1.1 Add `note` to `med.db` with a migration, `Med`, `MedDraft` and `MedEditor`; test the migration, saving, and that deleting a med removes its note
-- [ ] 1.2 Add the note field to the med form, for several lines and kept as entered; processor tests
+- [x] 1.1 Add `note` to `med.db` with a migration, `Med`, `MedDraft` and `MedEditor`; test the migration, saving, and that deleting a med removes its note
+- [x] 1.2 Add the note field to the med form, for several lines and kept as entered; processor tests
 
 ## 2. The `noteparser` module
 
-- [ ] 2.1 Create the module with ktlint and detekt, and add its tests and checks to `codeQuality`, `pr-check.yml` and `docs/change-workflow.md`
-- [ ] 2.2 Add the answer's format, `Suggestion`, and the checks of design decision 4, with tests for each rule in Finnish and English
-- [ ] 2.3 Add `Engine`, `Engines.all`, `ApiKey`, the failure kinds and `NoteParser` with its HTTP client; test timeout, cancelling, no redirects and that a key is never printed, against a local server
-- [ ] 2.4 Write the shared instructions to the engines
+- [x] 2.1 Create the module with ktlint and detekt, and add its tests and checks to `codeQuality`, `pr-check.yml` and `docs/change-workflow.md`
+- [x] 2.2 Add the answer's format, `Suggestion`, and the checks of design decision 4, with tests for each rule in Finnish and English
+- [x] 2.3 Add `Engine`, `Engines.all`, `ApiKey`, the failure kinds and `NoteParser` with its HTTP client; test timeout, cancelling, no redirects and that a key is never printed, against a local server
+- [x] 2.4 Write the shared instructions to the engines
 
 ## 3. Evals
 
-- [ ] 3.1 Write the cases, held-out ones included, and the scoring with tests of its own
-- [ ] 3.2 Add the `eval` command with its report, `--model`, `--cases` and `--save`
-- [ ] 3.3 Add the test that an offered engine has current and passing results; check that it fails for an outdated prompt, a missing file and a dangerous reply
+- [x] 3.1 Write the cases, held-out ones included, and the scoring with tests of its own
+- [x] 3.2 Add the `eval` command with its report, `--model`, `--cases` and `--save`
+- [x] 3.3 Add the test that an offered engine has current and passing results; check that it fails for an outdated prompt, a missing file and a dangerous reply
 
 ## 4. Engines
 
 Each: adapter, recorded replies for the shared tests, evals of its cheaper models first, saved results, and offered only if it passes. An engine without a key to test it with stays a candidate.
 
-- [ ] 4.1 The shared tests that run for every engine
+- [x] 4.1 The shared tests that run for every engine
 - [ ] 4.2 Anthropic
 - [ ] 4.3 OpenAI
 - [ ] 4.4 Gemini

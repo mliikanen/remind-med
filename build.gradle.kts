@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.composeCompiler) apply false
+    alias(libs.plugins.kotlinJvm) apply false
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.sqldelight) apply false
     alias(libs.plugins.firebaseAppDistribution) apply false
@@ -34,5 +35,6 @@ detekt {
 tasks.register("codeQuality") {
     group = "verification"
     description = "Runs ktlint, detekt and Android lint (both app flavors)."
-    dependsOn(":ktlintCheck", ":androidApp:ktlintCheck", "detekt", ":androidApp:lintFakeDebug", ":androidApp:lintProductionDebug")
+    dependsOn(":ktlintCheck", ":androidApp:ktlintCheck", ":noteparser:ktlintCheck", "detekt")
+    dependsOn(":androidApp:lintFakeDebug", ":androidApp:lintProductionDebug")
 }
