@@ -8,6 +8,8 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
 import android.media.AudioManager.STREAM_ALARM
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
@@ -25,6 +28,8 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,6 +37,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.mikonoma.remindmed.MainActivity
 import com.mikonoma.remindmed.RemindMedApp
+import com.mikonoma.remindmed.ScriptedApproval
 import com.mikonoma.remindmed.alarm.RingingService
 import com.mikonoma.remindmed.notes.KeystoreCipher
 import org.junit.Rule
@@ -111,6 +117,29 @@ abstract class ScreenTest {
         return open(intent)
     }
 
+    /** The user approves in what stands in for the browser, which leads back to the app. */
+    protected fun approve(app: ActivityScenario<MainActivity>) {
+        val browser = open<ScriptedApproval>(openedOutside().setClass(phone, ScriptedApproval::class.java))
+        tap("Approve")
+        val link = openedOutside()
+        browser.close()
+        returnTo(app, link)
+    }
+
+    protected fun openAppWithModel(model: String = "Scripted Free", reminders: String? = null): ActivityScenario<MainActivity> {
+        val app = openApp(reminders)
+        tap("Meds")
+        tap("Settings")
+        tap("Connect Scripted")
+        approve(app)
+        see(Regex("Scripted is connected.*"))
+        tap("Choose a model")
+        tap(Regex("$model.*"))
+        see(Regex("Notes are read by $model.*"))
+        tap("Close")
+        return app
+    }
+
     protected fun <A : Activity> open(intent: Intent): ActivityScenario<A> = ActivityScenario.launch<A>(intent).also(opened::add).also {
         shadowOf(phone).clearNextStartedActivities()
     }
@@ -175,6 +204,27 @@ abstract class ScreenTest {
         // What typing changes around the field must not end it.
         waitUntil("the focus to stay in '$field'") { exists(hasWhole(text) and hasSetTextAction() and isFocused()) }
     }
+
+    /** As the keyboard moves it. */
+    protected fun focusOn(field: String, index: Int = 0) {
+        compose.onAllNodes(hasWhole(field) and hasSetTextAction())[index].performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+    }
+
+    /** Where the cursor is, in the field that has the focus. */
+    protected fun append(field: String, text: String) = compose.onNode(hasWhole(field) and hasSetTextAction() and isFocused()).performTextInput(text)
+
+    /** Now, without waiting. */
+    protected fun exists(text: String, description: String? = null) =
+        exists(if (description == null) hasWhole(text) else hasWhole(text) and isSaidToBe(description))
+
+    /** As screen readers do it, without a touch. */
+    protected fun click(text: String) {
+        show(hasWhole(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** What is drawn behind what has this text, [fromLeft] of its edge. */
+    protected fun colorBehind(text: String, fromLeft: Int = 20): Color =
+        compose.onNode(hasWhole(text) and hasClickAction()).captureToImage().run { toPixelMap()[fromLeft, height / 2] }
 
     protected fun back(app: ActivityScenario<MainActivity>) {
         compose.waitForIdle()

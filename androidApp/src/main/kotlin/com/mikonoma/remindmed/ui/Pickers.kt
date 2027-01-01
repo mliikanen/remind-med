@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.ui
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -83,13 +84,16 @@ private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOff
 
 /** One of several choices, with the whole row to tap. */
 @Composable
-fun Choice(text: String, isSelected: Boolean, isHighlighted: Boolean = false, onSelect: () -> Unit) = Highlight(isHighlighted, padding = 0.dp) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(isSelected, role = Role.RadioButton, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(isSelected, onClick = null)
-        Text(text, Modifier.weight(1f).padding(start = 16.dp))
-        if (isHighlighted) FilledInIcon(Modifier.padding(end = 12.dp))
+fun Choice(text: String, isSelected: Boolean, highlight: ValueHighlight = rememberHighlight(isOn = false) {}, onSelect: () -> Unit) =
+    Highlight(highlight.level, padding = 0.dp) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(
+                min = 48.dp,
+            ).selectable(isSelected, highlight.interactions, LocalIndication.current, role = Role.RadioButton, onClick = highlight.turningTo(onSelect)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(isSelected, onClick = null)
+            Text(text, Modifier.weight(1f).padding(start = 16.dp))
+            RowIcon(highlight)
+        }
     }
-}

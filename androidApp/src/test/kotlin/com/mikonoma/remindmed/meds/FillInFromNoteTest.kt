@@ -180,6 +180,65 @@ class FillInFromNoteTest {
     }
 
     @Test
+    fun `turning to a value removes only its highlight, and changes nothing else`() {
+        val form = form(med = null, note = "Thyroxine $note")
+        form.dispatch(MedFormIntent.FillInFromNote)
+        val filled = form.state
+        form.dispatch(MedFormIntent.Change(form.draft.copy()))
+        assertEquals(filled, form.state)
+        val (first, second) = form.draft.times.map { it.id }
+        form.dispatch(MedFormIntent.TurnTo(Highlights(fields = setOf(Highlights.Field.NAME))))
+        assertEquals(listOf("08:00", "20:00", "2 tablettia", "2 tablettia"), form.highlighted)
+        form.dispatch(MedFormIntent.TurnTo(Highlights(clockTimes = setOf(first))))
+        form.dispatch(MedFormIntent.TurnTo(Highlights(amounts = setOf(second))))
+        assertEquals(Highlights(clockTimes = setOf(second), amounts = setOf(first)), form.state.highlights)
+        assertEquals(filled, form.state.copy(highlights = filled.highlights))
+
+        // What the user turned to isn't highlighted again by the same note.
+        form.dispatch(MedFormIntent.FillInFromNote)
+        assertEquals(listOf("20:00", "2 tablettia"), form.highlighted)
+    }
+
+    @Test
+    fun `after turning to a value, undoing still works, also when Android ended the process`() {
+        val form = form()
+        val before = form.draft
+        form.dispatch(MedFormIntent.FillInFromNote)
+        form.dispatch(MedFormIntent.TurnTo(Highlights(amounts = setOf(form.draft.times.first().id))))
+        val restored = restored(form)
+        assertEquals(listOf("2 tablettia"), restored.highlighted)
+        restored.dispatch(MedFormIntent.UndoFillIn)
+        assertEquals(before to emptyList(), restored.draft to restored.highlighted)
+    }
+
+    @Test
+    fun `turning to a value doesn't end a request`() {
+        val reply = CompletableDeferred<HttpResponse>()
+        app.onNote = { reply.await() }
+        val form = form()
+        form.dispatch(MedFormIntent.FillInFromNote)
+        form.dispatch(MedFormIntent.TurnTo(Highlights(fields = setOf(Highlights.Field.NAME))))
+        assertTrue(form.state.isFillingIn)
+        reply.complete(HttpResponse(200, answer(timesADay = 2, amount = "2 tablettia")))
+        assertEquals(listOf("2 tablettia", "2 tablettia"), form.highlighted)
+    }
+
+    @Test
+    fun `got it clears every highlight and the list, and keeps the values`() {
+        val form = form()
+        form.dispatch(MedFormIntent.FillInFromNote)
+        val filled = form.draft
+        // Also those from an earlier filling.
+        form.dispatch(MedFormIntent.FillInFromNote)
+        form.dispatch(MedFormIntent.GotIt)
+        assertEquals(emptyList(), form.highlighted)
+        assertNull(form.state.fillIn)
+        form.dispatch(MedFormIntent.UndoFillIn)
+        assertEquals(filled, form.draft)
+        assertEquals(form.state, restored(form).state)
+    }
+
+    @Test
     fun `nothing to change`() {
         val form = form(note = "1 tablet 2 kertaa")
         app.onNote = { HttpResponse(200, answer(timesADay = 2, amount = "1 tablet")) }

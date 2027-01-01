@@ -21,9 +21,13 @@ See proposal.md for why. What is there now:
 
 ### 1. Focus and taps are one signal from each element
 
-Every highlighted element has a Compose interaction source, which tells both when it gets the focus and when it is pressed. One helper in `Highlight.kt` listens to it, and calls `onTurnedTo` at the first focus, or at the end of a press. A press that becomes a scroll is cancelled, so scrolling past doesn't count. A screen reader's own focus isn't the input focus, so reading doesn't count either, but its double tap does.
+Every highlighted element has a Compose interaction source, which tells both when it gets the focus and when it is pressed. One helper in `Highlight.kt` listens to it, and calls `onTurnedTo` at the first focus, or at the end of a press. A press that becomes a scroll is cancelled, so scrolling past doesn't count. A screen reader's own focus isn't the input focus, so reading doesn't count either. Its double tap does, but it calls the click without a press, so whatever has a click also tells it from there.
 
 *Alternative:* `onFocusChanged` and the click handlers. Buttons, chips and switches don't get the focus from a tap, and a field that has it already doesn't get it again, so each kind of element would need its own code.
+
+Tapping the choice that is chosen already sends a `Change` with the same draft. The processor ignores that, or it would end undo.
+
+The form scrolls below the top bar and no longer behind it. What gets the focus is scrolled to the edge, and would be hidden there just when its highlight fades.
 
 Anything in a part with several elements stands for the whole part: the days with their numbers, and being taken on its own with its wait.
 
@@ -46,7 +50,7 @@ The card asks the user to check what was filled in, and "Got it" answers that. A
 
 ### 4. One number drives the animation
 
-Each element animates one number from 1 to 0 over 300 ms, and sets it to 1 without an animation. The container's color, the content's colors, the padding and the icon's opacity all follow it, so they can't come apart. The icon keeps its place until the end, so that the text beside it doesn't jump. The card fades and shrinks in the same time.
+Each element animates one number from 1 to 0 over 300 ms, and sets it to 1 without an animation. The container's color, the content's colors, the padding and the icon's opacity all follow it, so they can't come apart. The icon's space closes along with it, so that what is beside it moves without a jump. The card fades and shrinks in the same time.
 
 What screen readers say follows the state at once, not the animation. Compose shortens animations to nothing when the phone is set to remove them.
 
@@ -54,7 +58,7 @@ What screen readers say follows the state at once, not the animation. Compose sh
 
 ## Risks / Trade-offs
 
-- [When the screen is built again, as when the phone is turned, a field can get its focus back, which would clear a highlight that the user hasn't turned to] → the highlights are in the saved state, and only what happens after the screen is shown counts. A screen test builds the screen again with a highlighted field that has the focus. Nothing is animated then either.
+- [When the screen is built again, as when the phone is turned, a field can get its focus back, which would clear a highlight that the user hasn't turned to] → the highlights are in the saved state. A screen test builds the screen again with a highlighted field that has the focus. Nothing is animated then either.
 - [The keyboard's "Next" goes to the next amount and clears its highlight, though the user may not look at it] → that is what was asked for, and the field is then on the screen with the cursor in it.
 - [Halfway through, the text's and the container's colors are closer to each other, and the text is harder to read] → it lasts a fraction of 300 ms. Look at it on the emulator in light, dark and grey.
 - [A user taps "Got it" without checking anything] → it is their choice, as saving is. Until now they could save just as well.
