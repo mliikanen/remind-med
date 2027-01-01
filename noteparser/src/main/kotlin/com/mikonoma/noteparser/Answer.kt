@@ -220,6 +220,7 @@ private fun String?.checkedAmount(note: NoteNumbers): String? {
     val amount = this?.trim().orEmpty()
     demand(numbersIn(amount).all { it in note.numbers }) { "an amount that isn't in the note" }
     demand(note.ambiguousNumbers.containsAll(ambiguousNumbersIn(amount))) { "a number that can be read in two ways, and isn't written so in the note" }
+    demand(!hasUnreadNumber(amount) || note.mentions(amount)) { "a number that can't be read, and isn't written so in the note" }
     demand(!isConcentration(amount)) { "a strength instead of an amount" }
     demand(note.units.containsAll(unitsIn(amount))) { "a unit that isn't in the note" }
     return amount.ifEmpty { null }

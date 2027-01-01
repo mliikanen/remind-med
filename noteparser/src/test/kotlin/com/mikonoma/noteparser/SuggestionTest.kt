@@ -273,11 +273,35 @@ class SuggestionTest {
             accepts("$number mg", note)
             for (other in listOf("1 mg", "1000 mg", "2.5 mg", "2500 mg", "1 000 mg")) refusesAmount(other, note)
         }
+        for (other in listOf("2 IU", "500 IU", "2500 IU")) refusesAmount(other, "2 500 IU aamulla")
+        accepts("2 500 IU", "2 500 IU aamulla")
+        accepts("2 500 IU", "2\u00A0500 IU aamulla")
+        accepts("10000 IU", "10 000 IU aamulla")
+        accepts("1250000 IU", "1 250 000 IU aamulla")
+        accepts("100 mg", "klo 8 100 mg")
         refusesAmount("1.000 mg", "1,000 mg aamulla")
         refusesAmount("1,000 mg", "1 mg aamulla")
         refusesAmount("1,000 mg", "1000 mg aamulla")
         accepts("0.125 mg", "0,125 mg aamulla")
         accepts("2.5 ml", "2,5 ml aamulla")
+    }
+
+    @Test
+    fun `a number that can't be read is only copied`() {
+        for (amount in listOf(
+            "1/0 tabletti",
+            "-1 tabletti",
+            "- 1 tabletti",
+            "a couple of tablets",
+            "tuhat tablettia",
+            "kaksituhatta tablettia",
+            "two thousand tablets",
+        )) {
+            refusesAmount(amount, "1 tabletti aamuisin")
+        }
+        accepts("two thousand IU", "Take two thousand IU every morning")
+        accepts("a couple of drops", "A couple of drops every morning")
+        accepts("1-2 tablettia", "1-2 tablettia aamulla")
     }
 
     @Test

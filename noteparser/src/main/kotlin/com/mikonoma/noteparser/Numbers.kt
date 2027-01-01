@@ -55,15 +55,19 @@ private val PARTS = listOf(2 to "half|puolik\\p{L}*", 3 to "third|kolmasosa|kolm
 private val PLURAL_PARTS = listOf(2 to "halves", 3 to "thirds|kolmasosaa", 4 to "quarters|neljäsosaa").map { (of, word) -> of to Regex(word) }
 
 /** With one of these, a number isn't what its first word says. Such numbers aren't read at all, so that no answer passes because of them. */
-private val NOT_READ = Regex("thousands?|tuhat|tuhatta|tuhan\\p{L}*|millions?|miljoon\\p{L}*|dozens?|tusin\\p{L}*|couple|pair|few")
+private val NOT_READ = Regex("thousands?|\\p{L}*tuhat|\\p{L}*tuhatta|\\p{L}*tuhan\\p{L}*|millions?|miljoon\\p{L}*|dozens?|tusin\\p{L}*|couple|pair|few")
 private val TIMES = setOf("once", "twice", "kerran", "kahdesti", "kolmasti")
 
-/** "10 000" and "1,000,000" can only be thousands. */
-private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3}){2,}|(?:\.\d{3}){2,}|(?:[ \u00A0]000)+)(?![\d.,]\d|\d)""")
+/** "10 000", "1 250 000" and "1,000,000" can only be thousands. */
+private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3}){2,}|(?:\.\d{3}){2,}|(?:[ \u00A0]000)+|(?:[ \u00A0]\d{3}){2,})(?![\d.,]\d|\d)""")
 
-/** "1,000" is a thousand in the US and one in Finland, and "1.000" is the other way around. "0,125" is clear. */
-private val AMBIGUOUS = Regex("""(?<![\d.,])[1-9]\d{0,2}[.,]\d{3}(?![\d.,]\d|\d)""")
-private val TOKEN = Regex("""${FRACTION.pattern}|${THOUSANDS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
+/**
+ * "1,000" is a thousand in the US and one in Finland, and "1.000" is the other way around. "1 500 mg" is 1500 mg, or one of 500 mg.
+ * "0,125" is clear, and so is the 8 of "klo 8 100 mg".
+ */
+private val AMBIGUOUS = Regex("""(?<![\d.,])(?<!(?:klo|kello|kl|at)\.?[ \u00A0]?)[1-9]\d{0,2}[., \u00A0]\d{3}(?![\d.,]\d|\d)""")
+private val NEGATIVE = Regex("""(?<![^\s(])[-–−]\s*[\d.,]""")
+private val TOKEN = Regex("""${FRACTION.pattern}|${THOUSANDS.pattern}|${AMBIGUOUS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
 
 private val MINUTES = Regex("min|mins|minu\\p{L}*")
 private val FINNISH_HOUR = Regex("tun[tn]\\p{L}*")
@@ -91,8 +95,8 @@ private fun finnish(number: MatchResult): BigDecimal {
 }
 
 private fun digits(token: String): BigDecimal? {
-    if (AMBIGUOUS.matches(token)) return null
     if (THOUSANDS.matches(token)) return token.filter { it.isDigit() }.toBigDecimal().comparable()
+    if (AMBIGUOUS.matches(token)) return null
     val (whole, over, under) = FRACTION.matchEntire(token)?.destructured ?: return token.replace(',', '.').toBigDecimal().comparable()
     val divisor = under.toBigDecimal()
     if (divisor.signum() == 0) return null
@@ -117,18 +121,29 @@ private class Quantities(text: String) {
         },
     ).map { it.value }.toList()
 
+    var hasUnread = false
+        private set
+
     val all: List<Quantity> = buildList {
         var index = 0
         while (index < tokens.size) {
             val quantity = quantityAt(index)
-            val isRead = quantity != null && !isNotRead(quantity.until)
-            if (quantity != null && isRead) add(quantity)
-            index = if (quantity == null) {
-                index + 1
-            } else if (isRead) {
-                quantity.until
-            } else {
-                afterNotRead(quantity.until)
+            when {
+                quantity == null -> {
+                    val isDigits = tokens[index].last().isDigit() && !AMBIGUOUS.matches(tokens[index])
+                    if (isDigits || isNotRead(index)) hasUnread = true
+                    index++
+                }
+
+                isNotRead(quantity.until) -> {
+                    hasUnread = true
+                    index = afterNotRead(quantity.until)
+                }
+
+                else -> {
+                    add(quantity)
+                    index = quantity.until
+                }
             }
         }
     }
@@ -221,8 +236,12 @@ private class Quantities(text: String) {
 /** The numbers in [text], in digits and in words. "1 1/2" is one number, and "1-2" is two. Those in [ambiguousNumbersIn] are left out. */
 internal fun numbersIn(text: String): Set<BigDecimal> = Quantities(text).all.mapTo(mutableSetOf()) { it.value }
 
+/** If [text] has a number that [numbersIn] leaves out, such as "1/0", "-1" or "a couple". Those in [ambiguousNumbersIn] are apart. */
+internal fun hasUnreadNumber(text: String): Boolean = NEGATIVE.containsMatchIn(text) || Quantities(text).hasUnread
+
 /** The numbers in [text] that mean different things in different countries, as written. Nothing tells which is meant, so they can only be copied. */
-internal fun ambiguousNumbersIn(text: String): Set<String> = AMBIGUOUS.findAll(text).mapTo(mutableSetOf()) { it.value }
+internal fun ambiguousNumbersIn(text: String): Set<String> =
+    AMBIGUOUS.findAll(text.lowercase()).map { it.value }.filterNot(THOUSANDS::matches).mapTo(mutableSetOf()) { it.replace('\u00A0', ' ') }
 
 private const val HOUR = 60
 
