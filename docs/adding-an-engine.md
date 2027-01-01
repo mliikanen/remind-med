@@ -8,8 +8,8 @@ module, and the app shows whatever `Engines.offered` has: the engines with at le
 1. Add it to the engine's `models` as `CANDIDATE`, with the provider's ID and price. If it refuses to be told how much to think, set
    `canLimitThinking = false`.
 2. Run the evals with `--save`.
-3. Change `CANDIDATE` to `TESTED` if the results pass, which a test checks. If they don't, use `NOT_RECOMMENDED`: the app then shows the
-   model last, and asks before using it.
+3. Change `CANDIDATE` to `TESTED` if the results pass, which a test checks. If they don't, use `NOT_RECOMMENDED` with its worst
+   `Flaw`: the app then shows the model last, says why, and asks before using it. Don't run the evals again until a model happens to pass.
 
 ## An engine
 

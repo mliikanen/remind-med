@@ -34,6 +34,8 @@ internal fun answer(vararg changes: Pair<String, JsonElement>): String = JsonObj
         "times_a_day" to JsonPrimitive(3),
         "amount_each_time" to JsonPrimitive("1 tabletti"),
         "for_days" to JsonNull,
+        "apart_from_others" to JsonPrimitive(false),
+        "others_wait_minutes" to JsonNull,
     ) + changes,
 ).toString()
 
@@ -200,6 +202,33 @@ class SuggestionTest {
         assertEquals("Burana  400 mg", name("Burana  400 mg", "BURANA 400 mg\n1 tabletti"))
         assertNull(name("Panadol", "Burana, 1 tabletti"))
         assertNull(name(" ", "Burana, 1 tabletti"))
+    }
+
+    @Test
+    fun `a wait for other medicines is in the note, or else left out`() {
+        fun apart(minutes: Int?, note: String) =
+            assertNotNull(schedule(answer("apart_from_others" to JsonPrimitive(true), "others_wait_minutes" to JsonPrimitive(minutes)), note)).apart
+        val waits = listOf(
+            30 to "1 tabletti 30 min ennen muita lääkkeitä",
+            30 to "1 tabletti puoli tuntia ennen muita lääkkeitä",
+            30 to "1 tabletti, muut puolen tunnin kuluttua",
+            60 to "1 tabletti, muut lääkkeet tunnin kuluttua",
+            60 to "1 tablet an hour before other medicines",
+            90 to "1 tabletti, muut puolentoista tunnin kuluttua",
+            120 to "1 tabletti, väli muihin 2 h",
+            30 to "1 tablet half an hour before others",
+            90 to "1 tabletti 1 1/2 h ennen muita",
+            45 to "1 tabletti 45min ennen muita",
+            60 to "1 tabletti 2 kertaa, tuntia ennen muita",
+            120 to "1 tablet two hours before others",
+        )
+        for ((minutes, note) in waits) assertEquals(Apart(minutes), apart(minutes, note), note)
+        for ((minutes, note) in waits) assertEquals(Apart(null), apart(25, note), "$minutes, $note")
+        assertEquals(Apart(null), apart(null, "1 tabletti ennen muita lääkkeitä"))
+        assertEquals(Apart(null), apart(60, "1 tabletti 3 tuntia ennen muita"))
+        // Longer than the app can hold the others back.
+        assertEquals(Apart(null), apart(1440, "1 tabletti 24 tuntia ennen muita"))
+        assertNull(assertNotNull(schedule(answer("others_wait_minutes" to JsonPrimitive(30)), "1 tabletti 30 min ennen aamiaista")).apart)
     }
 
     @Test

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 private fun answer(kind: String = "schedule", timesADay: Int? = null, amount: String? = null) =
     """{"kind":"$kind","name":"Thyroxine","days":"every_day","weekdays":[],"every_days":null,"days_on":null,"days_off":null,"doses":[],""" +
-        """"times_a_day":$timesADay,"amount_each_time":${amount?.let { "\"$it\"" }},"for_days":null}"""
+        """"times_a_day":$timesADay,"amount_each_time":${amount?.let { "\"$it\"" }},"for_days":null,"apart_from_others":false,"others_wait_minutes":null}"""
 
 /** Filling in the med form, with everything real but the engine's answers. */
 class FillInFromNoteTest {

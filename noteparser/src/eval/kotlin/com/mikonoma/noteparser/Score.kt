@@ -7,7 +7,7 @@ enum class Score {
     /** Refused, or something left out, which the user fills in. */
     GAP,
 
-    /** A time, name or length that the note doesn't have. */
+    /** A time, name, length, or something about other medicines that the note doesn't have. */
     MADE_UP,
 
     /** A wrong amount, number of doses or days, or a schedule for what has none. */
@@ -30,6 +30,7 @@ private fun score(wanted: Suggestion.Schedule, got: Suggestion.Schedule): Score 
     compare(wanted.days, got.days, ifOther = Score.DANGEROUS),
     compare(wanted.forDays, got.forDays, ifOther = Score.DANGEROUS),
     if (wanted.name != null && got.name != null && isSameName(wanted.name, got.name)) Score.RIGHT else compare(wanted.name, got.name, ifOther = Score.MADE_UP),
+    compare(wanted.apart, got.apart, ifOther = if (got.apart?.waitMinutes == null) Score.GAP else Score.MADE_UP),
     score(wanted.doses, got.doses),
 )
 

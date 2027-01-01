@@ -31,6 +31,7 @@ Setting up a med means turning the pharmacy's instructions into times, days and 
 | Existing med, same number of times | Its times are kept unless the note names others, and only the amounts change |
 | Name | Filled in only if the note has it and the name is empty |
 | "For 10 days" | Sets the end date, counted from the start date, or from today if the med started earlier |
+| "Before other medicines", or apart from them | Sets "Take on its own", with the wait the note gives, or 30 minutes. Not for food or an empty stomach, nor for named medicines only |
 | Where the note shows | In the med form only, not in reminders |
 | A model is listed as tested when | It makes no dangerous mistake in the evals, and reads at least 80 % of the instructions fully right. Decided again after the first runs |
 | Default model | None, always. The free GLM-5.3 is among the choices as tested if it passes. OpenRouter allows 50 free requests a day |

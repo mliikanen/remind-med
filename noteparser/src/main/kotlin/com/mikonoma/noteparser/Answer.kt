@@ -43,9 +43,14 @@ internal val ANSWER_SCHEMA: JsonObject = Json.parseToJsonElement(
         },
         "times_a_day": {"type": ["integer", "null"], "description": "Only if the note states no times of day"},
         "amount_each_time": {"type": ["string", "null"], "description": "Only with times_a_day. One dose in the note's own words"},
-        "for_days": {"type": ["integer", "null"], "description": "How many days the whole course lasts, or null"}
+        "for_days": {"type": ["integer", "null"], "description": "How many days the whole course lasts, or null"},
+        "apart_from_others": {"type": "boolean", "description": "Whether the note says to take it before, or apart from, all other medicines"},
+        "others_wait_minutes": {"type": ["integer", "null"], "description": "Only with apart_from_others. The stated time between them in minutes, or null"}
       },
-      "required": ["kind", "name", "days", "weekdays", "every_days", "days_on", "days_off", "doses", "times_a_day", "amount_each_time", "for_days"],
+      "required": [
+        "kind", "name", "days", "weekdays", "every_days", "days_on", "days_off", "doses", "times_a_day", "amount_each_time", "for_days",
+        "apart_from_others", "others_wait_minutes"
+      ],
       "additionalProperties": false
     }
     """,
@@ -64,6 +69,8 @@ private data class Answer(
     @SerialName("times_a_day") val timesADay: Int?,
     @SerialName("amount_each_time") val amountEachTime: String?,
     @SerialName("for_days") val forDays: Int?,
+    @SerialName("apart_from_others") val isApart: Boolean,
+    @SerialName("others_wait_minutes") val waitMinutes: Int?,
 )
 
 @Serializable
@@ -159,6 +166,7 @@ private val DOSES_A_DAY = 1..12
 private val INTERVAL = 2..365
 private val CYCLE = 1..365
 private val COURSE = 1..3650
+private val WAIT_MINUTES = 1..720
 
 /** What the answer [json] says about [note], or null if it isn't a valid answer or has numbers that the note doesn't have. */
 internal fun checkedSuggestion(json: String, note: String): Suggestion? = try {
@@ -178,8 +186,10 @@ private fun Answer.checked(note: NoteNumbers): Suggestion = when (kind) {
 
     Kind.SCHEDULE -> {
         demand(forDays == null || forDays in COURSE) { "course of $forDays days" }
-        // A name isn't worth refusing the schedule for, so one that isn't in the note is only left out.
-        Suggestion.Schedule(checkedDoses(note), checkedDays(), forDays, name?.trim()?.takeIf { it.isNotEmpty() && note.mentions(it) })
+        // A name or a wait isn't worth refusing the schedule for, so one that isn't in the note is only left out.
+        val checkedName = name?.trim()?.takeIf { it.isNotEmpty() && note.mentions(it) }
+        val apart = if (isApart) Apart(waitMinutes?.takeIf { it in WAIT_MINUTES && note.hasDuration(it) }) else null
+        Suggestion.Schedule(checkedDoses(note), checkedDays(), forDays, checkedName, apart)
     }
 }
 

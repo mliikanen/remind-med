@@ -76,6 +76,9 @@ The answer says only what the note says:
 | `days` | Every day, weekdays, every N days, or days on and off. Null if not stated |
 | `doses` | Either stated times (part of the day or HH:MM, with an amount), or a number of times a day with one amount |
 | `forDays` | Or null |
+| `apart` | Taken before or apart from all other medicines, with their wait in minutes if stated. Null if not stated |
+
+The last one sets "Take on its own". Food, an empty stomach, and medicines or products that are named don't count: the app would then hold back every other med because of something the note doesn't say.
 
 Turning that into times, end dates and a changed draft is pure code in the app (`MedDraft.filledIn(suggestion, today)`), with the values in proposal.md.
 
@@ -85,7 +88,7 @@ Times keep their IDs: when the number of times is the same, the existing ones ke
 
 ### 4. Checks that don't trust the answer
 
-In `NoteParser`, for every engine: it must match the schema; 1 to 12 doses a day; 2 to 365 for intervals and 1 to 365 for cycles; no clock time twice; and each number in an amount and each clock time must be in the note, where words such as "puolikas" and "half" count as their number. If one fails, the whole answer is refused, since a partly right schedule looks more reliable than it is. Only a name that isn't in the note is left out instead, as it doesn't affect the schedule.
+In `NoteParser`, for every engine: it must match the schema; 1 to 12 doses a day; 2 to 365 for intervals and 1 to 365 for cycles; no clock time twice; and each number in an amount and each clock time must be in the note, where words such as "puolikas" and "half" count as their number. If one fails, the whole answer is refused, since a partly right schedule looks more reliable than it is. Only a name, or a wait for other medicines, that isn't in the note is left out instead. The form then shows its usual wait, which the user checks.
 
 These can't catch a misread number of times or "when needed" read as daily. That is what the evals and the user's own check are for.
 
@@ -178,7 +181,7 @@ The app brings its verdicts from the evals. The provider's live list brings the 
 | Tested with this app | Passed the evals | At once, best result first |
 | Promising, not tested | Meets the demands, and is from the same maker as a tested model, at least as new and at least as expensive: likely its bigger sibling | Under "More models", cheapest first |
 | Not tested | Meets the demands, and nothing more is known | Under "More models", by maker, newest first |
-| Not recommended | Failed our evals, with the reason, such as "gave wrong doses in our tests"; or ends within 30 days | Last, and choosing it asks once to confirm |
+| Not recommended | Failed our evals, with the reason on its row, such as "Sometimes got the days wrong in our tests"; or ends within 30 days | Last, and choosing it asks once to confirm |
 | Left out | Can't hold an answer to the schema, or no company that fits our demands on privacy runs it. Each request would fail | Only a line that says how many and why |
 
 On 2027-01-01 that left 231 of OpenRouter's 351 models for text, so "More models" has a search. Their costs go from nothing to about $0.19 a note, so the cost is on every row.

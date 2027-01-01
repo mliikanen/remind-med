@@ -161,7 +161,8 @@ fun AloneSection(draft: MedDraft, onChange: (MedDraft) -> Unit) {
         if (draft.isAlone) {
             Text(stringResource(R.string.wait_label), style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MedDraft.WAITS.forEach { minutes ->
+                // A note can give another wait than these.
+                (MedDraft.WAITS + draft.waitMinutes).distinct().sorted().forEach { minutes ->
                     val label = if (minutes == 0L) stringResource(R.string.no_wait) else stringResource(R.string.wait_minutes, minutes)
                     FilterChip(draft.waitMinutes == minutes, onClick = { onChange(draft.copy(waitMinutes = minutes)) }, label = { Text(label) })
                 }

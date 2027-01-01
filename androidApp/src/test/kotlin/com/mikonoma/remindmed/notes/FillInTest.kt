@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.notes
 
+import com.mikonoma.noteparser.Apart
 import com.mikonoma.noteparser.DoseAt
 import com.mikonoma.noteparser.DoseAt.PartOfDay.AFTERNOON
 import com.mikonoma.noteparser.DoseAt.PartOfDay.BEDTIME
@@ -157,6 +158,19 @@ class FillInTest {
         assertEquals("Burana", new.filled(times(1), name = "Burana").name)
         assertEquals("Iron", existing("08:00").filled(times(1), name = "Burana").name)
         assertEquals("", new.filled(times(1)).name)
+    }
+
+    @Test
+    fun `it is taken on its own if the note says so, and otherwise as the user has set it`() {
+        fun MedDraft.filled(apart: Apart?) = assertNotNull(filledIn(Suggestion.Schedule(times(1), apart = apart), TODAY, hasOwnTimes = true))
+        fun MedDraft.alone() = if (isAlone) waitMinutes else null
+        val grouped = existing("08:00")
+        val alone = grouped.copy(isAlone = true, waitMinutes = 45)
+        assertEquals(listOf(null, 30L, 240L), listOf(null, Apart(null), Apart(240)).map { grouped.filled(it).alone() })
+        assertEquals(listOf<Long?>(45, 45, 120), listOf(null, Apart(null), Apart(120)).map { alone.filled(it).alone() })
+        assertEquals(listOf<DraftChange>(DraftChange.Alone(30)), grouped.filled(Apart(null)).changesFrom(grouped, hadOwnTimes = true))
+        assertEquals(listOf<DraftChange>(DraftChange.Alone(120)), alone.filled(Apart(120)).changesFrom(alone, hadOwnTimes = true))
+        assertEquals(emptyList(), alone.filled(Apart(null)).changesFrom(alone, hadOwnTimes = true))
     }
 
     @Test

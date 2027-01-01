@@ -29,7 +29,7 @@
 - [x] 4.7 Evaluate a few cheap paid models, which needs credit on the developer's account
 - [x] 4.8 Read OpenRouter's live lists of models and of private endpoints, and group them by design decision 9; tests with a recorded, shortened list for each group, those left out, and an end date
 - [x] 4.9 Ask a model about reasoning only if it supports that; test both requests, and evaluate one model of each kind
-- [ ] 4.10 Go through the results with the user, and settle the bar, the verdicts, and whether "promising" predicts anything
+- [x] 4.10 Go through the results with the user, and settle the bar, the verdicts, and whether "promising" predicts anything
 
 ## 5. Connecting and settings
 
@@ -49,6 +49,7 @@
 - [x] 6.3 Show the button, progress, what changed, marked times, messages and the way to the settings
 - [x] 6.4 Connect from the form the first time, let the user choose a model, and go on to fill it in; processor tests for approving, leaving without choosing, returning without approving, and a process that ended while in the browser
 - [x] 6.5 Guide the user on from each failure by the table of design decision 8, and to connecting again when the key is refused; tell a discontinued model, no company that fits and a reached spending limit apart from other failures; adapter and processor tests, including that no failure changes the model
+- [x] 6.6 Set "Take on its own" from what the note says of other medicines; tests for the wait, for keeping the user's own setting, and eval cases for when it says so and when it doesn't
 
 ## 7. End to end
 
@@ -56,7 +57,7 @@
 - [x] 7.2 Give the scripted engine a sign-in, and a free and a paid model
 - [x] 7.3 Change the Maestro area `notes` to the new flow: connecting and choosing a model with the first note, a new med filled in, an existing med changed and undone, "when needed", a busy model, no credit, a discontinued model that the settings also show, choosing a model, and disconnecting
 - [ ] 7.4 Run every Maestro area
-- [ ] 7.5 Try OpenRouter for real in the app on the emulator, with the user signing in
+- [x] 7.5 Try OpenRouter for real in the app on the emulator, with the user signing in
 
 ## 8. Docs
 

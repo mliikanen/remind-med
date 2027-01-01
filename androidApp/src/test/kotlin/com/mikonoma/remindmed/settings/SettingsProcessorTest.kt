@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.settings
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Catalogue
+import com.mikonoma.noteparser.Flaw
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.ListedModel
@@ -29,7 +30,7 @@ class SettingsProcessorTest {
     @get:Rule
     val app = TestApp()
 
-    private val careless = Model("careless", "Careless 1", Verdict.NOT_RECOMMENDED)
+    private val careless = Model("careless", "Careless 1", Verdict.NOT_RECOMMENDED, flaw = Flaw.WRONG_DAYS)
 
     private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting).apply { dispatch(SettingsIntent.Show) }
 

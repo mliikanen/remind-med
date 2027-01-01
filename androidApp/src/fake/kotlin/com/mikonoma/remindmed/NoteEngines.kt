@@ -6,6 +6,7 @@ import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Flaw
 import com.mikonoma.noteparser.Http
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
@@ -39,7 +40,7 @@ private object ScriptedEngine : Engine {
         Model("free", "Scripted Free", Verdict.TESTED, Price(0.0, 0.0)),
         Model("paid", "Scripted Paid", Verdict.TESTED, Price(0.1, 0.5)),
         Model("withdrawn", "Scripted Withdrawn", Verdict.TESTED, Price(1.0, 40.0)),
-        Model("careless", "Scripted Careless", Verdict.NOT_RECOMMENDED, Price(0.0, 0.0)),
+        Model("careless", "Scripted Careless", Verdict.NOT_RECOMMENDED, Price(0.0, 0.0), flaw = Flaw.WRONG_DAYS),
     )
     override val connection = object : Connection.SignIn {
         override val keysPage = "https://localhost/keys"
@@ -84,6 +85,7 @@ private object ScriptedEngine : Engine {
             doses = """{"at":"morning","clock":null,"amount":"1 tabletti"},{"at":"evening","clock":null,"amount":"2 tablettia"}""",
             forDays = 10,
         ),
+        "ennen muita" to answer(doses = """{"at":"morning","clock":null,"amount":"1 tabletti"}""", isApart = true),
         "3 kertaa" to answer(timesADay = 3, amount = "1 tabletti"),
         "tarvittaessa" to answer("when_needed", days = "not_stated"),
     )
@@ -95,6 +97,9 @@ private object ScriptedEngine : Engine {
         timesADay: Int? = null,
         amount: String? = null,
         forDays: Int? = null,
+        isApart: Boolean = false,
     ) = """{"kind":"$kind","name":null,"days":"$days","weekdays":[],"every_days":null,"days_on":null,"days_off":null,"doses":[$doses],""" +
-        """"times_a_day":$timesADay,"amount_each_time":${amount?.let { "\"$it\"" }},"for_days":$forDays}"""
+        """"times_a_day":$timesADay,"amount_each_time":${amount?.let {
+            "\"$it\""
+        }},"for_days":$forDays,"apart_from_others":$isApart,"others_wait_minutes":null}"""
 }

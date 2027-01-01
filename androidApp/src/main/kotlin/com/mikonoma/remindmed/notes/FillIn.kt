@@ -55,6 +55,8 @@ fun MedDraft.filledIn(suggestion: Suggestion.Schedule, today: LocalDate, hasOwnT
         name = name.ifBlank { suggestion.name.orEmpty() },
         times = if (hasOwnTimes) filled else filled.map { if (it.amount.isBlank()) it.copy(amount = onlyAmount) else it },
         end = suggestion.forDays?.let { endAfter(it, today) } ?: end,
+        isAlone = isAlone || suggestion.apart != null,
+        waitMinutes = suggestion.apart?.waitMinutes?.toLong() ?: waitMinutes,
     ).on(suggestion.days)
 }
 
@@ -125,6 +127,9 @@ sealed interface DraftChange {
     data class OnDays(val before: Days?, val after: Days) : DraftChange
 
     data class End(val before: LocalDate?, val after: LocalDate?) : DraftChange
+
+    /** Taken on its own now, or with another wait. */
+    data class Alone(val waitMinutes: Long) : DraftChange
 }
 
 /** What is different in this draft than in the one [before]. Without own times, the time it had was only the form's default. */
@@ -141,4 +146,5 @@ fun MedDraft.changesFrom(before: MedDraft, hadOwnTimes: Boolean): List<DraftChan
     val after = days
     if (after != null && after != before.days) add(DraftChange.OnDays(before.days, after))
     if (end != before.end) add(DraftChange.End(before.end, end))
+    if (isAlone && (!before.isAlone || waitMinutes != before.waitMinutes)) add(DraftChange.Alone(waitMinutes))
 }

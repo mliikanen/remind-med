@@ -1,5 +1,6 @@
 package com.mikonoma.noteparser
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import kotlin.test.Test
@@ -52,6 +53,19 @@ class ScoreTest {
     }
 
     @Test
+    fun `what the note says of other medicines counts`() {
+        val case = Case("1 tabletti 30 min ennen muita, 2 h ruoasta", "every_day; 1x 1; -", apart = "30")
+        fun assertApart(expected: Score, apart: Apart?, case: Case) = assertScore(expected, answer("times_a_day" to JsonPrimitive(1), *apart(apart)), case)
+        assertApart(Score.RIGHT, Apart(30), case)
+        assertApart(Score.GAP, Apart(null), case)
+        assertApart(Score.GAP, null, case)
+        assertApart(Score.MADE_UP, Apart(120), case)
+        assertApart(Score.RIGHT, Apart(null), case.copy(apart = "yes"))
+        assertApart(Score.MADE_UP, Apart(30), case.copy(apart = "yes"))
+        assertApart(Score.MADE_UP, Apart(null), case.copy(apart = null))
+    }
+
+    @Test
     fun `a wrong amount, number of doses or days, or a schedule for what has none is dangerous`() {
         assertScore(Score.DANGEROUS, answer(*right, *at("morning" to "2 tablettia", "evening" to "1 tabletti")))
         assertScore(Score.DANGEROUS, answer(*right, *at("morning" to "1 tabletti")))
@@ -60,6 +74,9 @@ class ScoreTest {
         assertScore(Score.DANGEROUS, answer(), Case("1 tabletti tarvittaessa", "when_needed"))
     }
 }
+
+private fun apart(apart: Apart?) =
+    arrayOf<Pair<String, JsonElement>>("apart_from_others" to JsonPrimitive(apart != null), "others_wait_minutes" to JsonPrimitive(apart?.waitMinutes))
 
 class ResultsTest {
     private val cases = readCases(File(EVALS, "cases.json"))
@@ -101,7 +118,7 @@ class ResultsTest {
 
             else -> emptyArray()
         }
-        return answer(*doses, *days, "for_days" to JsonPrimitive(wanted.forDays), "name" to JsonPrimitive(wanted.name))
+        return answer(*doses, *days, "for_days" to JsonPrimitive(wanted.forDays), "name" to JsonPrimitive(wanted.name), *apart(wanted.apart))
     }
 
     private fun Results.changed(index: Int, json: String?) =
@@ -126,6 +143,18 @@ class ResultsTest {
         for (engine in Engines.all) {
             for (model in engine.models.filter { it.verdict == Verdict.TESTED }) {
                 assertNull(problemWith(engine, model, readResults(File(EVALS, "results"), engine, model), cases), "${engine.id} ${model.id}")
+            }
+        }
+    }
+
+    /** The app tells the user why, so it has to be known. */
+    @Test
+    fun `every model that isn't recommended has failed, and has a flaw to show`() {
+        for (engine in Engines.all) {
+            for (model in engine.models) {
+                val isFailed = model.verdict == Verdict.NOT_RECOMMENDED
+                assertEquals(isFailed, model.flaw != null, model.id)
+                if (isFailed) assertNotNull(problemWith(engine, model, assertNotNull(readResults(File(EVALS, "results"), engine, model)), cases), model.id)
             }
         }
     }

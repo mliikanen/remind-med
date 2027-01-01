@@ -13,10 +13,19 @@ import java.time.LocalTime
  * - doses: times with the numbers of their amounts as in `morning 1, 20:00 1/2`, or `3x 1` if the note doesn't state times
  * - length: the number of days, or `-`
  *
+ * [apart] is set if it is taken before or apart from other medicines: the minutes that they wait, or `yes` if the note doesn't say.
+ *
  * Cases that are [heldOut] aren't looked at while working on the instructions, so they show how an engine does with new notes.
  */
 @Serializable
-data class Case(val note: String, val want: String, val name: String? = null, val text: String = "label", val heldOut: Boolean = false)
+data class Case(
+    val note: String,
+    val want: String,
+    val name: String? = null,
+    val apart: String? = null,
+    val text: String = "label",
+    val heldOut: Boolean = false,
+)
 
 fun readCases(file: File): List<Case> = Json.decodeFromString<List<Case>>(file.readText()).onEach { it.wanted() }
 
@@ -25,10 +34,12 @@ fun Case.wanted(): Suggestion {
     val parts = want.split(";").map { it.trim() }
     require(parts.size == PARTS) { "Not understood: $want" }
     val (days, doses, length) = parts
-    return Suggestion.Schedule(wantedDoses(doses), wantedDays(days), length.takeIf { it != "-" }?.toInt(), name)
+    return Suggestion.Schedule(wantedDoses(doses), wantedDays(days), length.takeIf { it != "-" }?.toInt(), name, wantedApart())
 }
 
 private const val PARTS = 3
+
+private fun Case.wantedApart() = apart?.let { Apart(if (it == "yes") null else it.toInt()) }
 
 private fun wantedDays(text: String): SuggestedDays {
     val numbers = Regex("\\d+").findAll(text).map { it.value.toInt() }.toList()

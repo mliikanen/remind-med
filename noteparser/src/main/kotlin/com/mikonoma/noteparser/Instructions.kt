@@ -30,13 +30,17 @@ name: the medicine's name and strength if the text has them, as written. Null ot
 
 for_days: how long the whole course lasts, in days. "Viikon ajan" is 7, "2 viikkoa" is 14. Null if the text doesn't say. The time between doses isn't a course.
 
-Examples, with only the fields that aren't null or empty:
+apart_from_others: true only when the text says to take it before other medicines, or apart from them all: "ennen muita lääkkeitä", "erillään muista lääkkeistä", "ei samaan aikaan muiden lääkkeiden kanssa", "not with other medicines". False when it is about food, an empty stomach or a meal, about certain medicines or products only ("ei kalkin kanssa", "not with antacids"), or about taking it after other medicines.
+others_wait_minutes: the time the text gives between it and the other medicines, in minutes: "2 tuntia" is 120, "puoli tuntia" is 30. Null if it gives none. A time that is only about food isn't it, but "30 min ennen aamiaista ja muita lääkkeitä" is 30.
+
+Examples, with only the fields that aren't null, empty or false:
 "2 kapselia 3 kertaa päivässä 8 vrk ajan." -> schedule, every_day, times_a_day 3, amount_each_time "2 kapselia", for_days 8
 "Kefalex 500 mg. 1 tabletti aamulla ja 2 tablettia illalla." -> schedule, name "Kefalex 500 mg", every_day, doses morning "1 tabletti" and evening "2 tablettia"
 "1/2 tablettia klo 9 ja klo 21." -> schedule, every_day, doses clock 09:00 "1/2 tablettia" and clock 21:00 "1/2 tablettia"
 "1 tabletti torstaisin ja sunnuntaisin aamulla." -> schedule, weekdays thu and sun, doses morning "1 tabletti"
 "1 kapseli kerran kahdessa viikossa." -> schedule, every_n_days with every_days 14, times_a_day 1, amount_each_time "1 kapseli"
 "1 tabletti päivässä 14 päivää, sitten 14 päivän tauko, ja alusta." -> schedule, days_on_and_off with days_on 14 and days_off 14, times_a_day 1, amount_each_time "1 tabletti"
+"1 tabletti aamulla, muut lääkkeet aikaisintaan tunnin kuluttua." -> schedule, every_day, doses morning "1 tabletti", apart_from_others, others_wait_minutes 60
 "1 tabletti tarvittaessa kipuun, enintään 2 kertaa päivässä." -> when_needed
 "3 tablettia päivässä 3 päivän ajan, sitten 2 tablettia päivässä." -> changes_over_time
 "Ohjeen mukaan." -> no_schedule"""

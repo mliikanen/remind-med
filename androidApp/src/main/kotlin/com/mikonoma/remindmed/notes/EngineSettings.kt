@@ -49,6 +49,7 @@ data class EngineItem(
     val problem: LastingProblem?,
 ) {
     val isConnected get() = keyEnding != null
+    val flaw get() = models.find { it.id == model?.id }?.flaw
     val isModelTested get() = models.any { it.id == model?.id && it.verdict == Verdict.TESTED }
 }
 

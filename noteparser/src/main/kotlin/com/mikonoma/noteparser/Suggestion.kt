@@ -5,11 +5,21 @@ import java.time.LocalTime
 
 /** What a note says, and nothing more. Choosing what it leaves open is up to the app. */
 sealed interface Suggestion {
-    data class Schedule(val doses: SuggestedDoses, val days: SuggestedDays? = null, val forDays: Int? = null, val name: String? = null) : Suggestion
+    /** [apart] is null if the note says nothing of other medicines. */
+    data class Schedule(
+        val doses: SuggestedDoses,
+        val days: SuggestedDays? = null,
+        val forDays: Int? = null,
+        val name: String? = null,
+        val apart: Apart? = null,
+    ) : Suggestion
 
     /** The note describes something that isn't a schedule, for this reason. */
     enum class None : Suggestion { WHEN_NEEDED, CHANGES_OVER_TIME, NO_SCHEDULE }
 }
+
+/** Taken before or apart from all other medicines. [waitMinutes] is how long those wait, or null if the note doesn't say. */
+data class Apart(val waitMinutes: Int?)
 
 sealed interface SuggestedDays {
     data object Every : SuggestedDays

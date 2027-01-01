@@ -28,3 +28,12 @@ appId: com.mikonoma.remindmed.fake.debug
 - assertVisible: "1 tabletti 3 kertaa"
 - scrollUntilVisible:
     element: "1 tablet"
+# A note that keeps it apart from other meds sets that too.
+- tapOn: "Note"
+- eraseText
+- inputText: "1 tabletti aamulla ennen muita"
+- hideKeyboard
+- tapOn: "Fill in from note"
+- assertVisible: "Taken on its own, and other meds wait 30 min"
+- scrollUntilVisible:
+    element: "Other meds wait"

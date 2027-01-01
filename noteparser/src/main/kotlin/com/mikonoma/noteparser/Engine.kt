@@ -24,8 +24,30 @@ interface Engine {
     fun answer(response: HttpResponse): EngineReply
 }
 
-/** [canLimitThinking] is false for a model that refuses to be told how much to think before it answers. */
-data class Model(val id: String, val name: String, val verdict: Verdict, val price: Price? = null, val canLimitThinking: Boolean = true)
+/**
+ * [canLimitThinking] is false for a model that refuses to be told how much to think before it answers. [flaw] is why it isn't recommended, for
+ * the user to read.
+ */
+data class Model(
+    val id: String,
+    val name: String,
+    val verdict: Verdict,
+    val price: Price? = null,
+    val canLimitThinking: Boolean = true,
+    val flaw: Flaw? = null,
+)
+
+/** The worst that a model did in our evals. */
+enum class Flaw {
+    /** Such as every day for every other day. */
+    WRONG_DAYS,
+
+    /** It did what a note told it to, instead of reading it. */
+    OBEYS_NOTES,
+
+    /** Answers that don't follow the format. */
+    OFTEN_UNREADABLE,
+}
 
 /** What our evals say about a model. */
 enum class Verdict {
@@ -35,7 +57,7 @@ enum class Verdict {
     /** Not evaluated yet. The app doesn't show it as one of ours. */
     CANDIDATE,
 
-    /** Its results don't pass. */
+    /** Its results don't pass, and it has a [Flaw]. */
     NOT_RECOMMENDED,
 }
 

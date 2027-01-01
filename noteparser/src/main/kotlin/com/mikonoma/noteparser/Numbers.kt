@@ -12,7 +12,8 @@ private val FRACTIONS = mapOf("½" to "1/2", "¼" to "1/4", "¾" to "3/4", "⅓"
 
 /** The beginnings of number words, as both languages inflect or join them, such as "puolikkaan" and "kahdesti". */
 private val WORDS = listOf(
-    "1/2" to listOf("puolik", "puoli ", "puolet", "puolta", "half", "halv"),
+    "1/2" to listOf("puolik", "puoli ", "puolen ", "puolet", "puolta", "half", "halv"),
+    "1.5" to listOf("puolitoista", "puolentoista"),
     "1/4" to listOf("neljännes", "neljänneks", "quarter"),
     "1" to listOf("yks", "yhden", "yhtä", "one ", "single", "kerran", "once"),
     "2" to listOf("kaks", "kahden", "kahta", "kahde", "two ", "twice"),
@@ -31,6 +32,9 @@ private val ARTICLE = Regex("""(?<!\p{L})(?<!half )(?<!half of )(?<!quarter )(?<
 private val NUMBER = Regex("""(?:(\d+) )?(\d+)/(\d+)|\d+(?:[.,]\d+)?""")
 private val CLOCK = Regex("""(?<!\d)(\d{1,2})(?:[:.](\d{2}))?(?!\d)""")
 private val AFTER_NOON = Regex("""(?<!\p{L})(ilta|illa|illoin|ip(?!\p{L})|pm(?!\p{L})|p\.m|evening|afternoon|night|bedtime)|(?<=\d)pm""")
+
+/** With the word before its unit: "30 min", "1 1/2 h", "half an hour", "puoli tuntia". */
+private val DURATION = Regex("""(?:\d+ (?=\d)|half )?[^\s]*\s*(min|tun(?=[tn])|hour|hr|timm|h(?!\p{L}))\p{L}*""")
 
 private fun String.normalized() = FRACTIONS.entries.fold(lowercase()) { text, (sign, fraction) ->
     text.replace(Regex("(?<=\\d)$sign"), " $fraction").replace(sign, fraction)
@@ -77,6 +81,17 @@ internal class NoteNumbers(private val note: String) {
     }
 
     fun hasTime(time: LocalTime) = time in times
+
+    private val durations: Set<BigDecimal> = DURATION.findAll(note.normalized()).flatMapTo(mutableSetOf()) { match ->
+        val unit = match.groupValues[1]
+        val minutes = (if (unit == "min") 1 else MINUTES).toBigDecimal()
+        // "An hour" is often only "tunti" in Finnish.
+        val counts = numbersIn(match.value).ifEmpty { if (unit == "tun") setOf(BigDecimal.ONE) else emptySet() }
+        counts.map { (it * minutes).comparable() }
+    }
+
+    /** With its unit, so that the 1 of "1 tablet" isn't an hour. */
+    fun hasDuration(minutes: Int) = minutes.toBigDecimal().comparable() in durations
 
     fun mentions(name: String) = note.simplified().contains(name.simplified())
 

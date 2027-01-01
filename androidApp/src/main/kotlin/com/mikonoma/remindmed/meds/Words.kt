@@ -77,6 +77,7 @@ class Words(
         is DraftChange.TimeRemoved -> texts.text(R.string.change_removed, dose(change.before))
         is DraftChange.OnDays -> change.before?.let { texts.text(R.string.change, days(it), days(change.after)) } ?: days(change.after)
         is DraftChange.End -> texts.text(R.string.change_end, end(change.before), end(change.after))
+        is DraftChange.Alone -> texts.text(R.string.change_alone, "${change.waitMinutes}")
     }
 
     private fun dose(time: DraftTime) = listOf(time(time.time), time.amount.trim()).filter { it.isNotEmpty() }.joinToString()

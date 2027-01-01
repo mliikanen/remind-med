@@ -58,7 +58,7 @@ fun offers(own: List<Model>, listing: Listing?, today: LocalDate): List<Offer> {
             listed.ends != null && listed.ends < today.plusDays(SOON_DAYS) -> Suitability.NOT_RECOMMENDED
             else -> known?.verdict?.suitability ?: if (tested.any(listed::isSiblingOf)) Suitability.PROMISING else Suitability.UNTESTED
         }
-        val model = Model(listed.id, known?.name ?: listed.name, known?.verdict ?: Verdict.CANDIDATE, listed.price, listed.canLimitThinking)
+        val model = Model(listed.id, known?.name ?: listed.name, known?.verdict ?: Verdict.CANDIDATE, listed.price, listed.canLimitThinking, known?.flaw)
         listed to Offer(model, suitability, listed.maker, listed.ends)
     }.sortedWith(
         compareBy<Pair<ListedModel, Offer>> { it.second.suitability }

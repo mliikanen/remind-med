@@ -34,10 +34,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mikonoma.noteparser.Flaw
 import com.mikonoma.noteparser.Offer
 import com.mikonoma.noteparser.Price
 import com.mikonoma.noteparser.Suitability
 import com.mikonoma.remindmed.R
+import com.mikonoma.remindmed.notes.EngineItem
 import com.mikonoma.remindmed.settings.LiveList
 import com.mikonoma.remindmed.settings.ModelsEffect
 import com.mikonoma.remindmed.settings.ModelsIntent
@@ -62,7 +64,16 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
         AlertDialog(
             onDismissRequest = { processor.dispatch(ModelsIntent.DontConfirm) },
             title = { Text(stringResource(R.string.use_anyway_title, offer.model.name)) },
-            text = { Text(stringResource(if (offer.ends == null) R.string.use_anyway_text else R.string.use_anyway_ends)) },
+            text = {
+                Text(
+                    listOfNotNull(
+                        offer.model.flaw?.let {
+                            flawText(it) + " " + stringResource(R.string.use_anyway_text)
+                        },
+                        offer.ends?.let { stringResource(R.string.use_anyway_ends) },
+                    ).joinToString("\n\n"),
+                )
+            },
             confirmButton = { TextButton(onClick = { processor.dispatch(ModelsIntent.Confirm) }) { Text(stringResource(R.string.use_anyway)) } },
             dismissButton = { TextButton(onClick = { processor.dispatch(ModelsIntent.DontConfirm) }) { Text(stringResource(R.string.cancel)) } },
         )
@@ -143,7 +154,27 @@ private fun ModelRow(offer: Offer, isChosen: Boolean, onChoose: () -> Unit) = Ro
     Column(Modifier.padding(start = 16.dp)) {
         Text(offer.model.name)
         Hint(listOfNotNull(offer.maker, costText(offer.model.price)).joinToString(" · "))
+        offer.model.flaw?.let { Hint(flawText(it)) }
         offer.ends?.let { Hint(stringResource(R.string.model_ends, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))) }
+    }
+}
+
+@Composable
+private fun flawText(flaw: Flaw) = stringResource(
+    when (flaw) {
+        Flaw.WRONG_DAYS -> R.string.flaw_wrong_days
+        Flaw.OBEYS_NOTES -> R.string.flaw_obeys_notes
+        Flaw.OFTEN_UNREADABLE -> R.string.flaw_often_unreadable
+    },
+)
+
+/** About the chosen model, unless it has passed our evals. */
+@Composable
+fun ModelWarning(service: EngineItem) {
+    val flaw = service.flaw
+    when {
+        flaw != null -> Text(flawText(flaw) + " " + stringResource(R.string.use_anyway_text))
+        !service.isModelTested -> Text(stringResource(R.string.model_untested))
     }
 }
 

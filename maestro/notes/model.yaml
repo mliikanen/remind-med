@@ -33,7 +33,7 @@ appId: com.mikonoma.remindmed.fake.debug
 - scrollUntilVisible:
     element: "Scripted Careless"
 - tapOn: "Scripted Careless"
-- assertVisible: "It made too many mistakes in our tests.*"
+- assertVisible: "Sometimes got the days wrong in our tests. Check all.*"
 - tapOn: "Cancel"
 - scrollUntilVisible:
     element: "Search models"

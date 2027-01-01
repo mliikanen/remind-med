@@ -68,6 +68,21 @@ The system SHALL keep the form's value for what the note doesn't say. Where a ti
 - **WHEN** the form has a name and the note mentions another
 - **THEN** the name stays as it is
 
+### Requirement: Kept apart from other meds
+When the note says to take the med before, or apart from, all other medicines, the system SHALL set it to be taken on its own, with the wait that the note gives. It SHALL NOT do so because of food, an empty stomach, or medicines that the note names.
+
+#### Scenario: With a wait
+- **WHEN** the note says "1 tabletti aamulla, tunti ennen muita lääkkeitä"
+- **THEN** the med is set to be taken on its own, with other meds waiting 60 minutes, and this is among the changes shown
+
+#### Scenario: Without a wait
+- **WHEN** the note of a new med says "1 tabletti aamulla ennen muita lääkkeitä"
+- **THEN** the med is set to be taken on its own, with the usual wait of 30 minutes
+
+#### Scenario: Only about food
+- **WHEN** the note says "1 tabletti aamulla tyhjään vatsaan, 30 min ennen aamiaista"
+- **THEN** whether the med is taken on its own stays as it was
+
 ### Requirement: Answers that don't match the note are refused
 The system SHALL refuse an amount or a clock time whose numbers aren't in the note, and an answer that doesn't make a valid schedule. It SHALL then leave the form as it was and say that the note couldn't be read.
 

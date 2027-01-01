@@ -77,7 +77,7 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (fillIn) {
                 is FillIn.Done -> {
-                    if (state.service?.isModelTested == false) Text(stringResource(R.string.model_untested))
+                    state.service?.let { ModelWarning(it) }
                     Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
                 }
 
