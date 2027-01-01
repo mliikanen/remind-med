@@ -57,6 +57,10 @@ class AlarmStore(driver: SqlDriver) {
         )
     }.also { saved = it }
 
+    /** Every dose of [med] on record that was planned until [until], however old. */
+    fun dosesOf(med: MedId, until: LocalDateTime): List<DoseId> =
+        queries.selectPlannedUntil(med.value, until.toString()).executeAsList().map { doseId(med.value, it) }
+
     /** Writes what differs from the state last loaded or saved. Doses older than that state stay as they are. */
     fun save(state: AlarmState) {
         queries.transaction {

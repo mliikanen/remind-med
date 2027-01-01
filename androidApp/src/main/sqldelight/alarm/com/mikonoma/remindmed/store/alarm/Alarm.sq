@@ -58,6 +58,9 @@ DELETE FROM doseTime WHERE med = ?;
 selectRecentDoses:
 SELECT * FROM dose WHERE status = 'UNANSWERED' OR planned >= :since ORDER BY planned, rowid;
 
+selectPlannedUntil:
+SELECT planned FROM dose WHERE med = ? AND planned <= :until;
+
 replaceDose:
 INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter) VALUES (?, ?, ?, ?, ?, ?);
 

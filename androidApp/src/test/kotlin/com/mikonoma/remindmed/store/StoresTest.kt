@@ -9,6 +9,7 @@ import com.mikonoma.remindmed.MedEditor
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
 import com.mikonoma.remindmed.reminder.AlarmState
+import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.Days
 import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
@@ -265,14 +266,17 @@ class MedEditorTest {
     private val now = DAY.atTime(12, 0).toInstant(ZoneOffset.UTC)
     private val morning = LocalTime.of(8, 0)
 
-    private fun <T> Databases.edit(limit: Limit = Limit(Int.MAX_VALUE), use: (MedEditor, ReminderEngine, MedStore) -> T): T =
-        open("alarm.db", AlarmDatabase.Schema).use { alarms ->
-            open("med.db", MedDatabase.Schema).use { names ->
-                val engine = ReminderEngine(AlarmStore(StoppingDriver(alarms, limit)), device, { ReminderRules() }, { now }, { ZoneOffset.UTC })
-                val meds = MedStore(StoppingDriver(names, limit))
-                use(MedEditor(engine, meds), engine, meds)
-            }
+    private fun <T> Databases.edit(
+        limit: Limit = Limit(Int.MAX_VALUE),
+        now: Instant = this@MedEditorTest.now,
+        use: (MedEditor, ReminderEngine, MedStore) -> T,
+    ): T = open("alarm.db", AlarmDatabase.Schema).use { alarms ->
+        open("med.db", MedDatabase.Schema).use { names ->
+            val engine = ReminderEngine(AlarmStore(StoppingDriver(alarms, limit)), device, { ReminderRules() }, { now }, { ZoneOffset.UTC })
+            val meds = MedStore(StoppingDriver(names, limit))
+            use(MedEditor(engine, meds), engine, meds)
         }
+    }
 
     private fun prepared() = Databases(folder.newFolder()).apply {
         edit { editor, engine, _ ->
@@ -327,6 +331,28 @@ class MedEditorTest {
 
     @Test
     fun `deleting can stop anywhere, and keeps the details`() = stoppedAnywhere(emptySet(), { it.delete(med) }) { _, meds -> keepsMorningDose(meds) }
+
+    @Test
+    fun `doses from long ago keep their details too`() {
+        val changes = listOf<(MedEditor) -> Unit>(
+            { it.save(Med(med, "Iron plus", mapOf(morning to "3 tablets")), Schedule(med, listOf(DoseTime("t1", morning)), DAY)) },
+            { it.delete(med) },
+        )
+        val old = DoseId(med, DAY.atTime(morning))
+        for (change in changes) {
+            val databases = prepared()
+            databases.edit { _, engine, _ -> engine.answer(setOf(old), Answer.TAKEN) }
+            databases.edit(now = now.plus(Duration.ofDays(60))) { editor, engine, _ ->
+                engine.wake()
+                assertTrue(engine.state.value.doses.none { it.id == old })
+                change(editor)
+            }
+            databases.edit { _, engine, meds ->
+                assertTrue(engine.dosesOf(med, old.planned).contains(old))
+                assertEquals(DoseDetails("Iron", "1 tablet"), meds.detailsOf(AlarmState(doses = listOf(Dose(old))))[old])
+            }
+        }
+    }
 
     @Test
     fun `a finished edit leaves no old amounts`() {

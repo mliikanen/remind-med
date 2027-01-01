@@ -3,6 +3,7 @@ package com.mikonoma.remindmed.alarm
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.AlarmStore
@@ -57,6 +58,10 @@ class ReminderEngine(
         }
 
     fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, zone -> rules().answer(state, doses, answer, now, zone) }
+
+    /** Every dose of [med] on record that was planned until [until], also those too old for [state]. */
+    @Synchronized
+    fun dosesOf(med: MedId, until: LocalDateTime): List<DoseId> = store.dosesOf(med, until)
 
     fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
 

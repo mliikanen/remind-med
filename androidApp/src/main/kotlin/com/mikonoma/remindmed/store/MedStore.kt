@@ -49,12 +49,12 @@ class MedStore(driver: SqlDriver) {
     private fun List<Schedule>.revisions() = associate { it.med to it.revision }
 
     /**
-     * Keeps the name and amount that each dose of [state] has now, unless they were kept before. Needed before a med changes, and only
-     * with the engine's current state.
+     * Keeps the name and amount that each dose of [state], and of [older] ones, has now, unless they were kept before. Needed before a
+     * med changes, and only with the engine's current state.
      */
-    fun keepDetails(state: AlarmState) = queries.transaction {
+    fun keepDetails(state: AlarmState, older: List<DoseId> = emptyList()) = queries.transaction {
         val revisions = state.schedules.revisions()
-        state.doses.forEach { (id) ->
+        (state.doses.map { it.id } + older).forEach { id ->
             revisions[id.med]?.let { queries.keepDetails(planned = id.planned.toString(), med = id.med.value, revision = it) }
         }
     }
