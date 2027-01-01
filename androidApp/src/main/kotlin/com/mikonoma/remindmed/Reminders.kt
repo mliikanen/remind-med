@@ -1,0 +1,87 @@
+package com.mikonoma.remindmed
+
+import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.meds.Overview
+import com.mikonoma.remindmed.reminder.AlarmState
+import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.reminder.Timing
+import com.mikonoma.remindmed.store.MedStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+
+/**
+ * What the screens and the notification show, and what the user can do from them. It joins the engine's state with the names in
+ * [meds], which is null until the phone is first unlocked after a restart.
+ */
+class Reminders(
+    private val engine: ReminderEngine,
+    private val meds: StateFlow<MedStore?>,
+    private val timing: () -> Timing,
+    private val scope: CoroutineScope,
+    private val now: () -> Instant = Instant::now,
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    /** Runs one thing at a time. */
+    private val edits: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+) {
+    private val edited = MutableStateFlow(0)
+
+    /** What the active reminder is doing, without the moment it takes [reminder] to read the names. */
+    val phase: StateFlow<Phase> = engine.state.map { it.phase }.stateIn(scope, SharingStarted.Eagerly, engine.state.value.phase)
+
+    val reminder: StateFlow<ReminderView> = combine(engine.state, meds, ::view)
+        .stateIn(scope, SharingStarted.Eagerly, view(engine.state.value, meds.value))
+
+    private val latestOverview = combine(engine.state, meds, edited, minutes()) { state, meds, _, _ -> meds?.let { overview(state, it) } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+
+    /** What the day and the meds look like, from when that is known, kept up to date. */
+    val overview: Flow<Overview> = latestOverview.filterNotNull()
+
+    fun answer(doses: Set<DoseId>, answer: Answer) = engine.answer(doses, answer)
+
+    fun snooze() = engine.snooze()
+
+    /** Changes meds, one change at a time, even if the screen that asked for it is left. */
+    fun edit(change: MedEditor.() -> Unit) {
+        scope.launch(edits) {
+            MedEditor(engine, meds.value ?: return@launch).change()
+            edited.update { it + 1 }
+        }
+    }
+
+    private fun view(state: AlarmState, meds: MedStore?) = state.toView(meds?.detailsOf(state), timing().snoozeStep)
+
+    private fun overview(state: AlarmState, meds: MedStore): Overview {
+        val details = meds.detailsOf(state)
+        return Overview(state, meds.meds(state.schedules), details, timing().group, now(), zone())
+    }
+
+    /** Now, and at the start of each minute, so that a screen left open follows the clock into the next day. */
+    private fun minutes() = flow {
+        while (true) {
+            emit(Unit)
+            delay(MINUTE - now().toEpochMilli() % MINUTE)
+        }
+    }
+
+    private companion object {
+        const val MINUTE = 60_000L
+    }
+}

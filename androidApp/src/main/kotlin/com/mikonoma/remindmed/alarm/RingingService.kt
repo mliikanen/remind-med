@@ -24,7 +24,7 @@ import androidx.core.net.toUri
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.REMINDER_CHANNEL
 import com.mikonoma.remindmed.ReminderView
-import com.mikonoma.remindmed.app
+import com.mikonoma.remindmed.graph
 import com.mikonoma.remindmed.reminder.Phase
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -42,8 +42,8 @@ class RingingService : Service() {
     // Otherwise the display timed out in another app, and the ringing screen takes over (design decision 5).
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (app.engine.state.value.phase !is Phase.Ringing) return
-            if (RingingActivity.isInFront) app.engine.snooze() else openRingingScreen()
+            if (graph.engine.state.value.phase !is Phase.Ringing) return
+            if (RingingActivity.isInFront) graph.engine.snooze() else openRingingScreen()
         }
     }
 
@@ -63,11 +63,13 @@ class RingingService : Service() {
             startSound()
             // Only after startForeground, which Android requires even if the reminder has ended by now.
             scope.launch {
-                app.engine.state.first { it.phase !is Phase.Ringing }
+                graph.engine.state.first { it.phase !is Phase.Ringing }
                 stopSelf()
             }
             scope.launch {
-                app.reminder.collect { if (it.isRinging) getSystemService(NotificationManager::class.java).notify(notificationId, notification(it)) }
+                graph.reminders.reminder.collect {
+                    if (it.isRinging) getSystemService(NotificationManager::class.java).notify(notificationId, notification(it))
+                }
             }
         }
         // Not sticky: the scheduled alarm restarts the sound if the process dies (design decision 3).
@@ -86,7 +88,7 @@ class RingingService : Service() {
     /** Android opens a full-screen intent only for a new notification, so each call posts under the other of two IDs. */
     private fun openRingingScreen() {
         notificationId = if (notificationId == FIRST_NOTIFICATION_ID) SECOND_NOTIFICATION_ID else FIRST_NOTIFICATION_ID
-        startForeground(notificationId, notification(app.reminder.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+        startForeground(notificationId, notification(graph.reminders.reminder.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
     }
 
     private fun notification(reminder: ReminderView): Notification {

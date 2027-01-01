@@ -1,5 +1,9 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.ScopedArtifacts
 import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -84,6 +88,50 @@ run {
     tasks.matching { it.name.matches(Regex("package(Production|Fake)Release(Bundle)?")) }.configureEach { dependsOn(checkReleaseSigning) }
 }
 
+/** Fails if a release would contain Kide's debug server, or the network permission that only the server needs (docs/debugging.md). */
+abstract class CheckReleaseContents : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val jars: ListProperty<RegularFile>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val directories: ListProperty<Directory>
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val classes = jars.get().flatMap { jar -> ZipFile(jar.asFile).use { zip -> zip.entries().asSequence().map { it.name }.toList() } } +
+            directories.get().flatMap { directory -> directory.asFileTree.files.map { it.relativeTo(directory.asFile).invariantSeparatorsPath } }
+        // Otherwise this looked in the wrong place.
+        check(classes.any { it == "org/fuusio/kide/presentation/PresentationProcessor.class" }) { "Kide itself isn't in the release." }
+        val found = classes.filter { it.startsWith("org/fuusio/kide/devtools/") }
+        if (found.isNotEmpty()) throw GradleException("The release contains Kide's debug tools, such as ${found.first()}.")
+        if ("android.permission.INTERNET" in manifest.get().asFile.readText()) throw GradleException("The release has the network permission.")
+        report.get().asFile.writeText("${classes.size} classes and files checked\n")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val check = tasks.register<CheckReleaseContents>("check${name}Contents") {
+            manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            report.set(layout.buildDirectory.file("reports/release-contents/${variant.name}.txt"))
+        }
+        variant.artifacts.forScope(ScopedArtifacts.Scope.ALL).use(check)
+            .toGet(ScopedArtifact.CLASSES, CheckReleaseContents::jars, CheckReleaseContents::directories)
+        // So that no release is ever built without it.
+        tasks.matching { it.name in setOf("package$name", "package${name}Bundle") }.configureEach { dependsOn(check) }
+    }
+}
+
 // Two stores, split by sensitivity (design decision 7).
 sqldelight {
     databases {
@@ -102,15 +150,19 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
-    implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.androidx.navigation3.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.kide)
+    implementation(libs.kide.navigation)
+    // Lets a computer read and control the running app, so it must never be in a release (CheckReleaseContents).
+    debugImplementation(libs.kide.devtools)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.sqldelight.android.driver)
+    testImplementation(libs.kide.test)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.sqldelight.sqlite.driver)
 }

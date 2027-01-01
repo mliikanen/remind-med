@@ -1,0 +1,124 @@
+package com.mikonoma.remindmed.today
+
+import com.mikonoma.remindmed.Phone
+import com.mikonoma.remindmed.Problem
+import com.mikonoma.remindmed.TestApp
+import com.mikonoma.remindmed.TestApp.Companion.DAY
+import com.mikonoma.remindmed.TestApp.Companion.dose
+import com.mikonoma.remindmed.meds.DoseState
+import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.Phase
+import org.junit.Rule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class TodayProcessorTest {
+    @get:Rule
+    val app = TestApp()
+
+    private val phone = object : Phone {
+        var found = listOf(Problem.VOLUME)
+        var isAhead = false
+
+        override fun problems() = found
+
+        override fun isNotificationQuestionAhead() = isAhead
+
+        override fun onNotificationsExplained() {
+            isAhead = false
+        }
+    }
+    private val processor by lazy { TodayProcessor(app.reminders, phone) }
+
+    private fun states() = processor.state.day?.groups.orEmpty().flatMap { it.doses }.associate { it.name to it.state }
+
+    @Test
+    fun `without meds`() {
+        val day = assertNotNull(processor.state.day)
+        assertEquals(DAY, day.date)
+        assertFalse(day.hasMeds)
+        assertNull(day.next)
+    }
+
+    @Test
+    fun `a due dose is in the reminder only, until it is answered`() {
+        app.add("Iron", "08:00", "20:00")
+        assertTrue(processor.state.reminder.doses.isEmpty())
+        assertEquals(DAY.atTime(8, 0), processor.state.day?.next)
+
+        app.moveTo("08:00")
+        assertEquals(listOf("Iron"), processor.state.reminder.meds?.map { it.name })
+        assertEquals(mapOf("Iron" to DoseState.UPCOMING), states())
+
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
+        assertTrue(processor.state.reminder.doses.isEmpty())
+        assertEquals(listOf(DoseState.TAKEN, DoseState.UPCOMING), processor.state.day?.groups?.map { it.doses.single().state })
+        assertEquals(true, processor.state.day?.hasMore)
+    }
+
+    @Test
+    fun `nothing more once the last dose is answered`() {
+        app.add("Iron", "08:00")
+        app.moveTo("08:00")
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.SKIPPED))
+        assertEquals(false, processor.state.day?.hasMore)
+        assertEquals(mapOf("Iron" to DoseState.SKIPPED), states())
+    }
+
+    @Test
+    fun `snooze`() {
+        app.add("Iron", "08:00")
+        app.moveTo("08:00")
+        assertTrue(processor.state.reminder.isRinging)
+        processor.dispatch(TodayIntent.Snooze)
+        assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+    }
+
+    @Test
+    fun `left open, it follows the clock into the next day`() {
+        processor.state
+        app.moveTo("00:00", DAY.plusDays(1))
+        assertEquals(DAY.plusDays(1), processor.state.day?.date)
+    }
+
+    @Test
+    fun `before the first unlock there are no names, and nothing of the day`() {
+        app.add("Iron", "08:00")
+        app.lock()
+        app.moveTo("08:00")
+        assertNull(processor.state.day)
+        assertEquals(setOf(dose("Iron", "08:00")), processor.state.reminder.doses)
+        assertNull(processor.state.reminder.meds)
+        app.unlock()
+        assertEquals(listOf("Iron"), processor.state.reminder.meds?.map { it.name })
+        assertNotNull(processor.state.day)
+    }
+
+    @Test
+    fun `problems wait until notifications are explained and asked for`() {
+        phone.isAhead = true
+        val effects = app.effectsOf(processor)
+        processor.dispatch(TodayIntent.CheckPhone)
+        assertTrue(processor.state.isExplainingNotifications)
+        assertEquals(emptyList(), processor.state.problems)
+
+        processor.dispatch(TodayIntent.AllowNotifications)
+        assertFalse(processor.state.isExplainingNotifications)
+        assertEquals(listOf<TodayEffect>(TodayEffect.AskForNotifications), effects)
+
+        // As after Android's question.
+        processor.dispatch(TodayIntent.CheckPhone)
+        assertEquals(listOf(Problem.VOLUME), processor.state.problems)
+        processor.dispatch(TodayIntent.Fix(Problem.VOLUME))
+        assertEquals<TodayEffect>(TodayEffect.ShowSettings(Problem.VOLUME), effects.last())
+
+        phone.found = emptyList()
+        processor.dispatch(TodayIntent.CheckPhone)
+        assertEquals(emptyList(), processor.state.problems)
+    }
+}
