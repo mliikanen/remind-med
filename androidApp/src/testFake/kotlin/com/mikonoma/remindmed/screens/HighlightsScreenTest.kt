@@ -166,6 +166,37 @@ class HighlightsScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `it also fades from a choice that is no longer chosen`() {
+        fillIn()
+        see("Every day")
+        see("Every few days")
+        val color = { colorBehind("Every few days", fromLeft = 4) }
+        val full = color()
+        val half = halfwayAfter("Every day", color)
+        see("Every few days")
+        assertTrue(half.distanceTo(full) > 0.01 && half.distanceTo(color()) > 0.01, "$full, $half, ${color()}")
+    }
+
+    @Test
+    fun `the icon also fades from a wait that is no longer chosen`() {
+        fillIn()
+        see("45 min")
+        val full = widthOf("30 min")
+        val half = halfwayAfter("45 min") { widthOf("30 min") }
+        assertTrue(half in widthOf("30 min") + 2..full - 2, "$full, $half, ${widthOf("30 min")}")
+    }
+
+    private fun <T> halfwayAfter(choosing: String, look: () -> T): T {
+        compose.mainClock.autoAdvance = false
+        click(choosing)
+        compose.mainClock.advanceTimeBy(FADE_MS / 2)
+        return look().also {
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+        }
+    }
+
+    @Test
     fun `what is typed while it fades is kept`() {
         fillIn()
         focusOn("Days from one to the next")

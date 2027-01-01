@@ -50,7 +50,9 @@ The card asks the user to check what was filled in, and "Got it" answers that. A
 
 ### 4. One number drives the animation
 
-Each element animates one number from 1 to 0 over 300 ms, and sets it to 1 without an animation. The container's color, the content's colors, the padding and the icon's opacity all follow it, so they can't come apart. The icon shrinks along with it, so that what is beside it moves without a jump. The card fades and shrinks in the same time.
+Each element animates one number from 1 to 0 over 300 ms, and sets it to 1 without an animation. The container's color, the content's colors, the padding and the icon's opacity all follow it, so they can't come apart. The icon shrinks along with it, so that what is beside it moves without a jump. In a text field it is a suffix, as a trailing icon has a minimum width.
+
+An option or chip keeps its own highlight when another one is chosen, so that it fades there too. The card fades and shrinks in the same time.
 
 Material's text fields animate to a new color by themselves, which would make them later than the rest, both when a highlight comes and when it goes. While there is a highlight, they get a motion scheme that changes colors at once, so that they follow the number too.
 

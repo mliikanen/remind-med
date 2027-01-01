@@ -44,9 +44,9 @@ fun FilledInIcon(modifier: Modifier = Modifier, description: String? = stringRes
 
 /** The icon with its [space] around, which shrinks while it fades, so that what is beside it moves without a jump. */
 @Composable
-private fun FadingIcon(highlight: ValueHighlight, space: PaddingValues) {
+internal fun FadingIcon(highlight: ValueHighlight, space: PaddingValues, isSilent: Boolean = false) {
     if (highlight.level == 0f) return
-    val description = if (highlight.isOn) stringResource(R.string.filled_in_value) else null
+    val description = if (highlight.isShown && !isSilent) stringResource(R.string.filled_in_value) else null
     Box(
         Modifier.alpha(highlight.level).layout { measurable, constraints ->
             val icon = measurable.measure(constraints.copy(minWidth = 0))
@@ -130,7 +130,7 @@ fun ValueChip(text: String, isChosen: Boolean, highlight: ValueHighlight, onClic
     isChosen,
     highlight.turningTo(onClick),
     label = {
-        if (isChosen) FadingIcon(highlight, PaddingValues(end = 8.dp))
+        FadingIcon(highlight, PaddingValues(end = 8.dp))
         Text(text)
     },
     interactionSource = highlight.interactions,

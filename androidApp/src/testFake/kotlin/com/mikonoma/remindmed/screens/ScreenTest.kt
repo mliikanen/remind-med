@@ -228,6 +228,8 @@ abstract class ScreenTest {
     protected fun colorBehind(text: String, index: Int = 0, fromLeft: Int = 20): Color =
         compose.onAllNodes(hasWhole(text) and hasClickAction())[index].captureToImage().run { toPixelMap()[fromLeft, height / 2] }
 
+    protected fun widthOf(text: String): Int = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().size.width
+
     protected fun back(app: ActivityScenario<MainActivity>) {
         compose.waitForIdle()
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }

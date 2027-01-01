@@ -62,12 +62,7 @@ fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormHi
             Choice(
                 stringResource(kind.label),
                 isChosen,
-                if (isChosen) {
-                    highlights.of(Field.DAYS)
-                } else {
-                    rememberHighlight(isOn = false) {
-                    }
-                },
+                highlights.of(Field.DAYS, isChosen),
             ) { onChange(draft.copy(kind = kind)) }
         }
         if (draft.kind != DaysKind.EVERY_DAY) Highlight(highlights.of(Field.DAYS).level) { WhichDays(draft, highlights, words, onChange) }
@@ -105,21 +100,24 @@ private fun Weekdays(chosen: Set<DayOfWeek>, highlights: FormHighlights, words: 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
             val isChosen = day in chosen
-            ValueChip(words.weekday(day), isChosen, highlights.of(Field.DAYS)) { onChange(if (isChosen) chosen - day else chosen + day) }
+            ValueChip(words.weekday(day), isChosen, highlights.of(Field.DAYS, isChosen)) { onChange(if (isChosen) chosen - day else chosen + day) }
         }
     }
 }
 
 @Composable
-private fun NumberField(@StringRes label: Int, number: String, highlight: ValueHighlight, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
-    number,
-    onChange,
-    modifier.filledInState(highlight),
-    label = { Text(stringResource(label)) },
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-    interactionSource = highlight.interactions,
-)
+private fun NumberField(@StringRes label: Int, number: String, highlight: ValueHighlight, modifier: Modifier, onChange: (String) -> Unit) =
+    HighlightedField(highlight.level) {
+        OutlinedTextField(
+            number,
+            onChange,
+            modifier.filledInState(highlight),
+            label = { Text(stringResource(label)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            interactionSource = highlight.interactions,
+        )
+    }
 
 private enum class EditedDate { FIRST, LAST }
 
@@ -196,7 +194,9 @@ fun AloneSection(draft: MedDraft, highlights: FormHighlights, onChange: (MedDraf
                 // A note can give another wait than these.
                 (MedDraft.WAITS + draft.waitMinutes).distinct().sorted().forEach { minutes ->
                     val label = if (minutes == 0L) stringResource(R.string.no_wait) else stringResource(R.string.wait_minutes, minutes)
-                    ValueChip(label, draft.waitMinutes == minutes, highlights.of(Field.ALONE)) { onChange(draft.copy(waitMinutes = minutes)) }
+                    ValueChip(label, draft.waitMinutes == minutes, highlights.of(Field.ALONE, draft.waitMinutes == minutes)) {
+                        onChange(draft.copy(waitMinutes = minutes))
+                    }
                 }
             }
         }
