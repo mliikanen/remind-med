@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import org.junit.Test
+import java.time.Duration
 
 class RingingScreenTest : ScreenTest() {
     /** Waits until the ringing screen has closed itself, and removes it as Android does then. */
@@ -62,6 +63,22 @@ class RingingScreenTest : ScreenTest() {
         see(Regex("Rings again at .*"))
         tap("Take all")
         see("Nothing due")
+    }
+
+    @Test
+    fun `snoozed it rings again, asking only for what is unanswered`() {
+        val ringing = ringFor("-1: Vitamin D, Magnesium")
+        tap("Taken", under = "Vitamin D")
+        dontSee("Vitamin D")
+        tap("Snooze 10 minutes")
+        see("Rings again at 12:10")
+        ringing.awaitClosed()
+        pass(Duration.ofMinutes(10))
+        ring()
+        see("Due 11:59")
+        see("Magnesium")
+        dontSee("Vitamin D")
+        dontSee("Rings again at 12:10")
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 
 class TodayScreenTest : ScreenTest() {
     @Test
@@ -11,6 +12,7 @@ class TodayScreenTest : ScreenTest() {
         openApp()
         see("Today")
         see("No meds yet")
+        dontSee(Regex(".*(not allowed|are off|at its lowest).*"))
     }
 
     @Test
@@ -20,7 +22,7 @@ class TodayScreenTest : ScreenTest() {
         tap("Taken", under = "Iron")
         tap("Skip")
         see("Nothing due")
-        see(Regex("Next reminder: .*"))
+        see("Next reminder: today at 12:15")
         see("Taken")
         see("Skipped")
         see("Upcoming")
@@ -38,12 +40,18 @@ class TodayScreenTest : ScreenTest() {
 
     @Test
     fun `others wait for a med taken on its own, and after it`() {
-        openApp(reminders = "-2: Thyroxine/2; -1: Iron, Zinc")
+        val app = openApp(reminders = "-2: Thyroxine/2; -1: Iron, Zinc")
         see("2 more meds wait until you have taken this one")
         dontSee("Take all")
         tap("Taken")
         see(Regex("2 meds are waiting until .*"))
         see("Nothing due")
+        app.close()
+        pass(Duration.ofSeconds(2))
+        ring()
+        tap("Taken", under = "Iron")
+        dontSee("Iron")
+        see("Zinc")
     }
 
     @Test
@@ -54,6 +62,14 @@ class TodayScreenTest : ScreenTest() {
         tap("Continue")
         dontSee("Allow reminders")
         see("No meds yet")
+    }
+
+    @Test
+    fun `full-screen alarms that aren't allowed show a warning that leads to the setting`() {
+        NotificationsOfPhone.canUseFullScreen = false
+        openApp()
+        tap("Fix", under = "Full-screen alarms are not allowed, so reminders can't show over the lock screen.")
+        openedOutside()
     }
 
     @Test

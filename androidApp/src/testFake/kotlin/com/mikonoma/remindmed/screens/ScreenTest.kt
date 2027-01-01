@@ -30,6 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.mikonoma.remindmed.MainActivity
+import com.mikonoma.remindmed.RemindMedApp
 import com.mikonoma.remindmed.alarm.RingingService
 import com.mikonoma.remindmed.notes.KeystoreCipher
 import org.junit.Rule
@@ -49,11 +50,13 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowSettings
 import java.io.File
+import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
-import java.util.TimeZone
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /**
@@ -62,7 +65,13 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w411dp-h914dp-xxhdpi", shadows = [ReversingCipher::class], instrumentedPackages = ["com.mikonoma.remindmed.notes"])
+@Config(
+    application = AppWithTestClock::class,
+    sdk = [36],
+    qualifiers = "w411dp-h914dp-xxhdpi",
+    shadows = [ReversingCipher::class, NotificationsOfPhone::class],
+    instrumentedPackages = ["com.mikonoma.remindmed.notes"],
+)
 abstract class ScreenTest {
     val compose = createEmptyComposeRule()
 
@@ -71,7 +80,7 @@ abstract class ScreenTest {
     val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
 
     protected val phone: Application get() = RuntimeEnvironment.getApplication()
-    private val zone = TimeZone.getDefault()
+    private val clock get() = phone as AppWithTestClock
     private val opened = mutableListOf<ActivityScenario<*>>()
     private var ringing: ServiceController<RingingService>? = null
 
@@ -82,18 +91,16 @@ abstract class ScreenTest {
     }
 
     private fun setUpPhone() {
-        // Where it is around noon now, so that no test runs into midnight.
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(NOON - Instant.now().atOffset(ZoneOffset.UTC).hour)))
         ShadowSettings.set24HourTimeFormat(true)
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
         shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        NotificationsOfPhone.canUseFullScreen = true
         phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
     }
 
     private fun closeApp() {
         opened.asReversed().forEach { it.close() }
         ringing?.destroy()
-        TimeZone.setDefault(zone)
     }
 
     /** Opens the app, with the arguments that flows give it (`TestControls`). */
@@ -107,10 +114,19 @@ abstract class ScreenTest {
         shadowOf(phone).clearNextStartedActivities()
     }
 
+    /** Time passes only here. What becomes due by then happens when the alarm [ring]s. */
+    protected fun pass(time: Duration) {
+        clock.time += time
+    }
+
     /** The scheduled alarm goes off, and Android opens the ringing screen over the lock screen. */
     protected fun ring(): ActivityScenario<Activity> {
+        ringing?.let { before ->
+            waitForPhone("the sound to end") { shadowOf(before.get()).isStoppedBySelf }
+            before.destroy()
+        }
         val alarms = shadowOf(phone.getSystemService(AlarmManager::class.java))
-        waitForPhone("an alarm that is due") { alarms.peekNextScheduledAlarm()?.let { it.triggerAtMs <= System.currentTimeMillis() } == true }
+        waitForPhone("an alarm that is due") { alarms.peekNextScheduledAlarm()?.let { it.triggerAtMs <= clock.time.toEpochMilli() } == true }
         alarms.fireAlarm(checkNotNull(alarms.peekNextScheduledAlarm()))
         waitForPhone("the ringing service") { shadowOf(phone).peekNextStartedService() != null }
         ringing = Robolectric.buildService(RingingService::class.java, shadowOf(phone).nextStartedService).create().startCommand(0, 1)
@@ -213,7 +229,6 @@ abstract class ScreenTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val STEP_MS = 20L
-        const val NOON = 12
     }
 }
 
@@ -243,6 +258,25 @@ private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).o
 private fun SemanticsNode.hasBeside(text: String) = children.any { text in it.texts() } && SemanticsActions.ScrollBy !in config
 
 private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allTexts() }).filter(String::isNotEmpty).joinToString(" | ")
+
+/** The app with a clock that only the test moves, from noon on a Monday. */
+class AppWithTestClock : RemindMedApp() {
+    @Volatile
+    var time: Instant = LocalDateTime.of(2027, 1, 11, 12, 0).atZone(ZoneId.systemDefault()).toInstant()
+
+    override fun now() = time
+}
+
+/** Robolectric itself always says that full-screen alarms aren't allowed. */
+@Implements(NotificationManager::class)
+class NotificationsOfPhone : ShadowNotificationManager() {
+    @Implementation
+    fun canUseFullScreenIntent() = canUseFullScreen
+
+    companion object {
+        var canUseFullScreen = true
+    }
+}
 
 /** Robolectric has no secure hardware to keep a key in, so only Maestro covers the real one. */
 @Implements(KeystoreCipher::class)

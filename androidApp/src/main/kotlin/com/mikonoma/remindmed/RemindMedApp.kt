@@ -9,11 +9,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import com.mikonoma.remindmed.ui.registerScreens
+import java.time.Instant
 
 const val REMINDER_CHANNEL = "reminders"
 
-class RemindMedApp : Application() {
-    val graph by lazy { AppGraph(this) }
+open class RemindMedApp : Application() {
+    /** Screen tests replace it. */
+    protected open fun now(): Instant = Instant.now()
+
+    val graph by lazy { AppGraph(this, ::now) }
 
     override fun onCreate() {
         super.onCreate()
