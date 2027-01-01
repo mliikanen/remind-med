@@ -52,6 +52,8 @@ The card asks the user to check what was filled in, and "Got it" answers that. A
 
 Each element animates one number from 1 to 0 over 300 ms, and sets it to 1 without an animation. The container's color, the content's colors, the padding and the icon's opacity all follow it, so they can't come apart. The icon's space closes along with it, so that what is beside it moves without a jump. The card fades and shrinks in the same time.
 
+Material's text fields animate to a new color by themselves, which would make them later than the rest, both when a highlight comes and when it goes. While there is a highlight, they get a motion scheme that changes colors at once, so that they follow the number too.
+
 What screen readers say follows the state at once, not the animation. Compose shortens animations to nothing when the phone is set to remove them.
 
 *Alternative:* `animateColorAsState` for every color. There are about ten in the color scheme of a highlight, each with an animation of its own.
@@ -60,6 +62,6 @@ What screen readers say follows the state at once, not the animation. Compose sh
 
 - [When the screen is built again, as when the phone is turned, a field can get its focus back, which would clear a highlight that the user hasn't turned to] → the highlights are in the saved state. A screen test builds the screen again with a highlighted field that has the focus. Nothing is animated then either.
 - [The keyboard's "Next" goes to the next amount and clears its highlight, though the user may not look at it] → that is what was asked for, and the field is then on the screen with the cursor in it.
-- [Halfway through, the text's and the container's colors are closer to each other, and the text is harder to read] → it lasts a fraction of 300 ms. Look at it on the emulator in light, dark and grey.
+- [Halfway through, the text and its background pass through the same color, in the grey theme exactly] → the text's color changes in the middle fifth of the way, so that it can't be read only for a moment.
 - [A user taps "Got it" without checking anything] → it is their choice, as saving is. Until now they could save just as well.
 - [The tap that clears the highlight also moves the layout, as the padding goes] → the element itself keeps its structure and focus. A screen test taps and types at once.

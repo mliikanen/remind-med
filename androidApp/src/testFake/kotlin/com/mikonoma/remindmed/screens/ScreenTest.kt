@@ -219,12 +219,14 @@ abstract class ScreenTest {
 
     /** As screen readers do it, without a touch. */
     protected fun click(text: String) {
-        show(hasWhole(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        val it = hasWhole(text) and hasClickAction()
+        // Scrolling needs the clock to go on.
+        (if (compose.mainClock.autoAdvance) show(it) else compose.onNode(it)).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     /** What is drawn behind what has this text, [fromLeft] of its edge. */
-    protected fun colorBehind(text: String, fromLeft: Int = 20): Color =
-        compose.onNode(hasWhole(text) and hasClickAction()).captureToImage().run { toPixelMap()[fromLeft, height / 2] }
+    protected fun colorBehind(text: String, index: Int = 0, fromLeft: Int = 20): Color =
+        compose.onAllNodes(hasWhole(text) and hasClickAction())[index].captureToImage().run { toPixelMap()[fromLeft, height / 2] }
 
     protected fun back(app: ActivityScenario<MainActivity>) {
         compose.waitForIdle()

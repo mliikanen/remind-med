@@ -13,21 +13,16 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,6 +32,8 @@ import kotlin.math.roundToInt
 // How a value looks that was filled in from the note: a color, and an icon for those who don't see its difference. The layout around a value
 // is the same without its highlight, as that goes away at the first tap, which must not take the focus from the field.
 
+private const val TEXT_FROM = 0.4f
+private const val TEXT_TO = 0.6f
 private val ICON_SIZE = 18.dp
 
 /** Screen readers say what the icon means together with the value that it is beside. */
@@ -68,23 +65,30 @@ fun RowIcon(highlight: ValueHighlight) = FadingIcon(highlight, PaddingValues(end
 @Composable
 fun ColorsOnHighlight(level: Float, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val text = textLevel(level)
     val (container, on) = scheme.tertiaryContainer to scheme.onTertiaryContainer
     val onHighlight = scheme.copy(
-        primary = lerp(scheme.primary, on, level),
-        onPrimary = lerp(scheme.onPrimary, container, level),
-        secondaryContainer = lerp(scheme.secondaryContainer, on, level),
-        onSecondaryContainer = lerp(scheme.onSecondaryContainer, container, level),
-        onSurface = lerp(scheme.onSurface, on, level),
-        onSurfaceVariant = lerp(scheme.onSurfaceVariant, on, level),
-        outline = lerp(scheme.outline, on, level),
-        outlineVariant = lerp(scheme.outlineVariant, on, level),
+        primary = lerp(scheme.primary, on, text),
+        onPrimary = lerp(scheme.onPrimary, container, text),
+        secondaryContainer = lerp(scheme.secondaryContainer, on, text),
+        onSecondaryContainer = lerp(scheme.onSecondaryContainer, container, text),
+        onSurface = lerp(scheme.onSurface, on, text),
+        onSurfaceVariant = lerp(scheme.onSurfaceVariant, on, text),
+        outline = lerp(scheme.outline, on, text),
+        outlineVariant = lerp(scheme.outlineVariant, on, text),
     )
     MaterialTheme(onHighlight, content = content)
 }
 
+/**
+ * Of the colors on the highlight. The background and what is on it may pass through the same color, so the latter changes faster, halfway:
+ * it can't be read only for a moment.
+ */
+internal fun textLevel(level: Float) = ((level - TEXT_FROM) / (TEXT_TO - TEXT_FROM)).coerceIn(0f, 1f)
+
 /** Nothing of it is left at 0, and until then it has its own color, and not a darker one. */
 @Composable
-private fun containerAt(level: Float) = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = level)
+internal fun containerAt(level: Float) = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = level)
 
 /** Around a part of the form. */
 @Composable
@@ -93,7 +97,7 @@ fun Highlight(level: Float, padding: Dp = 12.dp, content: @Composable ColumnScop
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = containerAt(level),
-        contentColor = lerp(LocalContentColor.current, MaterialTheme.colorScheme.onTertiaryContainer, level),
+        contentColor = lerp(LocalContentColor.current, MaterialTheme.colorScheme.onTertiaryContainer, textLevel(level)),
     ) {
         Column(Modifier.padding(padding * level), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
@@ -105,7 +109,7 @@ fun ValueButton(text: String, highlight: ValueHighlight, style: TextStyle = Mate
     highlight.turningTo(onClick),
     colors = ButtonDefaults.textButtonColors(
         containerAt(highlight.level),
-        lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onTertiaryContainer, highlight.level),
+        lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onTertiaryContainer, textLevel(highlight.level)),
     ),
     interactionSource = highlight.interactions,
 ) {
@@ -124,30 +128,3 @@ fun ValueChip(text: String, isChosen: Boolean, highlight: ValueHighlight, onClic
     },
     interactionSource = highlight.interactions,
 )
-
-/** Of a text field. With an error it looks as without a highlight. Its label is on what is around the field, so it keeps its color. */
-@Composable
-fun highlightColors(level: Float): TextFieldColors {
-    val scheme = MaterialTheme.colorScheme
-    val on = { color: Color -> lerp(color, scheme.onTertiaryContainer, level) }
-    return OutlinedTextFieldDefaults.colors(
-        focusedTextColor = on(scheme.onSurface),
-        unfocusedTextColor = on(scheme.onSurface),
-        focusedContainerColor = containerAt(level),
-        unfocusedContainerColor = containerAt(level),
-        focusedTrailingIconColor = scheme.onTertiaryContainer,
-        unfocusedTrailingIconColor = scheme.onTertiaryContainer,
-        cursorColor = on(scheme.primary),
-        focusedBorderColor = on(scheme.primary),
-        unfocusedBorderColor = on(scheme.outline),
-    )
-}
-
-/** For the end of a text field. Its icon is silent, as screen readers wouldn't read a description in a field: [filledInState] is for them. */
-fun highlightIcon(level: Float): (@Composable () -> Unit)? = if (level > 0f) ({ FilledInIcon(Modifier.alpha(level), description = null) }) else null
-
-@Composable
-fun Modifier.filledInState(highlight: ValueHighlight): Modifier {
-    val description = stringResource(R.string.filled_in_value)
-    return if (highlight.isOn) semantics { stateDescription = description } else this
-}

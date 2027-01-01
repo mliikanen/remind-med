@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ActivityScenario
 import com.mikonoma.remindmed.MainActivity
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.test.assertTrue
 
 private const val FILLED_IN = "Filled in from the note"
@@ -89,27 +90,56 @@ class HighlightsScreenTest : ScreenTest() {
         for (value in values) see(value)
     }
 
+    private fun colorOfTime() = colorBehind("20:00")
+
+    private fun colorOfAmount() = colorBehind("Amount", index = 1, fromLeft = 8)
+
     @Test
-    fun `a highlight is there at once, and fades`() {
+    fun `the highlight of a button fades`() = fades(::colorOfTime) { click("20:00") }
+
+    @Test
+    fun `the highlight of a field fades`() = fades(::colorOfAmount) { focusOn("Amount", index = 1) }
+
+    // Material's text fields have color animations of their own, which would make this one late.
+    @Test
+    fun `a button and a field fade together`() {
         fillIn()
         see("20:00")
-        val full = colorBehind("20:00")
+        val full = listOf(colorOfTime(), colorOfAmount())
         compose.mainClock.autoAdvance = false
-        click("20:00")
+        click("Got it")
         compose.mainClock.advanceTimeBy(FADE_MS / 2)
-        val half = colorBehind("20:00")
-        compose.mainClock.advanceTimeBy(FADE_MS)
-        val none = colorBehind("20:00")
+        val half = listOf(colorOfTime(), colorOfAmount())
         compose.mainClock.autoAdvance = true
-        assertTrue(full.distanceTo(none) > 0.05, "$full, $none")
-        for (end in listOf(full, none)) assertTrue(half.distanceTo(end) in 0.01..full.distanceTo(none) - 0.01, "$full, $half, $none")
+        see("20:00")
+        val none = listOf(colorOfTime(), colorOfAmount())
+        val (time, amount) = List(2) { half[it].distanceTo(none[it]) / full[it].distanceTo(none[it]) }
+        assertTrue(time in 0.1..0.9 && abs(time - amount) < 0.03, "left of the time's: $time, of the amount's: $amount")
+    }
+
+    private fun fades(color: () -> Color, turnTo: () -> Unit) {
+        fillIn()
+        see("20:00")
+        val full = color()
+        compose.mainClock.autoAdvance = false
+        turnTo()
+        compose.mainClock.advanceTimeBy(FADE_MS / 2)
+        val half = color()
+        compose.mainClock.advanceTimeBy(FADE_MS / 2 + 50)
+        val none = color()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertTrue(none.distanceTo(color()) < 0.01, "not over in time: $none, ${color()}")
+        val all = full.distanceTo(none)
+        assertTrue(all > 0.05, "$full, $none")
+        for (end in listOf(full, none)) assertTrue(half.distanceTo(end) > all / 4, "$full, $half, $none")
     }
 
     @Test
     fun `a highlight that comes back is whole at once`() {
         fillIn()
         see("20:00")
-        val full = colorBehind("20:00")
+        val full = listOf(colorOfTime(), colorOfAmount())
         tap("Undo")
         dontSee("20:00")
         compose.mainClock.autoAdvance = false
@@ -119,9 +149,9 @@ class HighlightsScreenTest : ScreenTest() {
             exists("20:00", FILLED_IN)
         }
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
-        val first = colorBehind("20:00")
+        val first = listOf(colorOfTime(), colorOfAmount())
         compose.mainClock.autoAdvance = true
-        assertTrue(first.distanceTo(full) < 0.01, "$first, $full")
+        for ((a, b) in first zip full) assertTrue(a.distanceTo(b) < 0.01, "$first, $full")
     }
 
     @Test
@@ -138,7 +168,7 @@ class HighlightsScreenTest : ScreenTest() {
         dontSee("Every few days", FILLED_IN)
     }
 
-    private fun Color.distanceTo(other: Color) = listOf(red - other.red, green - other.green, blue - other.blue).sumOf { kotlin.math.abs(it).toDouble() }
+    private fun Color.distanceTo(other: Color) = listOf(red - other.red, green - other.green, blue - other.blue).sumOf { abs(it).toDouble() }
 
     private companion object {
         const val FADE_MS = 300L

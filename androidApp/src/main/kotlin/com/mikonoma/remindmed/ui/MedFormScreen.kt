@@ -110,19 +110,21 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
 }
 
 @Composable
-private fun NameField(name: String, highlight: ValueHighlight, isMissing: Boolean, onChange: (String) -> Unit) = OutlinedTextField(
-    name,
-    onChange,
-    Modifier.fillMaxWidth().filledInState(highlight),
-    label = { Text(stringResource(R.string.name)) },
-    trailingIcon = highlightIcon(highlight.level),
-    interactionSource = highlight.interactions,
-    colors = highlightColors(highlight.level),
-    isError = isMissing,
-    supportingText = if (isMissing) ({ Text(stringResource(R.string.problem_no_name)) }) else null,
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-)
+private fun NameField(name: String, highlight: ValueHighlight, isMissing: Boolean, onChange: (String) -> Unit) = HighlightedField(highlight.level) {
+    OutlinedTextField(
+        name,
+        onChange,
+        Modifier.fillMaxWidth().filledInState(highlight),
+        label = { Text(stringResource(R.string.name)) },
+        trailingIcon = highlightIcon(highlight.level),
+        interactionSource = highlight.interactions,
+        colors = highlightColors(highlight.level),
+        isError = isMissing,
+        supportingText = if (isMissing) ({ Text(stringResource(R.string.problem_no_name)) }) else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    )
+}
 
 @Composable
 private fun TimesSection(draft: MedDraft, state: MedFormState, highlights: FormHighlights, words: Words, onChange: (MedDraft) -> Unit) {
@@ -190,17 +192,19 @@ private fun TimeCard(time: DraftTime, timeText: String, highlights: FormHighligh
 }
 
 @Composable
-private fun AmountField(amount: String, highlight: ValueHighlight, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
-    amount,
-    onChange,
-    modifier.filledInState(highlight),
-    label = { Text(stringResource(R.string.amount)) },
-    placeholder = { Text(stringResource(R.string.amount_hint)) },
-    trailingIcon = highlightIcon(highlight.level),
-    singleLine = true,
-    interactionSource = highlight.interactions,
-    colors = highlightColors(highlight.level),
-)
+private fun AmountField(amount: String, highlight: ValueHighlight, modifier: Modifier, onChange: (String) -> Unit) = HighlightedField(highlight.level) {
+    OutlinedTextField(
+        amount,
+        onChange,
+        modifier.filledInState(highlight),
+        label = { Text(stringResource(R.string.amount)) },
+        placeholder = { Text(stringResource(R.string.amount_hint)) },
+        trailingIcon = highlightIcon(highlight.level),
+        singleLine = true,
+        interactionSource = highlight.interactions,
+        colors = highlightColors(highlight.level),
+    )
+}
 
 @Composable
 private fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) = AlertDialog(
