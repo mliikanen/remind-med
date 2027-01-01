@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.MedsProcessor
 import com.mikonoma.remindmed.meds.MedsState
 import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.settings.ModelsProcessor
 import com.mikonoma.remindmed.settings.SettingsProcessor
 import com.mikonoma.remindmed.today.TodayProcessor
@@ -130,7 +131,7 @@ class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcess
 class ModelsNavKey(private val graph: AppGraph) : ScreenNavKey<ModelsProcessor> {
     override val serialKey = "models"
 
-    override fun createProcessor() = ModelsProcessor(graph.engineSettings, graph.parser)
+    override fun createProcessor() = ModelsProcessor(graph.engineSettings, graph.parser) { graph.now().local(graph.zone()).toLocalDate() }
 
     override val screen: @Composable (ScreenContext<ModelsProcessor>) -> Unit = { context ->
         ModelsScreen(context.processor, onClose = { ifOnTop(context) { onBack() } })

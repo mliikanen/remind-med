@@ -33,8 +33,8 @@ class ReminderEngine(
     private val store: AlarmStore,
     private val device: AlarmDevice,
     private val rules: () -> ReminderRules,
-    private val now: () -> Instant = Instant::now,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val now: () -> Instant,
+    private val zone: () -> ZoneId,
 ) {
     /** From when on recorded doses are in the state. */
     private var loadedSince = since(now(), zone())

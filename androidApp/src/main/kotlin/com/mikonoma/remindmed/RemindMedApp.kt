@@ -10,14 +10,15 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.mikonoma.remindmed.ui.registerScreens
 import java.time.Instant
+import java.time.ZoneId
 
 const val REMINDER_CHANNEL = "reminders"
 
 open class RemindMedApp : Application() {
-    /** Screen tests replace it. */
+    /** The only place that reads the clock. Everything else is given this, so that tests can give their own. */
     protected open fun now(): Instant = Instant.now()
 
-    val graph by lazy { AppGraph(this, ::now) }
+    val graph by lazy { AppGraph(this, ::now, ZoneId::systemDefault) }
 
     override fun onCreate() {
         super.onCreate()

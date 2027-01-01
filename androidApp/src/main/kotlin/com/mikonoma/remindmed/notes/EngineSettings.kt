@@ -73,7 +73,7 @@ class EngineSettings(
     private val engines: List<Engine>,
     private val saved: SavedSetup,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant,
 ) {
     private val changes = MutableStateFlow(0)
     private val writing = Mutex()

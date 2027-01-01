@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Rule
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -36,7 +38,10 @@ class RingingProcessorTest {
     fun `it opens ringing even if what the screens show is still behind`() {
         app.add("Iron", "08:00")
         // Nothing that runs in the background gets its turn.
-        val behind = Reminders(app.engine, MutableStateFlow(null), { Timing() }, CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())))
+        val behind =
+            Reminders(app.engine, MutableStateFlow(null), {
+                Timing()
+            }, CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())), { Instant.EPOCH }, { ZoneOffset.UTC })
         app.moveTo("08:00")
         assertTrue(behind.reminder.value.doses.isEmpty())
         assertIs<Phase.Ringing>(RingingProcessor(behind).state.phase)

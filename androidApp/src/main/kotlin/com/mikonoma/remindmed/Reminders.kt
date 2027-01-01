@@ -36,8 +36,8 @@ class Reminders(
     private val meds: StateFlow<MedStore?>,
     private val timing: () -> Timing,
     private val scope: CoroutineScope,
-    private val now: () -> Instant = Instant::now,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val now: () -> Instant,
+    private val zone: () -> ZoneId,
     /** Runs one thing at a time. */
     private val edits: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
 ) {

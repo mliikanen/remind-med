@@ -14,7 +14,7 @@ import org.fuusio.kide.presentation.sideEffect
 import java.time.LocalDate
 
 /** The only place where a model is chosen, and only when the user does so. [EngineSettings] says why. */
-class ModelsProcessor(private val settings: EngineSettings, private val parser: NoteParser, private val today: () -> LocalDate = LocalDate::now) :
+class ModelsProcessor(private val settings: EngineSettings, private val parser: NoteParser, private val today: () -> LocalDate) :
     PresentationProcessor<ModelsIntent, ModelsState, ModelsEffect>(ModelsState()) {
 
     override suspend fun map(intent: ModelsIntent): Action<ModelsState, ModelsEffect>? = when (intent) {
