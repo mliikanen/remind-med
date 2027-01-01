@@ -49,6 +49,33 @@ class RingingProcessorTest {
     }
 
     @Test
+    fun `a med that comes due meanwhile joins it`() {
+        app.add("Zinc", "08:31")
+        processor
+        app.moveTo("08:31")
+        assertEquals(setOf("Iron", "Zinc"), processor.state.reminder.meds?.map { it.name }?.toSet())
+    }
+
+    @Test
+    fun `unanswered it goes quiet and returns, asking only for what is unanswered`() {
+        app.add("Zinc", "08:00")
+        processor.dispatch(RingingIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
+        repeat(2) {
+            val quiet = assertIs<Phase.Ringing>(processor.state.phase).since + Timing().ring
+            app.moveTo(quiet)
+            app.moveTo(assertIs<Phase.Paused>(processor.state.phase).until)
+            assertEquals(listOf("Zinc"), processor.state.reminder.meds?.map { it.name })
+        }
+    }
+
+    @Test
+    fun `snoozed it returns`() {
+        processor.dispatch(RingingIntent.Snooze)
+        app.moveTo(assertIs<Phase.Snoozed>(processor.state.phase).until)
+        assertIs<Phase.Ringing>(processor.state.phase)
+    }
+
+    @Test
     fun `an answer ends it`() {
         processor.dispatch(RingingIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
         assertEquals(Phase.Idle, processor.state.phase)

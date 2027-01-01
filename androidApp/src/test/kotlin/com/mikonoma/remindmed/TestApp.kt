@@ -130,8 +130,9 @@ class TestApp : ExternalResource() {
     }
 
     /** Moves the clock, and wakes the app as its alarm does. */
-    fun moveTo(time: String, day: LocalDate = DAY) {
-        val until = day.atTime(LocalTime.parse(time)).toInstant(ZoneOffset.UTC)
+    fun moveTo(time: String, day: LocalDate = DAY) = moveTo(day.atTime(LocalTime.parse(time)).toInstant(ZoneOffset.UTC))
+
+    fun moveTo(until: Instant) {
         val length = Duration.between(now, until)
         now = until
         engine.wake(fromAlarm = true)

@@ -6,9 +6,15 @@ import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.DAY
 import com.mikonoma.remindmed.TestApp.Companion.dose
 import com.mikonoma.remindmed.meds.DoseState
+import com.mikonoma.remindmed.meds.MedQuestion
+import com.mikonoma.remindmed.meds.MedsIntent
+import com.mikonoma.remindmed.meds.MedsProcessor
 import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import org.junit.Rule
+import java.time.Duration
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,6 +83,38 @@ class TodayProcessorTest {
         assertTrue(processor.state.reminder.isRinging)
         processor.dispatch(TodayIntent.Snooze)
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+    }
+
+    @Test
+    fun `others wait for a med taken on its own, and ring together after it`() {
+        app.add("Thyroxine", "08:00", wait = Duration.ofMinutes(30))
+        app.add("Iron", "08:00")
+        app.add("Zinc", "08:10")
+        app.moveTo("08:10")
+        assertEquals(listOf("Thyroxine"), processor.state.reminder.meds?.map { it.name })
+        assertEquals(2, processor.state.reminder.waiting.doses.size)
+        assertNull(processor.state.reminder.waiting.until)
+
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Thyroxine", "08:00")), Answer.TAKEN))
+        assertTrue(processor.state.reminder.doses.isEmpty())
+        assertEquals(DAY.atTime(8, 40).toInstant(ZoneOffset.UTC), processor.state.reminder.waiting.until)
+
+        app.moveTo("08:40")
+        assertEquals(setOf("Iron", "Zinc"), processor.state.reminder.meds?.map { it.name }?.toSet())
+    }
+
+    @Test
+    fun `pausing a med that rings ends the alarm, and the dose is skipped`() {
+        app.add("Iron", "08:00")
+        app.moveTo("08:00")
+        MedsProcessor(app.reminders).apply {
+            dispatch(MedsIntent.Show)
+            dispatch(MedsIntent.Ask(MedQuestion.Pause(MedId("Iron"), "Iron")))
+            dispatch(MedsIntent.Confirm)
+        }
+        assertEquals<Phase>(Phase.Idle, processor.state.reminder.phase)
+        assertEquals(mapOf("Iron" to DoseState.SKIPPED), states())
+        assertNull(processor.state.day?.next)
     }
 
     @Test

@@ -1,0 +1,231 @@
+package com.mikonoma.remindmed.screens
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Intent
+import android.media.AudioManager
+import android.media.AudioManager.STREAM_ALARM
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.mikonoma.remindmed.MainActivity
+import com.mikonoma.remindmed.alarm.RingingService
+import com.mikonoma.remindmed.notes.KeystoreCipher
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowSettings
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The whole `fake` app in Robolectric, used through its screens as a user does (docs/test-strategy.md). Texts are matched whole, like in
+ * Maestro. What Android does between the app's parts, such as opening the ringing screen, is done here with what the app gave Android.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h914dp-xxhdpi", shadows = [ReversingCipher::class], instrumentedPackages = ["com.mikonoma.remindmed.notes"])
+abstract class ScreenTest {
+    val compose = createEmptyComposeRule()
+
+    /** From the outside in: the app closes only after the screenshot of a failure. */
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
+
+    protected val phone: Application get() = RuntimeEnvironment.getApplication()
+    private val opened = mutableListOf<ActivityScenario<*>>()
+    private var ringing: ServiceController<RingingService>? = null
+
+    private inner class PhoneWithApp : ExternalResource() {
+        override fun before() = setUpPhone()
+
+        override fun after() = closeApp()
+    }
+
+    private fun setUpPhone() {
+        ShadowSettings.set24HourTimeFormat(true)
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
+        shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
+    }
+
+    private fun closeApp() {
+        opened.asReversed().forEach { it.close() }
+        ringing?.destroy()
+    }
+
+    /** Opens the app, with the arguments that flows give it (`TestControls`). */
+    protected fun openApp(reminders: String? = null, vararg seconds: Pair<String, Int>): ActivityScenario<MainActivity> {
+        val intent = Intent(phone, MainActivity::class.java).putExtra("reminders", reminders)
+        seconds.forEach { (name, length) -> intent.putExtra(name, length) }
+        return open(intent)
+    }
+
+    protected fun <A : Activity> open(intent: Intent): ActivityScenario<A> = ActivityScenario.launch<A>(intent).also(opened::add).also {
+        shadowOf(phone).clearNextStartedActivities()
+    }
+
+    /** The scheduled alarm goes off, and Android opens the ringing screen over the lock screen. */
+    protected fun ring(): ActivityScenario<Activity> {
+        val alarms = shadowOf(phone.getSystemService(AlarmManager::class.java))
+        waitForPhone("an alarm that is due") { alarms.peekNextScheduledAlarm()?.let { it.triggerAtMs <= System.currentTimeMillis() } == true }
+        alarms.fireAlarm(checkNotNull(alarms.peekNextScheduledAlarm()))
+        waitForPhone("the ringing service") { shadowOf(phone).peekNextStartedService() != null }
+        ringing = Robolectric.buildService(RingingService::class.java, shadowOf(phone).nextStartedService).create().startCommand(0, 1)
+        return open(shadowOf(notification().fullScreenIntent).savedIntent)
+    }
+
+    protected fun notification() = shadowOf(phone.getSystemService(NotificationManager::class.java)).allNotifications.last()
+
+    /** What the app opened outside itself, such as the browser. */
+    protected fun openedOutside(): Intent {
+        waitForPhone("something opened") { shadowOf(phone).peekNextStartedActivity() != null }
+        return shadowOf(phone).nextStartedActivity
+    }
+
+    protected fun see(text: String) = see(hasWhole(text), "'$text'")
+
+    protected fun see(text: Regex) = see(hasWhole(text), "$text")
+
+    protected fun dontSee(text: String) = waitUntil("no '$text'") { !exists(hasWhole(text)) }
+
+    protected fun dontSee(text: Regex) = waitUntil("no $text") { !exists(hasWhole(text)) }
+
+    protected fun tap(text: Regex) {
+        val wanted = hasWhole(text) and hasClickAction()
+        awaitOne(wanted, "$text")
+        show(wanted).performClick()
+    }
+
+    /** [under] is a text in the same card or row, if there are several to tap. */
+    protected fun tap(text: String, under: String? = null) {
+        val all = hasWhole(text) and hasClickAction()
+        val wanted = if (under == null) all else all and hasAnyAncestor(SemanticsMatcher("with '$under' beside it") { it.hasBeside(under) })
+        awaitOne(wanted, "'$text'")
+        show(wanted).performClick()
+    }
+
+    /** Replaces what is in the field that has this label or text, or in the one at [index] of them. */
+    protected fun type(field: String, text: String, index: Int = 0) {
+        val wanted = hasWhole(field) and hasSetTextAction()
+        see(wanted, "the field '$field'")
+        compose.onAllNodes(wanted)[index].performScrollTo().performTextReplacement(text)
+    }
+
+    protected fun back(app: ActivityScenario<MainActivity>) {
+        compose.waitForIdle()
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    /** Another app, or Android, opens a link in the app that is already open. */
+    protected fun returnTo(app: ActivityScenario<MainActivity>, link: Intent) =
+        app.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link) }
+
+    protected fun waitUntil(wanted: String, isDone: () -> Boolean) = try {
+        compose.waitUntil(TIMEOUT_MS, isDone)
+    } catch (e: ComposeTimeoutException) {
+        throw AssertionError(
+            "Waited for $wanted. On the screen:\n${compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n") {
+                it.allTexts()
+            }}",
+            e,
+        )
+    }
+
+    /** Waits for something that isn't on a screen. None needs to be open. */
+    protected fun waitForPhone(wanted: String, isDone: () -> Boolean) {
+        val deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000
+        while (!isDone()) {
+            if (System.nanoTime() > deadline) throw AssertionError("Waited for $wanted.")
+            ShadowLooper.idleMainLooper(STEP_MS, TimeUnit.MILLISECONDS)
+            Thread.sleep(1)
+        }
+    }
+
+    private fun see(wanted: SemanticsMatcher, name: String) = waitUntil(name) { exists(wanted) }
+
+    /** What was tapped before may still be changing the screen. */
+    private fun awaitOne(wanted: SemanticsMatcher, name: String) =
+        waitUntil("one $name to tap") { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+
+    private fun exists(wanted: SemanticsMatcher) = compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+
+    private fun show(wanted: SemanticsMatcher) = compose.onNode(wanted).also {
+        if (exists(wanted and hasAnyAncestor(hasScrollAction()))) it.performScrollTo()
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 5_000L
+        const val STEP_MS = 20L
+    }
+}
+
+/** Roborazzi's report shows the picture, and the test's own report says where it is. */
+@OptIn(ExperimentalRoborazziApi::class)
+private class ScreenshotOfFailure : TestWatcher() {
+    private val Description.picture get() = File("build/outputs/roborazzi/${testClass.simpleName} $methodName.png")
+
+    override fun starting(description: Description) {
+        description.picture.delete()
+    }
+
+    override fun failed(e: Throwable, description: Description) {
+        captureScreenRoboImage(description.picture.path)
+        println("The screen when it failed: ${description.picture.toURI()}")
+    }
+}
+
+private fun hasWhole(text: String) = SemanticsMatcher("'$text'") { node -> node.texts().any { it == text } }
+
+private fun hasWhole(text: Regex) = SemanticsMatcher("$text") { node -> node.texts().any(text::matches) }
+
+private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+    listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text) +
+    config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+private fun SemanticsNode.hasBeside(text: String) = children.any { text in it.texts() } && SemanticsActions.ScrollBy !in config
+
+private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allTexts() }).filter(String::isNotEmpty).joinToString(" | ")
+
+/** Robolectric has no secure hardware to keep a key in, so only Maestro covers the real one. */
+@Implements(KeystoreCipher::class)
+class ReversingCipher {
+    @Implementation
+    fun encrypt(text: String) = text.reversed()
+
+    @Implementation
+    fun decrypt(text: String): String? = text.reversed()
+}
