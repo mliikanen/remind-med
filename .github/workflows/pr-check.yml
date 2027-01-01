@@ -1,0 +1,64 @@
+# The checks on every pull request to main and every push to main (each merge). A ruleset on main requires all three jobs
+# before merging (docs/change-workflow.md). No secrets. Maestro is not run here: it needs an emulator (docs/test-strategy.md).
+name: PR check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A pull request's newer push replaces its older run. Every push to main gets its own group: GitHub keeps only one
+# pending run per group, so a shared one could drop a merge commit's checks, and with them its release.
+concurrency:
+  group: pr-check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests-and-build:
+    name: tests-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./.github/actions/setup-build
+      - name: Unit tests
+        run: ./gradlew testFakeDebugUnitTest
+      - name: Debug build
+        run: ./gradlew :androidApp:assembleDebug
+
+  # Needs only Node and the OpenSpec CLI, so it reports in well under a minute.
+  spec-validation:
+    name: spec-validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      # The version the project's specs are validated with locally; bump it here deliberately.
+      - name: Install the OpenSpec CLI
+        run: npm install -g @fission-ai/openspec@2.5.0
+      # The repository scripts' own tests (scripts/*.test.mjs), then the spec validation: every main spec and every
+      # active change, strictly (scripts/validate-specs.sh).
+      - name: Script tests
+        run: node --test 'scripts/*.test.mjs'
+      - name: Spec validation
+        run: scripts/validate-specs.sh
+
+  code-quality:
+    name: code-quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-build
+      # ktlint, detekt and Android lint (both app flavors).
+      - name: Static analysis
+        run: ./gradlew codeQuality

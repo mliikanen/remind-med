@@ -9,6 +9,9 @@ Install the app on the phone connected by USB, with USB debugging on:
 ~/Android/Sdk/platform-tools/adb -d install -r androidApp/build/outputs/apk/production/debug/androidApp-production-debug.apk
 ```
 
+These builds are signed with this computer's debug key, and testers' builds with the release key. Android doesn't install one
+over the other: uninstall the app first when switching, which deletes its data.
+
 ## Part 1: before building further
 
 Open the app, allow notifications, tap **Ring in 1 minute**, swipe the app away from recent apps and lock the phone.

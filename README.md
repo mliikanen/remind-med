@@ -21,4 +21,9 @@ Before running Maestro, install the `fake` app on an emulator:
 ./gradlew :androidApp:installFakeDebug
 ```
 
-See also `docs/test-strategy.md` and `docs/pixel-checklist.md`.
+## Changes and releases
+
+Every change goes through a pull request (`docs/change-workflow.md`). Merging one that changes the app publishes it to the
+testers (`docs/distribution.md`).
+
+See also `docs/test-strategy.md` and `docs/pixel-checklist.md`. Licensed under the Apache License 2.0 (`LICENSE`).
