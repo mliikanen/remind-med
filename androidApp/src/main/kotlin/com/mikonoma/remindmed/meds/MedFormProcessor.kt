@@ -41,7 +41,7 @@ class MedFormProcessor(
 
         MedFormIntent.FillInFromNote -> fillIn()
 
-        MedFormIntent.ContinueFillIn -> if (state.isSettingUp && state.service?.isConnected == true) fillIn() else null
+        MedFormIntent.ContinueFillIn -> if (state.service?.let { state.settingUp?.isDone(it) } == true) fillIn() else null
 
         MedFormIntent.Connect -> connect()
 
@@ -51,7 +51,7 @@ class MedFormProcessor(
 
         MedFormIntent.UndoFillIn -> reduce { (fillIn as? FillIn.Done)?.let { copy(draft = it.before, fillIn = null).proposing() } ?: this }
 
-        MedFormIntent.OpenSettings -> composite(reduce { copy(isSettingUp = false) }, sideEffect { MedFormEffect.ShowSettings })
+        MedFormIntent.OpenSettings -> composite(reduce { copy(settingUp = null) }, sideEffect { MedFormEffect.ShowSettings })
 
         MedFormIntent.Leave -> if (state.hasEdits) reduce { copy(isAskingToDiscard = true) } else close
 
@@ -63,7 +63,12 @@ class MedFormProcessor(
     private val close = sideEffect<MedFormState, MedFormEffect> { MedFormEffect.Close }
 
     private val chooseModel =
-        composite(reduce { copy(isSettingUp = true, fillIn = null) }, sideEffect<MedFormState, MedFormEffect> { MedFormEffect.ShowModels })
+        composite(
+            reduce {
+                copy(settingUp = SettingUp.Model(service?.model?.id), fillIn = null)
+            },
+            sideEffect<MedFormState, MedFormEffect> { MedFormEffect.ShowModels },
+        )
 
     /** Takes the place of the request, which cancels it. */
     private val cancelFillIn = async<MedFormState>(FILL_IN) { reduce { copy(isFillingIn = false) } }
@@ -71,7 +76,7 @@ class MedFormProcessor(
     private suspend fun change(draft: MedDraft): Action<MedFormState, MedFormEffect> {
         // What is asked about would be another note.
         val isOutOfDate = state.isFillingIn && state.draft?.note != draft.note
-        val change = reduce<MedFormState> { copy(draft = draft, fillIn = null, isSettingUp = false).proposing() }
+        val change = reduce<MedFormState> { copy(draft = draft, fillIn = null, settingUp = null).proposing() }
         return if (isOutOfDate) composite(change, cancelFillIn, cancellationKey = FILL_IN) else change
     }
 
@@ -90,7 +95,7 @@ class MedFormProcessor(
     private suspend fun connect(): Action<MedFormState, MedFormEffect>? {
         val service = settings.current().current ?: return null
         val page = connecting.start(service) ?: return sideEffect { MedFormEffect.ShowSettings }
-        return composite(reduce { copy(isSettingUp = true) }, sideEffect { MedFormEffect.OpenPage(page) })
+        return composite(reduce { copy(settingUp = SettingUp.Connection(service.keyEnding)) }, sideEffect { MedFormEffect.OpenPage(page) })
     }
 
     private fun observeAll() {
@@ -106,7 +111,7 @@ class MedFormProcessor(
     }
 
     private fun read(note: String): Action<MedFormState, MedFormEffect> = async(FILL_IN) {
-        reduce { copy(isFillingIn = true, fillIn = null, isSettingUp = false) }
+        reduce { copy(isFillingIn = true, fillIn = null, settingUp = null) }
         val reading = notes.read(note)
         reduce { filledIn(reading).copy(isFillingIn = false).proposing() }
     }

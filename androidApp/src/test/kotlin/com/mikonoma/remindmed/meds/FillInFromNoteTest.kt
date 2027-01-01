@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.meds
 
+import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Suggestion
@@ -45,6 +46,16 @@ class FillInFromNoteTest {
             dispatch(MedFormIntent.Show)
             dispatch(MedFormIntent.Change(draft.copy(note = note)))
         }
+
+    /** As when Android has ended the process and the user comes back. */
+    private fun restored(form: MedFormProcessor): MedFormProcessor {
+        val saved = Json.encodeToString(MedFormState.serializer(), form.state)
+        form.close()
+        return MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
+            restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
+            dispatch(MedFormIntent.Show)
+        }
+    }
 
     private val MedFormProcessor.draft get() = assertNotNull(state.draft)
     private val MedFormProcessor.doses get() = draft.times.map { "${it.time} ${it.amount}" }
@@ -250,6 +261,31 @@ class FillInFromNoteTest {
         assertEquals(false, form.state.service?.isModelTested)
     }
 
+    /** Each request can cost the user something, so the model they are replacing gets none. */
+    @Test
+    fun `when Android ends the process while another model is chosen, nothing goes to the one before`() {
+        val sent = mutableListOf<String>().also(::answerBoth)
+        val form = form()
+        form.dispatch(MedFormIntent.ChooseModel)
+        val restored = restored(form)
+        assertEquals(emptyList(), sent)
+        runBlocking { app.engineSettings.chooseModel("one", ChosenModel("candidate", "Candidate 1")) }
+        assertEquals(listOf(note), sent)
+        assertIs<FillIn.Done>(restored.state.fillIn)
+    }
+
+    @Test
+    fun `when Android ends the process while connecting again, nothing is sent with the key before`() {
+        val sent = mutableListOf<String>().also(::answerBoth)
+        val form = form()
+        form.dispatch(MedFormIntent.Connect)
+        val restored = restored(form)
+        assertEquals(emptyList(), sent)
+        runBlocking { app.engineSettings.connect("one", assertNotNull(ApiKey.of("sk-another-9876543210"))) }
+        assertEquals(listOf(note), sent)
+        assertIs<FillIn.Done>(restored.state.fillIn)
+    }
+
     @Test
     fun `cancelling, changing the note and leaving end the request`() {
         val ends = listOf<(MedFormProcessor) -> Unit>(
@@ -292,24 +328,21 @@ class FillInFromNoteTest {
 
     @Test
     fun `when Android ends the process, undoing still works, but a request isn't repeated`() {
-        fun restored(form: MedFormProcessor) = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
-            restoreState(Json.decodeFromString(MedFormState.serializer(), Json.encodeToString(MedFormState.serializer(), form.state)))
-            dispatch(MedFormIntent.Show)
-        }
         val form = form()
         val before = form.draft
         form.dispatch(MedFormIntent.FillInFromNote)
+        val state = form.state
         val filled = restored(form)
-        assertEquals(form.state, filled.state)
+        assertEquals(state, filled.state)
         assertIs<FillIn.Done>(filled.state.fillIn)
         filled.dispatch(MedFormIntent.UndoFillIn)
         assertEquals(before, filled.draft)
 
         app.onNote = { awaitCancellation() }
-        form.dispatch(MedFormIntent.FillInFromNote)
-        assertTrue(form.state.isFillingIn)
+        filled.dispatch(MedFormIntent.FillInFromNote)
+        assertTrue(filled.state.isFillingIn)
         app.onNote = { error("Asked again") }
-        val waiting = restored(form)
+        val waiting = restored(filled)
         assertFalse(waiting.state.isFillingIn)
         assertNull(waiting.state.fillIn)
     }

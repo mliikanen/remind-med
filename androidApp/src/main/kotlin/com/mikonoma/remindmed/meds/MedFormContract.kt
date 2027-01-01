@@ -25,7 +25,7 @@ data class MedFormState(
     /** How filling in from the note went, until the user changes the form. */
     val fillIn: FillIn? = null,
     /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
-    val isSettingUp: Boolean = false,
+    val settingUp: SettingUp? = null,
     /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
     @Transient val isFillingIn: Boolean = false,
     /** The service that the note would go to, or null if the user has to choose one first. */
@@ -42,6 +42,27 @@ data class MedFormState(
 
     /** What is missing shows once the user tries to save. */
     val problems get() = if (hasTriedToSave) draft?.problems.orEmpty() else emptySet()
+}
+
+/**
+ * What has to happen before filling in goes on. It is compared with what was there, as Android can end the process meanwhile: the note must
+ * not go to the model that the user is replacing.
+ */
+@Serializable
+sealed interface SettingUp {
+    fun isDone(service: EngineItem): Boolean
+
+    /** A key, or another one than [before], of which this is the ending. */
+    @Serializable
+    data class Connection(val before: String?) : SettingUp {
+        override fun isDone(service: EngineItem) = service.isConnected && service.keyEnding != before
+    }
+
+    /** A model, or another one than [before], of which this is the ID. */
+    @Serializable
+    data class Model(val before: String?) : SettingUp {
+        override fun isDone(service: EngineItem) = service.isConnected && service.model != null && service.model.id != before
+    }
 }
 
 @Serializable
