@@ -109,7 +109,11 @@ private fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
                 item { TextButton(onClick = { onIntent(ModelsIntent.ShowMore) }) { Text(stringResource(R.string.more_models, state.more)) } }
             }
             val leftOut = (state.list as? LiveList.Loaded)?.leftOut ?: 0
-            if (state.isShowingMore && leftOut > 0) item { Hint(pluralStringResource(R.plurals.models_left_out, leftOut, leftOut)) }
+            if (state.isShowingMore &&
+                leftOut > 0
+            ) {
+                item { Hint(pluralStringResource(R.plurals.models_left_out, leftOut, leftOut), Modifier.padding(top = 24.dp)) }
+            }
         }
     }
 }
@@ -143,11 +147,12 @@ private fun GroupTitle(suitability: Suitability) = Column(Modifier.padding(top =
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Hint(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun ModelRow(offer: Offer, isChosen: Boolean, onChoose: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, role = Role.RadioButton, onClick = onChoose),
+    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     RadioButton(isChosen, onClick = null)
