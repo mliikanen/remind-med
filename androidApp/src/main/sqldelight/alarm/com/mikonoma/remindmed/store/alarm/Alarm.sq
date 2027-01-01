@@ -1,15 +1,28 @@
--- Readable before the phone is first unlocked: no med names or doses here, only random med IDs.
-CREATE TABLE plannedDose (
-    med TEXT NOT NULL,
-    planned TEXT NOT NULL,
-    PRIMARY KEY (med, planned)
+-- Readable before the phone is first unlocked: no med names or amounts here, only random med IDs.
+CREATE TABLE schedule (
+    med TEXT NOT NULL PRIMARY KEY,
+    days TEXT NOT NULL,
+    startDay TEXT NOT NULL,
+    endDay TEXT,
+    pausedUntil TEXT,
+    waitAfter INTEGER
 );
 
+CREATE TABLE doseTime (
+    id TEXT NOT NULL PRIMARY KEY,
+    med TEXT NOT NULL,
+    time TEXT NOT NULL,
+    effectiveFrom INTEGER NOT NULL
+);
+
+-- Doses that have come due. Without rings, the reminder rang at the planned time.
 CREATE TABLE dose (
     med TEXT NOT NULL,
     planned TEXT NOT NULL,
     status TEXT NOT NULL,
     answeredAt INTEGER,
+    rings TEXT,
+    waitAfter INTEGER,
     PRIMARY KEY (med, planned)
 );
 
@@ -23,22 +36,34 @@ CREATE TABLE phase (
     missedReminders INTEGER NOT NULL
 );
 
-selectPlanned:
-SELECT * FROM plannedDose ORDER BY planned, rowid;
+selectSchedules:
+SELECT * FROM schedule ORDER BY rowid;
 
-deletePlanned:
-DELETE FROM plannedDose;
+selectTimes:
+SELECT * FROM doseTime ORDER BY time;
 
-insertPlanned:
-INSERT INTO plannedDose(med, planned) VALUES (?, ?);
+replaceSchedule:
+INSERT OR REPLACE INTO schedule(med, days, startDay, endDay, pausedUntil, waitAfter) VALUES (?, ?, ?, ?, ?, ?);
 
-selectDoses:
-SELECT * FROM dose ORDER BY planned, rowid;
+insertTime:
+INSERT INTO doseTime(id, med, time, effectiveFrom) VALUES (?, ?, ?, ?);
 
-insertDose:
-INSERT INTO dose(med, planned, status, answeredAt) VALUES (?, ?, ?, ?);
+deleteSchedule:
+DELETE FROM schedule WHERE med = ?;
 
-deleteDoses:
+deleteTimes:
+DELETE FROM doseTime WHERE med = ?;
+
+selectRecentDoses:
+SELECT * FROM dose WHERE status = 'UNANSWERED' OR planned >= :since ORDER BY planned, rowid;
+
+replaceDose:
+INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter) VALUES (?, ?, ?, ?, ?, ?);
+
+deleteDose:
+DELETE FROM dose WHERE med = ? AND planned = ?;
+
+deleteAllDoses:
 DELETE FROM dose;
 
 selectPhase:

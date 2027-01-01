@@ -1,8 +1,15 @@
 -- Encrypted until the phone is first unlocked.
 CREATE TABLE med (
     id TEXT NOT NULL PRIMARY KEY,
-    name TEXT NOT NULL,
-    amount TEXT NOT NULL
+    name TEXT NOT NULL
+);
+
+-- How much is taken at each time of day.
+CREATE TABLE amount (
+    med TEXT NOT NULL,
+    time TEXT NOT NULL,
+    amount TEXT NOT NULL,
+    PRIMARY KEY (med, time)
 );
 
 -- What the med was called, and how much of it, when the dose came due.
@@ -15,14 +22,32 @@ CREATE TABLE doseDetails (
 );
 
 selectMeds:
-SELECT * FROM med ORDER BY name;
+SELECT * FROM med ORDER BY name COLLATE NOCASE;
 
-upsertMed:
-INSERT OR REPLACE INTO med(id, name, amount) VALUES (?, ?, ?);
+selectAmounts:
+SELECT * FROM amount;
 
+replaceMed:
+INSERT OR REPLACE INTO med(id, name) VALUES (?, ?);
+
+replaceAmount:
+INSERT OR REPLACE INTO amount(med, time, amount) VALUES (?, ?, ?);
+
+deleteOtherAmounts:
+DELETE FROM amount WHERE med = :med AND time NOT IN :times;
+
+deleteMed:
+DELETE FROM med WHERE id = ?;
+
+deleteAmounts:
+DELETE FROM amount WHERE med = ?;
+
+-- planned is a local date and time such as 2027-01-11T20:00, so its time of day starts at the 12th character.
 keepDetails:
 INSERT OR IGNORE INTO doseDetails(med, planned, name, amount)
-SELECT id, :planned, name, amount FROM med WHERE id = :med;
+SELECT med.id, :planned, med.name, coalesce(amount.amount, '')
+FROM med LEFT JOIN amount ON amount.med = med.id AND amount.time = substr(:planned, 12)
+WHERE med.id = :med;
 
 selectDetails:
-SELECT * FROM doseDetails;
+SELECT * FROM doseDetails WHERE planned >= :since;

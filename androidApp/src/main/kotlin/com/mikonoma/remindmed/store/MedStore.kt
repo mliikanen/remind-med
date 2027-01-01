@@ -4,8 +4,11 @@ import app.cash.sqldelight.db.SqlDriver
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.store.med.MedDatabase
+import java.time.LocalDateTime
+import java.time.LocalTime
 
-data class Med(val id: MedId, val name: String, val amount: String)
+/** What a med is called, and how much of it is taken at each time of day. */
+data class Med(val id: MedId, val name: String, val amounts: Map<LocalTime, String>)
 
 data class DoseDetails(val name: String, val amount: String)
 
@@ -13,10 +16,24 @@ data class DoseDetails(val name: String, val amount: String)
 class MedStore(driver: SqlDriver) {
     private val queries = MedDatabase(driver).medQueries
 
-    fun meds(): List<Med> = queries.selectMeds { id, name, amount -> Med(MedId(id), name, amount) }.executeAsList()
+    fun meds(): List<Med> = queries.transactionWithResult {
+        val amounts = queries.selectAmounts().executeAsList().groupBy { it.med }
+        queries.selectMeds { id, name -> Med(MedId(id), name, amounts[id].orEmpty().associate { LocalTime.parse(it.time) to it.amount }) }.executeAsList()
+    }
 
-    fun save(med: Med) {
-        queries.upsertMed(med.id.value, med.name, med.amount)
+    /** Amounts of times that [med] no longer has stay until [deleteOldAmounts], because its schedule may still have them. */
+    fun save(med: Med) = queries.transaction {
+        queries.replaceMed(med.id.value, med.name)
+        med.amounts.forEach { (time, amount) -> queries.replaceAmount(med.id.value, time.toString(), amount) }
+    }
+
+    fun deleteOldAmounts(med: Med) {
+        queries.deleteOtherAmounts(med.id.value, med.amounts.keys.map { it.toString() })
+    }
+
+    fun delete(med: MedId) = queries.transaction {
+        queries.deleteMed(med.value)
+        queries.deleteAmounts(med.value)
     }
 
     /** Keeps the name and amount each dose has now, unless they were kept before. */
@@ -24,6 +41,6 @@ class MedStore(driver: SqlDriver) {
         doses.forEach { queries.keepDetails(planned = it.planned.toString(), med = it.med.value) }
     }
 
-    fun details(): Map<DoseId, DoseDetails> =
-        queries.selectDetails { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }.executeAsList().toMap()
+    fun details(since: LocalDateTime): Map<DoseId, DoseDetails> =
+        queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }.executeAsList().toMap()
 }

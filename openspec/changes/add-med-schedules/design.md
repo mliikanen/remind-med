@@ -36,11 +36,15 @@ Why: there is no list that an edit, a time zone change or a wrong clock could le
 
 Each time has an `effectiveFrom` instant, set when it is added or changed, so that earlier times don't become due. Moving a time whose dose already came due today sets it to the start of tomorrow. Times have their own IDs so that a move can be recognized. An `effectiveFrom` in the future because the clock was wrong is brought back to now, except for the start-of-tomorrow case, which is never more than a day ahead.
 
+A clock that was ahead for a while also leaves doses behind that came due too early. Missed ones whose time is still to come are forgotten, so that they ring then. Unanswered ones are forgotten if they are more than 26 hours away, which no travel explains.
+
 After more than 31 days off, older doses are not recorded as missed.
 
 ### 3. Grouping is computed per local day
 
 For one date: sort the doses of grouped meds by planned time; the first opens a group, those up to 30 minutes after it join, the next one opens a new group. A dose rings at its group's time, stored with the dose when it comes due, and the "came due while the app couldn't run" check uses that time.
+
+Two doses of the same med are never in one group, because the later one would replace the earlier. A dose added after its group rang rings at its own time.
 
 Groups don't cross midnight, so the same date always gives the same groups, without depending on where the calculation starts. The form's proposal uses the same function with the draft included, so it can't promise something else than what rings.
 
@@ -54,7 +58,7 @@ No new phase. From the recorded doses, `reconcile` derives a gate:
 
 The reminder is then the unanswered doses that aren't held. If the reminder's set of doses becomes empty, it is quiet; when the gate opens, it starts ringing again. Because `answeredAt` is stored, the wait survives restarts.
 
-The wait is stored with the dose when it comes due, so editing the med doesn't change a running wait. If the clock moves back, a wait is never longer than its full length from now.
+The wait is stored with the dose when it comes due, so editing the med doesn't change a running wait. If the clock moves back to before the answer, the wait ends at once: waiting for a moment that moves away could last forever.
 
 A snooze belongs to the reminder being asked for. A new dose on its own ends the snooze of the others, and they ring after the wait.
 

@@ -4,9 +4,11 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.DoseTime
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.ReminderRules
+import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import java.time.Instant
@@ -32,7 +34,7 @@ class ReminderEngineTest {
 
         override fun schedule(at: Instant?) {
             scheduled = at
-            steps += "schedule, saved ${store.load().phase::class.simpleName}"
+            steps += "schedule, saved ${store.load(LocalDateTime.MIN).phase::class.simpleName}"
         }
 
         override fun startRinging() {
@@ -41,11 +43,16 @@ class ReminderEngineTest {
         }
     }
 
+    private fun ReminderEngine.plan(dose: DoseId) = edit { state, _, _ ->
+        val day = dose.planned.toLocalDate()
+        state.copy(schedules = listOf(Schedule(dose.med, listOf(DoseTime("t", dose.planned.toLocalTime())), day, day)))
+    }
+
     private fun engine() = ReminderEngine(store, device, { ReminderRules() }, { now }, { ZoneOffset.UTC })
 
     @Test
     fun `saves, then schedules, then rings`() {
-        val engine = engine().apply { plan(listOf(dose)) }
+        val engine = engine().apply { plan(dose) }
         assertEquals(due, device.scheduled)
         device.steps.clear()
         now = due
@@ -56,16 +63,16 @@ class ReminderEngineTest {
 
     @Test
     fun `two triggers at once cause one ring`() {
-        val engine = engine().apply { plan(listOf(dose)) }
+        val engine = engine().apply { plan(dose) }
         now = due
         List(8) { thread { engine.wake(fromAlarm = true) } }.forEach { it.join() }
         assertEquals(1, device.steps.count { it == "ring" })
-        assertEquals(1, store.load().doses.size)
+        assertEquals(1, store.load(LocalDateTime.MIN).doses.size)
     }
 
     @Test
     fun `another trigger than the alarm schedules the alarm at once instead of ringing`() {
-        engine().plan(listOf(dose))
+        engine().plan(dose)
         now = due.plusSeconds(600)
         engine().wake()
         assertEquals(now, device.scheduled)
@@ -74,7 +81,7 @@ class ReminderEngineTest {
 
     @Test
     fun `a new process continues from the saved state`() {
-        engine().plan(listOf(dose))
+        engine().plan(dose)
         now = due
         engine().wake(fromAlarm = true)
         now = due.plusSeconds(5)
@@ -87,12 +94,12 @@ class ReminderEngineTest {
 
     @Test
     fun `cancelAll ends the reminder and removes the alarm`() {
-        val engine = engine().apply { plan(listOf(dose, dose.copy(planned = dose.planned.plusDays(1)))) }
+        val engine = engine().apply { plan(dose) }
         now = due
         engine.wake(fromAlarm = true)
         engine.cancelAll()
         assertEquals(AlarmState(), engine.state.value)
-        assertEquals(AlarmState(), store.load())
+        assertEquals(AlarmState(), store.load(LocalDateTime.MIN))
         assertNull(device.scheduled)
     }
 }

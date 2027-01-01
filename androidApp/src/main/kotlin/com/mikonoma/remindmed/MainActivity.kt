@@ -15,7 +15,6 @@ import androidx.core.content.edit
 import com.mikonoma.remindmed.ui.HomeScreen
 import com.mikonoma.remindmed.ui.NotificationsNeededDialog
 import com.mikonoma.remindmed.ui.RemindMedTheme
-import java.time.LocalDateTime
 
 class MainActivity : ComponentActivity() {
     private val preferences by lazy { getSharedPreferences("first-use", MODE_PRIVATE) }
@@ -39,7 +38,6 @@ class MainActivity : ComponentActivity() {
                     onFix = { startActivity(it.settings(this)) },
                     onAnswer = app.engine::answer,
                     onSnooze = app.engine::snooze,
-                    onRingInOneMinute = ::ringInOneMinute,
                 )
                 if (explainNotifications) NotificationsNeededDialog(onContinue = ::requestNotifications)
             }
@@ -59,10 +57,6 @@ class MainActivity : ComponentActivity() {
         preferences.edit { putBoolean(ASKED, true) }
         explainNotifications = false
         askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-
-    private fun ringInOneMinute() {
-        planReminder(app.engine, app.meds ?: return, SAMPLE_MEDS, LocalDateTime.now().plusMinutes(1))
     }
 
     private companion object {

@@ -13,6 +13,7 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
 import com.mikonoma.remindmed.reminder.AlarmState
+import com.mikonoma.remindmed.reminder.Plan
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.MedStore
@@ -26,6 +27,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 const val REMINDER_CHANNEL = "reminders"
 
@@ -42,6 +46,9 @@ class RemindMedApp : Application() {
 
     /** Null until the phone is first unlocked after a restart. */
     val meds: MedStore? get() = if (unlocked.value) unlockedMeds else null
+
+    /** Null until the phone is first unlocked after a restart. */
+    val editor: MedEditor? get() = meds?.let { MedEditor(engine, it) }
 
     val reminder: StateFlow<ReminderView> by lazy {
         combine(engine.state, unlocked) { state, _ -> view(state) }
@@ -71,11 +78,14 @@ class RemindMedApp : Application() {
 
     /** Also keeps the names and amounts of doses that have come due, as they are now. */
     private fun view(state: AlarmState): ReminderView {
+        val timing = alarmTiming(readableBeforeUnlock)
+        val doses = state.doses.mapTo(mutableSetOf()) { it.id }
         val details = meds?.run {
-            keepDetails(state.doses.map { it.id })
-            details()
+            keepDetails(doses)
+            details(LocalDateTime.now().minusDays(ReminderEngine.RECENT_DAYS))
         }
-        return state.toView(details, alarmTiming(readableBeforeUnlock).snoozeStep)
+        val next = Plan(state.schedules, timing.group, ZoneId.systemDefault()).next(Instant.now(), doses).firstOrNull()
+        return state.toView(details, next?.rings, timing.snoozeStep)
     }
 }
 

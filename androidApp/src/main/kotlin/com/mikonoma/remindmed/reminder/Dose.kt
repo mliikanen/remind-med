@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.reminder
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -17,7 +18,15 @@ enum class Answer(val status: DoseStatus) {
 }
 
 /** A dose that has come due. */
-data class Dose(val id: DoseId, val status: DoseStatus = DoseStatus.UNANSWERED, val answeredAt: Instant? = null) {
+data class Dose(
+    val id: DoseId,
+    val status: DoseStatus = DoseStatus.UNANSWERED,
+    val answeredAt: Instant? = null,
+    /** When its reminder rang first: for a grouped dose that can be before its own time. */
+    val rings: LocalDateTime = id.planned,
+    /** Set if it is taken on its own: how long other meds wait after it is taken. */
+    val waitAfter: Duration? = null,
+) {
     val isUnanswered get() = status == DoseStatus.UNANSWERED
 
     /** Only an unanswered or missed dose takes an answer: one already given stays. */

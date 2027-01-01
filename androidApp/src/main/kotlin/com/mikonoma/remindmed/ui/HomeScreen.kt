@@ -12,7 +12,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,14 +26,7 @@ import com.mikonoma.remindmed.ReminderView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(
-    reminder: ReminderView,
-    problems: List<Problem>,
-    onFix: (Problem) -> Unit,
-    onAnswer: OnAnswer,
-    onSnooze: () -> Unit,
-    onRingInOneMinute: () -> Unit,
-) {
+fun HomeScreen(reminder: ReminderView, problems: List<Problem>, onFix: (Problem) -> Unit, onAnswer: OnAnswer, onSnooze: () -> Unit) {
     Scaffold(topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { insets ->
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -44,7 +36,7 @@ fun HomeScreen(
             if (reminder.doses.isEmpty()) {
                 Text(stringResource(R.string.nothing_due), style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    reminder.nextPlanned?.let { stringResource(R.string.next_reminder, timeText(it)) } ?: stringResource(R.string.no_reminders),
+                    reminder.next?.let { stringResource(R.string.next_reminder, timeText(it)) } ?: stringResource(R.string.no_reminders),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             } else {
@@ -53,7 +45,6 @@ fun HomeScreen(
                 DueMeds(reminder, onAnswer)
                 if (reminder.isRinging) SnoozeButton(reminder, onSnooze)
             }
-            OutlinedButton(onRingInOneMinute, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ring_in_one_minute)) }
         }
     }
 }

@@ -31,7 +31,6 @@
     <string name="nothing_due">Nothing due</string>
     <string name="next_reminder">Next reminder at %1$s</string>
     <string name="no_reminders">No reminders planned</string>
-    <string name="ring_in_one_minute">Ring in 1 minute</string>
 
     <string name="notifications_needed_title">Allow reminders</string>
     <string name="notifications_needed_text">Remind Med uses a notification to show a reminder on your lock screen. Without it you would only hear the alarm.</string>
