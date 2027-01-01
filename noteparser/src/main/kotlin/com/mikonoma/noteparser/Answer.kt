@@ -219,6 +219,7 @@ private fun AnswerDose.checkedTime(note: NoteNumbers): DoseAt {
 private fun String?.checkedAmount(note: NoteNumbers): String? {
     val amount = this?.trim().orEmpty()
     demand(numbersIn(amount).all { it in note.numbers }) { "an amount that isn't in the note" }
+    demand(note.units.containsAll(unitsIn(amount))) { "a unit that isn't in the note" }
     return amount.ifEmpty { null }
 }
 

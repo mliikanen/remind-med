@@ -115,7 +115,13 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.service_unusable, service.name), style = MaterialTheme.typography.titleSmall)
                     Text(failureText(problem.kind, service))
-                    WaysOn(problem.kind, service, onConnect = { onIntent(SettingsIntent.Connect) }, onChooseModel = { onIntent(SettingsIntent.ChooseModel) })
+                    WaysOn(
+                        problem.kind,
+                        service,
+                        connecting,
+                        onConnect = { onIntent(SettingsIntent.Connect) },
+                        onChooseModel = { onIntent(SettingsIntent.ChooseModel) },
+                    )
                 }
             }
         }
@@ -131,19 +137,19 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
 @Composable
 private fun SignIn(service: EngineItem, connecting: Connecting.Progress, onIntent: (SettingsIntent) -> Unit) {
     Text(stringResource(R.string.connect_text, service.name))
-    ConnectButton(service, connecting) { onIntent(SettingsIntent.Connect) }
+    ConnectButton(service, connecting, stringResource(R.string.connect, service.name)) { onIntent(SettingsIntent.Connect) }
 }
 
 /** Also says how connecting goes once the browser has come back. */
 @Composable
-fun ConnectButton(service: EngineItem, connecting: Connecting.Progress, onConnect: () -> Unit) {
+fun ConnectButton(service: EngineItem, connecting: Connecting.Progress, label: String, onConnect: () -> Unit) {
     if (connecting is Connecting.Progress.Failed) {
         Text(stringResource(R.string.connecting_failed, service.name), color = MaterialTheme.colorScheme.error)
     }
     if (connecting == Connecting.Progress.Finishing) {
         CircularProgressIndicator(Modifier.size(24.dp))
     } else {
-        FilledTonalButton(onConnect) { Text(stringResource(R.string.connect, service.name)) }
+        FilledTonalButton(onConnect) { Text(label) }
     }
 }
 

@@ -56,7 +56,7 @@
 - [x] 7.1 Add the scripted engine to the `fake` app
 - [x] 7.2 Give the scripted engine a sign-in, and a free and a paid model
 - [x] 7.3 Change the Maestro area `notes` to the new flow: connecting and choosing a model with the first note, a new med filled in, an existing med changed and undone, "when needed", a busy model, no credit, a discontinued model that the settings also show, choosing a model, and disconnecting
-- [ ] 7.4 Run every Maestro area
+- [x] 7.4 Run every Maestro area
 - [x] 7.5 Try OpenRouter for real in the app on the emulator, with the user signing in
 
 ## 8. Docs

@@ -88,6 +88,7 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
                     WaysOn(
                         fillIn.kind,
                         state.service,
+                        state.connecting,
                         onConnect = { onIntent(MedFormIntent.Connect) },
                         onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
                     )
@@ -100,7 +101,7 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
 
                 FillIn.NeedsConnecting -> state.service?.let { service ->
                     Text(stringResource(R.string.connect_text, service.name))
-                    ConnectButton(service, state.connecting) { onIntent(MedFormIntent.Connect) }
+                    ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
                 }
             }
         }

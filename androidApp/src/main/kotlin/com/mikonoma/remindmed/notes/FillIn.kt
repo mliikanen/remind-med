@@ -53,7 +53,7 @@ fun MedDraft.filledIn(suggestion: Suggestion.Schedule, today: LocalDate, hasOwnT
     val onlyAmount = times.map { it.amount }.distinct().singleOrNull().orEmpty()
     return copy(
         name = name.ifBlank { suggestion.name.orEmpty() },
-        times = if (hasOwnTimes) filled else filled.map { if (it.amount.isBlank()) it.copy(amount = onlyAmount) else it },
+        times = filled.map { if (it.amount.isBlank()) it.copy(amount = onlyAmount) else it },
         end = suggestion.forDays?.let { endAfter(it, today) } ?: end,
         isAlone = isAlone || suggestion.apart != null,
         waitMinutes = suggestion.apart?.waitMinutes?.toLong() ?: waitMinutes,
@@ -62,10 +62,16 @@ fun MedDraft.filledIn(suggestion: Suggestion.Schedule, today: LocalDate, hasOwnT
 
 private fun List<DraftTime>.at(doses: List<SuggestedDose>): List<DraftTime> {
     val free = toMutableList()
+    val clocks = doses.mapNotNull { (it.at as? DoseAt.Clock)?.time }
+    val parts = doses.mapNotNull { (it.at as? DoseAt.PartOfDay)?.part }
+
+    // The parts overlap, so a time that suits two of them goes to the one that the others leave it to.
+    fun suits(time: LocalTime, part: Part) =
+        time in part.range && time !in clocks && parts.all { it == part || (it < part && it.time < time) || (it > part && it.time > time) }
     val times = doses.map { dose ->
         val kept = when (val at = dose.at) {
             is DoseAt.Clock -> free.find { it.time == at.time }
-            is DoseAt.PartOfDay -> free.find { it.time in at.part.range }
+            is DoseAt.PartOfDay -> free.find { suits(it.time, at.part) }
         }
         if (kept != null) free -= kept
         kept?.with(dose.amount) ?: DraftTime(dose.time, dose.amount.orEmpty())

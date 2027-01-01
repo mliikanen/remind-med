@@ -129,6 +129,25 @@ class FillInTest {
     }
 
     @Test
+    fun `new times of an existing med have the amount that all its times had`() {
+        assertEquals(listOf("08:00 5 ml", "14:00 5 ml", "20:00 5 ml"), existing("07:00", "19:00", amount = "5 ml").filled(times(3, null)).at)
+        val different = existing("07:00", "19:00").run { with(times[0]).copy(times = listOf(times[0], times[1].copy(amount = "2 tablettia"))) }
+        assertEquals(listOf("08:00", "14:00", "20:00"), different.filled(times(3, null)).at)
+    }
+
+    @Test
+    fun `a time that suits two parts of the day isn't taken from the other`() {
+        val doses = listOf(EVENING to "1", BEDTIME to "2")
+        for (order in listOf(doses, doses.reversed())) {
+            fun filled(vararg times: String) = existing(*times).filled(at(*order.toTypedArray())).at.sorted()
+            assertEquals(listOf("20:00 1", "22:00 2"), filled("22:00"))
+            assertEquals(listOf("20:00 1", "22:00 2"), filled("20:00"))
+            assertEquals(listOf("20:00 1", "22:00 2"), filled("22:00", "23:00"))
+        }
+        assertEquals(listOf("20:00 1", "22:00 2"), existing("22:00").filled(at(EVENING to "1", clock("22:00") to "2")).at)
+    }
+
+    @Test
     fun `days change only if the note says them`() {
         val weekly = existing("08:00").copy(kind = DaysKind.WEEKDAYS, weekdays = setOf(DayOfWeek.MONDAY))
         assertEquals(weekly.days, weekly.filled(times(1)).days)

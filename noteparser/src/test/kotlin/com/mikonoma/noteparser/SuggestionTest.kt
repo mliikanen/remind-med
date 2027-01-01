@@ -175,6 +175,52 @@ class SuggestionTest {
         for (half in listOf("half a tablet", "half of a tablet", "a half tablet", "a quarter of a tablet")) refusesAmount("1 tablet", "Take $half")
     }
 
+    /** "Kahdeksan" begins like "kahden", and "yksitoista" like "yksi". */
+    @Test
+    fun `a number word isn't another one that begins the same`() {
+        accepts("8 tablettia", "Kahdeksan tablettia aamulla")
+        refusesAmount("2 tablettia", "Kahdeksan tablettia aamulla")
+        accepts("11 tablettia", "Yksitoista tablettia")
+        refusesAmount("1 tabletti", "Yksitoista tablettia")
+        refusesAmount("yksitoista tablettia", "1 tabletti")
+        accepts("20 ml", "Kaksikymmentä ml")
+        refusesAmount("2 ml", "Kaksikymmentä ml")
+        refusesAmount("6 tablets", "Sixteen tablets")
+        accepts("2 tablettia", "Otetaan kahdesti, kaksi tablettia")
+    }
+
+    @Test
+    fun `an amount has only units that the note has`() {
+        accepts("5 ml", "5 ml kolmesti")
+        accepts("5", "5 ml kolmesti")
+        refusesAmount("5 tablettia", "5 ml kolmesti")
+        refusesAmount("5 mg", "5 ml kolmesti")
+        accepts("1 tablet", "1 tabl. kolmesti")
+        accepts("1 tabletti", "1 depottabletti kolmesti")
+        accepts("2 capsules", "2 kaps.")
+    }
+
+    /** Otherwise a wrong half of the day would pass. */
+    @Test
+    fun `a time is only in the half of the day that the note says`() {
+        fun hours(note: String) = (0..23).filter { NoteNumbers(note).hasTime(LocalTime.of(it, 0)) }
+        val expected = mapOf(
+            "at 8 pm" to listOf(20),
+            "at 8 p.m." to listOf(20),
+            "at 12 am" to listOf(0),
+            "at 12 pm" to listOf(12),
+            "at 8 am and 9 pm" to listOf(8, 21),
+            "klo 8 illalla" to listOf(20),
+            "illalla klo 8" to listOf(20),
+            "klo 8 aamulla ja klo 9 illalla" to listOf(8, 21),
+            "aamulla klo 8, illalla klo 20" to listOf(8, 20),
+            "klo 8 ja nukkumaan mennessä" to listOf(8),
+            "at 11 at night" to listOf(11, 23),
+            "klo 24" to listOf(0),
+        )
+        for ((note, hours) in expected) assertEquals(hours, hours(note), note)
+    }
+
     @Test
     fun `a clock time is in the note`() {
         fun time(time: String, note: String) = (schedule(answer(*at(time to null)), note)?.doses as SuggestedDoses.AtTimes?)?.doses?.single()?.at

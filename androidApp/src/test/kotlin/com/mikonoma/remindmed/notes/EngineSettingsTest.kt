@@ -8,6 +8,10 @@ import com.mikonoma.noteparser.Verdict
 import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.KEY
 import com.mikonoma.remindmed.TestApp.TestEngine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import java.io.IOException
@@ -203,6 +207,46 @@ class ConnectingTest {
         app.onNote = { error("Nothing may be sent") }
         finish(state)
         assertEquals("3456", item.keyEnding)
+    }
+
+    @Test
+    fun `disconnecting or starting again while the key is fetched means that it isn't saved`() {
+        app.onNote = {
+            app.engineSettings.disconnect("one")
+            HttpResponse(200, KEY)
+        }
+        finish(start())
+        assertFalse(item.isConnected)
+        assertEquals<Connecting.Progress>(Connecting.Progress.None, app.connecting.progress.value)
+
+        var newer = ""
+        app.onNote = {
+            newer = start()
+            HttpResponse(200, "sk-the-old-one-1111")
+        }
+        finish(start())
+        assertFalse(item.isConnected)
+        app.onNote = { HttpResponse(200, KEY) }
+        finish(newer)
+        assertEquals(KEY.takeLast(4), item.keyEnding)
+    }
+
+    /** A code works once, so a second try would fail and hide that the first one worked. */
+    @Test
+    fun `the same return twice at once is finished once`() = runBlocking {
+        val state = start()
+        var asked = 0
+        val answer = CompletableDeferred<HttpResponse>()
+        app.onNote = {
+            asked++
+            answer.await()
+        }
+        val both = List(2) { launch(Dispatchers.Unconfined) { app.connecting.finish(state, "code-1") } }
+        answer.complete(HttpResponse(200, KEY))
+        both.joinAll()
+        assertEquals(1, asked)
+        assertTrue(item.isConnected)
+        assertEquals<Connecting.Progress>(Connecting.Progress.None, app.connecting.progress.value)
     }
 
     @Test

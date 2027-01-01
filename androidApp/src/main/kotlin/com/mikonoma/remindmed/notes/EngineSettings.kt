@@ -91,6 +91,16 @@ class EngineSettings(
         saved.setProblem(engine, null)
     }
 
+    /** As [connect], unless the sign-in with this [state] has been overtaken, which returns false. Without a [key] it only ends the sign-in. */
+    suspend fun finishSignIn(engine: String, state: String, key: ApiKey?): Boolean {
+        var isCurrent = false
+        change {
+            isCurrent = saved.finishSignIn(engine, state, key)
+            if (isCurrent && key != null) saved.setProblem(engine, null)
+        }
+        return isCurrent
+    }
+
     /** Forgets everything about the service, also the model. */
     suspend fun disconnect(engine: String) = change { saved.forget(engine) }
 

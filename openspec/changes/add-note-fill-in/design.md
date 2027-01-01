@@ -88,7 +88,7 @@ Times keep their IDs: when the number of times is the same, the existing ones ke
 
 ### 4. Checks that don't trust the answer
 
-In `NoteParser`, for every engine: it must match the schema; 1 to 12 doses a day; 2 to 365 for intervals and 1 to 365 for cycles; no clock time twice; and each number in an amount and each clock time must be in the note, where words such as "puolikas" and "half" count as their number. If one fails, the whole answer is refused, since a partly right schedule looks more reliable than it is. Only a name, or a wait for other medicines, that isn't in the note is left out instead. The form then shows its usual wait, which the user checks.
+In `NoteParser`, for every engine: it must match the schema; 1 to 12 doses a day; 2 to 365 for intervals and 1 to 365 for cycles; no clock time twice; and each number and unit in an amount and each clock time must be in the note, where words such as "puolikas" and "half" count as their number. If one fails, the whole answer is refused, since a partly right schedule looks more reliable than it is. Only a name, or a wait for other medicines, that isn't in the note is left out instead. The form then shows its usual wait, which the user checks.
 
 These can't catch a misread number of times or "when needed" read as daily. That is what the evals and the user's own check are for.
 

@@ -10,7 +10,7 @@ import java.time.LocalTime
 /**
  * A made-up note and what it says. [want] is `when_needed`, `changes_over_time`, `no_schedule`, or "days; doses; length":
  * - days: `every_day`, weekdays as in `mon wed`, `every 2`, or `on 21 off 7`
- * - doses: times with the numbers of their amounts as in `morning 1, 20:00 1/2`, or `3x 1` if the note doesn't state times
+ * - doses: times with the numbers of their amounts as in `morning 1 tablet, 20:00 1/2 tablet`, or `3x 5 ml` if the note doesn't state times
  * - length: the number of days, or `-`
  *
  * [apart] is set if it is taken before or apart from other medicines: the minutes that they wait, or `yes` if the note doesn't say.

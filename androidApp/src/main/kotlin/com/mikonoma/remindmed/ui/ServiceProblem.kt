@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.remindmed.R
+import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineItem
 
 /** What went wrong with [service], in words that the user can act on. */
@@ -35,10 +36,10 @@ fun failureText(kind: FailureKind, service: EngineItem?): String {
 
 /** What the user can do about it. The app does none of it by itself, least of all change the model. */
 @Composable
-fun WaysOn(kind: FailureKind, service: EngineItem?, onConnect: () -> Unit, onChooseModel: () -> Unit) {
+fun WaysOn(kind: FailureKind, service: EngineItem?, connecting: Connecting.Progress, onConnect: () -> Unit, onChooseModel: () -> Unit) {
     val context = LocalContext.current
+    if (kind == FailureKind.KEY_REFUSED && service != null) ConnectButton(service, connecting, stringResource(R.string.connect_again), onConnect)
     FlowRow {
-        if (kind == FailureKind.KEY_REFUSED) TextButton(onConnect) { Text(stringResource(R.string.connect_again)) }
         if (kind == FailureKind.NO_CREDIT) {
             service?.connection?.creditPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.add_credit)) } }
             service?.connection?.keysPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.key_limit)) } }

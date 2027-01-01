@@ -24,6 +24,9 @@ interface KeyCipher {
 
 /** What the phone keeps of each service, by the service's ID. What can't be read any more is missing. */
 class SavedSetup(private val values: PrivateValues, private val cipher: KeyCipher) {
+    /** The state of each sign-in that has come back from the browser and waits for its key. */
+    private val finishing = mutableMapOf<String, String>()
+
     var chosen: String?
         get() = values[CHOSEN]
         set(engine) {
@@ -48,20 +51,35 @@ class SavedSetup(private val values: PrivateValues, private val cipher: KeyCiphe
         values["$PROBLEM$engine"] = problem?.let { Json.encodeToString(LastingProblem.serializer(), it) }
     }
 
+    @Synchronized
     fun startSignIn(engine: String, attempt: SignInAttempt, now: Instant) {
+        finishing -= engine
         values["$SIGN_IN$engine"] = cipher.encrypt("${now.epochSecond} ${attempt.state} ${attempt.verifier}")
     }
 
     /** The sign-in that was started with this [state], once. Null if there is none, or it is too old. */
+    @Synchronized
     fun takeSignIn(engine: String, state: String, now: Instant): SignInAttempt? {
         val (started, savedState, verifier) = values["$SIGN_IN$engine"]?.let(cipher::decrypt)?.split(" ") ?: return null
         // One with another state isn't ours, and doesn't end ours either.
         if (savedState != state) return null
         values["$SIGN_IN$engine"] = null
-        return SignInAttempt(verifier, state).takeIf { now.epochSecond - started.toLong() <= SIGN_IN_SECONDS }
+        if (now.epochSecond - started.toLong() > SIGN_IN_SECONDS) return null
+        finishing[engine] = state
+        return SignInAttempt(verifier, state)
     }
 
+    /** Saves the [key] that the sign-in got, if any. False if the user has disconnected or started another meanwhile: then nothing is saved. */
+    @Synchronized
+    fun finishSignIn(engine: String, state: String, key: ApiKey?): Boolean {
+        if (!finishing.remove(engine, state)) return false
+        if (key != null) setKey(engine, key)
+        return true
+    }
+
+    @Synchronized
     fun forget(engine: String) {
+        finishing -= engine
         for (name in listOf(KEY, MODEL, PROBLEM, SIGN_IN)) values["$name$engine"] = null
     }
 

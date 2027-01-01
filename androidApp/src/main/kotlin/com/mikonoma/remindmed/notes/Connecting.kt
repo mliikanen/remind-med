@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
@@ -32,6 +34,7 @@ class Connecting(
         data class Failed(val kind: FailureKind) : Progress
     }
 
+    private val finishing = Mutex()
     private val current = MutableStateFlow<Progress>(Progress.None)
     val progress: StateFlow<Progress> = current.asStateFlow()
 
@@ -46,7 +49,11 @@ class Connecting(
 
     /** The browser opened [RETURN_TO] with these. Anyone can do that, so nothing happens unless the app started this very sign-in. */
     suspend fun finish(state: String?, code: String?) {
-        if (state == null) return
+        // One at a time, as the same address can be opened twice, and its code works once.
+        if (state != null) finishing.withLock { finishStarted(state, code) }
+    }
+
+    private suspend fun finishStarted(state: String, code: String?) {
         val (engine, attempt) = withContext(dispatcher) {
             engines.firstNotNullOfOrNull { engine -> saved.takeSignIn(engine.id, state, now())?.let { engine to it } }
         } ?: return
@@ -54,14 +61,9 @@ class Connecting(
         // Without a code the user didn't approve, and knows it.
         if (code == null) return
         current.value = Progress.Finishing
-        current.value = when (val connected = parser.connect(signIn, code, attempt)) {
-            is Connected.WithKey -> {
-                settings.connect(engine.id, connected.key)
-                Progress.None
-            }
-
-            is Connected.Failed -> Progress.Failed(connected.kind)
-        }
+        val connected = parser.connect(signIn, code, attempt)
+        val isCurrent = settings.finishSignIn(engine.id, state, (connected as? Connected.WithKey)?.key)
+        current.value = if (isCurrent && connected is Connected.Failed) Progress.Failed(connected.kind) else Progress.None
     }
 
     companion object {

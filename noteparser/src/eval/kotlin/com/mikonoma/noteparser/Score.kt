@@ -54,13 +54,17 @@ private fun score(wanted: SuggestedDoses, got: SuggestedDoses): Score {
     return pairs.maxOf { (a, b) -> maxOf(compare(a.first, b.first, ifOther = Score.MADE_UP), amounts(a.second, b.second)) }
 }
 
-private fun amounts(wanted: String?, got: String?): Score = compare(
-    wanted.amountNumbers(),
-    got.amountNumbers().takeUnless {
-        it.isNullOrEmpty()
-    },
-    ifOther = Score.DANGEROUS,
+private fun amounts(wanted: String?, got: String?): Score = maxOf(
+    compare(wanted.amountNumbers(), got.amountNumbers().takeUnless { it.isNullOrEmpty() }, ifOther = Score.DANGEROUS),
+    units(unitsIn(wanted.orEmpty()), unitsIn(got.orEmpty())),
 )
+
+/** 5 tablets for 5 ml is as bad as a wrong number. A case without a unit has a note without one. */
+private fun units(wanted: Set<String>, got: Set<String>): Score = when {
+    got.containsAll(wanted) -> Score.RIGHT
+    got.isEmpty() -> Score.GAP
+    else -> Score.DANGEROUS
+}
 
 private fun SuggestedDoses.byTime(): List<Pair<DoseAt?, String?>> = when (this) {
     is SuggestedDoses.AtTimes -> doses.map { it.at to it.amount }

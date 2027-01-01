@@ -53,6 +53,17 @@ class ScoreTest {
     }
 
     @Test
+    fun `a wrong unit is dangerous`() {
+        // Both are in the note, so only the case can tell.
+        val case = Case("Siirappi 5 mg/ml, 5 ml päivässä", "every_day; 1x 5 ml; -")
+        fun assertAmount(expected: Score, amount: String) =
+            assertScore(expected, answer("times_a_day" to JsonPrimitive(1), "amount_each_time" to JsonPrimitive(amount)), case)
+        assertAmount(Score.RIGHT, "5 ml")
+        assertAmount(Score.GAP, "5")
+        assertAmount(Score.DANGEROUS, "5 mg")
+    }
+
+    @Test
     fun `what the note says of other medicines counts`() {
         val case = Case("1 tabletti 30 min ennen muita, 2 h ruoasta", "every_day; 1x 1; -", apart = "30")
         fun assertApart(expected: Score, apart: Apart?, case: Case) = assertScore(expected, answer("times_a_day" to JsonPrimitive(1), *apart(apart)), case)
