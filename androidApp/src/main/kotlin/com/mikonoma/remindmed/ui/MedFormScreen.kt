@@ -2,7 +2,10 @@ package com.mikonoma.remindmed.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -95,7 +99,7 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
         val onChange = { changed: MedDraft -> onIntent(MedFormIntent.Change(changed)) }
         Column(
             // Below the top bar, not behind it, or what gets the focus could be scrolled there.
-            Modifier.padding(top = insets.calculateTopPadding()).verticalScroll(rememberScrollState())
+            Modifier.padding(insets.withoutBottom()).verticalScroll(rememberScrollState())
                 .padding(bottom = insets.calculateBottomPadding()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
@@ -107,6 +111,12 @@ private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInten
             AloneSection(draft, highlights, onChange)
         }
     }
+}
+
+@Composable
+private fun PaddingValues.withoutBottom(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(calculateStartPadding(direction), calculateTopPadding(), calculateEndPadding(direction))
 }
 
 @Composable

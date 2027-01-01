@@ -55,6 +55,17 @@ class HighlightsScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `a screen reader's click clears it also in a field that has the focus`() {
+        fillIn()
+        type("Days from one to the next", "4")
+        tap("Fill in from note")
+        seeHighlighted()
+        click("Days from one to the next")
+        seeHighlighted(except = setOf("Every few days", "3"))
+        append("Days from one to the next", "1")
+    }
+
+    @Test
     fun `a field loses it when the focus moves there`() {
         fillIn()
         focusOn("Days from one to the next")

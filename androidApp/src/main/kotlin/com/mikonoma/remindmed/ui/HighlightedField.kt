@@ -10,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.mikonoma.remindmed.R
@@ -53,8 +57,27 @@ fun highlightColors(level: Float): TextFieldColors {
 /** For the end of a text field. Its icon is silent, as screen readers wouldn't read a description in a field: [filledInState] is for them. */
 fun highlightIcon(level: Float): (@Composable () -> Unit)? = if (level > 0f) ({ FilledInIcon(Modifier.alpha(level), description = null) }) else null
 
+/** What screen readers know of a text field's highlight. Their click on a field that has the focus already gives no other sign of it. */
 @Composable
 fun Modifier.filledInState(highlight: ValueHighlight): Modifier {
     val description = stringResource(R.string.filled_in_value)
-    return if (highlight.isOn) semantics { stateDescription = description } else this
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // In place of the field's own click, so it does the same too.
+    val onClick = highlight.turningTo {
+        focus.requestFocus()
+        keyboard?.show()
+    }
+    val state = if (highlight.isOn) {
+        Modifier.semantics {
+            stateDescription = description
+            onClick {
+                onClick()
+                true
+            }
+        }
+    } else {
+        Modifier
+    }
+    return this then state.focusRequester(focus)
 }
