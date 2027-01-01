@@ -214,12 +214,25 @@ class SuggestionTest {
             "one tablet and a half tablet" to numbers("1", "0.5"),
             "one in the morning and two in the evening" to numbers("1", "2"),
             "1 tabletti aamulla ja puolikas illalla" to numbers("1", "0.5"),
+            ".5 tablets every morning" to numbers("0.5"),
+            "ota ,5 tablettia" to numbers("0.5"),
+            "1,000 mg" to numbers("1000"),
+            "10 000 IU" to numbers("10000"),
+            "0,125 mg" to numbers("0.125"),
+            "yksi tabletti ja puoli tuntia myöhemmin muut" to numbers("1", "0.5"),
+            "one tablet and half an hour later the others" to numbers("1", "0.5"),
+            "1 tablet and half a day later" to numbers("1", "0.5"),
+            "klo 8 ja puoli tablettia" to numbers("8", "0.5"),
             "one-two tablets" to numbers("1", "2"),
         )
         for ((text, numbers) in expected) assertEquals(numbers, numbersIn(text), text)
         refusesAmount("1 tablet", "Take twenty-one tablets")
         refusesAmount("1 tablet", "Take one and a half tablets")
         accepts("1.5 tablets", "Take one and a half tablets")
+        refusesAmount("5 tablets", "Take .5 tablets every morning")
+        accepts("0.5 tablets", "Take .5 tablets every morning")
+        refusesAmount("1.5 tablettia", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
+        accepts("1 tabletti", "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet")
     }
 
     @Test
@@ -269,6 +282,11 @@ class SuggestionTest {
             "klo 8, 12 ja 20" to listOf(8, 12, 20),
             "at 8, 12 and 20" to listOf(8, 12, 20),
             "7 and 9 am" to listOf(7, 9),
+            "1 tablet at 7 and 9 pm" to listOf(19, 21),
+            "at 7, 9 and 11 pm" to listOf(19, 21, 23),
+            "12 and 6 pm" to listOf(12, 18),
+            "7 am and 9 pm" to listOf(7, 21),
+            "8 and 2 pm" to listOf(8, 14, 20),
             "at 8 and 1 tablet at 9" to listOf(8, 9),
             "kl. 8 och kl. 20" to listOf(8, 20),
             "8 o'clock" to listOf(8),
@@ -326,6 +344,10 @@ class SuggestionTest {
             60 to "1 tabletti 2 kertaa, tuntia ennen muita",
             120 to "1 tablet two hours before others",
             90 to "1 tablet one and a half hours before others",
+            90 to "1 tablet an hour and a half before others",
+            90 to "1 tabletti tunti ja puoli ennen muita",
+            30 to "Ota yksi tabletti ja puoli tuntia myöhemmin muut lääkkeet",
+            30 to "one tablet and half an hour later the others",
         )
         for ((minutes, note) in waits) assertEquals(Apart(minutes), apart(minutes, note), note)
         for ((minutes, note) in waits) assertEquals(Apart(null), apart(25, note), "$minutes, $note")

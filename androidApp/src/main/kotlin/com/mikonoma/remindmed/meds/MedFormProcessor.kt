@@ -8,6 +8,7 @@ import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.NoteReader
 import com.mikonoma.remindmed.notes.filledIn
+import com.mikonoma.remindmed.notes.hasOtherTimesThan
 import com.mikonoma.remindmed.reminder.MedId
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
@@ -123,7 +124,7 @@ class MedFormProcessor(
 
     private fun MedFormState.filledIn(suggestion: Suggestion.Schedule): MedFormState {
         val (before, today) = (draft ?: return this) to (today ?: return this)
-        val hasOwnTimes = med != null || before.times.map { it.time } != original?.times?.map { it.time }
+        val hasOwnTimes = med != null || before.hasOtherTimesThan(original)
         val filled = before.filledIn(suggestion, today, hasOwnTimes) ?: return copy(fillIn = FillIn.Failed(FailureKind.UNREADABLE))
         return copy(draft = filled, fillIn = FillIn.Done(before, hasOwnTimes))
     }

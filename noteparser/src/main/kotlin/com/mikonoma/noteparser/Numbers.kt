@@ -45,14 +45,25 @@ private val ARTICLES = setOf("a", "an")
 /** "Twice a day" says nothing of an amount, and "a half tablet" isn't one. */
 private val NOT_ONE = Regex("day|week|month|night|time|meal|half|quarter")
 private val FRACTION = Regex("""(?:(\d+) )?(\d+)/(\d+)""")
-private val TOKEN = Regex("""(?:\d+ )?\d+/\d+|\d+(?:[.,]\d+)?|\p{L}+|\S|\n""")
+
+/** "1,000" and "10 000" are thousands, while "0,125" and "2,5" are decimals. */
+private val THOUSANDS = Regex("""[1-9]\d{0,2}(?:(?:,\d{3})+|(?:[ \u00A0]000)+)(?![\d.,]\d|\d)""")
+private val TOKEN = Regex("""(?:\d+ )?\d+/\d+|${THOUSANDS.pattern}|\d+(?:[.,]\d+)?|(?<![^\s(])[.,]\d+|\p{L}+|\S|\n""")
+
+private val MINUTES = Regex("min|mins|minu\\p{L}*")
+private val FINNISH_HOUR = Regex("tun[tn]\\p{L}*")
+private val HOURS = Regex("h|hrs?|hours?|timm\\p{L}*")
+
+/** What makes the half of "1 tablet and half an hour later" a time of its own. */
+private val OF_TIME = Regex("$MINUTES|$FINNISH_HOUR|$HOURS|days?|päiv\\p{L}*|past|to|yli|vaille")
+private val BEFORE_CLOCK = setOf("at", "klo", "kello", "kl")
 
 private fun BigDecimal.comparable() = setScale(SCALE, RoundingMode.HALF_UP)
 
 private fun Int.comparable() = toBigDecimal().comparable()
 
-/** A number in a text, and which of its words and signs it is. */
-private class Quantity(val value: BigDecimal, val from: Int, val until: Int)
+/** A number in a text, and which of its words and signs it is. [noun] is the one inside it, as in "an hour and a half". */
+private class Quantity(val value: BigDecimal, val from: Int, val until: Int, val noun: Int? = null)
 
 /** Reads the numbers of a text, in digits and in words. Each is read as a whole: "twenty-one" has no 1, and "one and a half" neither. */
 private class Quantities(text: String) {
@@ -74,10 +85,17 @@ private class Quantities(text: String) {
     private fun quantityAt(index: Int): Quantity? {
         val (value, next) = simpleAt(index) ?: return null
         if (value < BigDecimal.ONE) return Quantity(value, index, afterFraction(next))
+        val isClockTime = tokens.getOrNull(if (tokens.getOrNull(index - 1) == ".") index - 2 else index - 1) in BEFORE_CLOCK
+        if (!isClockTime) fractionAfter(next)?.let { (fraction, until) -> return Quantity(value + fraction, index, until) }
         val isFollowedByNoun = tokens.getOrNull(next).let { it != null && it !in AND && it.first().isLetter() }
-        val mixed =
-            fractionAfter(next) ?: if (isFollowedByNoun) fractionAfter(next + 1)?.takeIf { unitsIn(tokens.getOrElse(it.second) { "" }).isEmpty() } else null
-        return if (mixed == null) Quantity(value, index, next) else Quantity(value + mixed.first, index, mixed.second)
+        val (fraction, until) = (if (isFollowedByNoun) fractionAfterNoun(next) else null) ?: return Quantity(value, index, next)
+        return Quantity(value + fraction, index, until, noun = next)
+    }
+
+    /** The "and a half" of "a tablet and a half", but not of "a tablet and half an hour later" or "a tablet and half a capsule". */
+    fun fractionAfterNoun(noun: Int): Pair<BigDecimal, Int>? = fractionAfter(noun + 1)?.takeIf { (_, until) ->
+        val next = tokens.getOrNull(afterFraction(until)).orEmpty()
+        unitsIn(next).isEmpty() && !OF_TIME.matches(next)
     }
 
     /** "Half an hour" and "half of a tablet". */
@@ -86,7 +104,7 @@ private class Quantities(text: String) {
         return if (tokens.getOrNull(next) in ARTICLES) next + 1 else index
     }
 
-    /** The "and a half" of "one and a half tablets" and of "a tablet and a half". */
+    /** The "and a half" of "one and a half tablets". */
     private fun fractionAfter(index: Int): Pair<BigDecimal, Int>? {
         if (tokens.getOrNull(index) !in AND) return null
         val next = if (tokens.getOrNull(index + 1).let { it in ARTICLES || it == "one" }) index + 2 else index + 1
@@ -96,7 +114,7 @@ private class Quantities(text: String) {
     private fun simpleAt(index: Int): Pair<BigDecimal, Int>? {
         val token = tokens.getOrNull(index) ?: return null
         return when {
-            token.first().isDigit() -> digits(token)?.let { it to index + 1 }
+            token.last().isDigit() -> digits(token)?.let { it to index + 1 }
             token in ARTICLES && tokens.getOrNull(index + 1) == "hundred" -> wordsAt(index + 1)
             token in ARTICLES -> BigDecimal.ONE.comparable().takeIf { isOne(index) }?.let { it to index + 1 }
             else -> wordsAt(index)
@@ -141,6 +159,7 @@ private class Quantities(text: String) {
     }
 
     private fun digits(token: String): BigDecimal? {
+        if (THOUSANDS.matches(token)) return token.filter { it.isDigit() }.toBigDecimal().comparable()
         val (whole, over, under) = FRACTION.matchEntire(token)?.destructured ?: return token.replace(',', '.').toBigDecimal().comparable()
         val divisor = under.toBigDecimal()
         if (divisor.signum() == 0) return null
@@ -152,9 +171,6 @@ private class Quantities(text: String) {
 internal fun numbersIn(text: String): Set<BigDecimal> = Quantities(text).all.mapTo(mutableSetOf()) { it.value }
 
 private const val HOUR = 60
-private val MINUTES = Regex("min|mins|minu\\p{L}*")
-private val FINNISH_HOUR = Regex("tun[tn]\\p{L}*")
-private val HOURS = Regex("h|hrs?|hours?|timm\\p{L}*")
 
 /** The lengths of time in [text] in minutes, each with its unit, so that the 1 of "1 tablet" isn't an hour. */
 private fun durationsIn(text: String): Set<BigDecimal> {
@@ -170,12 +186,17 @@ private fun durationsIn(text: String): Set<BigDecimal> {
         } else {
             return@flatMapTo emptyList()
         }
-        val last = quantities.all.find { it.until == index }
+        val last = quantities.all.find { it.until == index || it.noun == index }
         // The 1 of "1-2 h".
         val first = last?.let { to -> quantities.all.find { it.until == to.from - 1 && tokens[it.until] in setOf("-", "–") } }
         val counts = listOfNotNull(first, last).map { it.value }
         // "An hour" is often only "tunti" in Finnish.
-        counts.ifEmpty { if (isFinnish) listOf(BigDecimal.ONE) else emptyList() }.map { (it * minutes.toBigDecimal()).comparable() }
+        counts.ifEmpty { if (isFinnish) listOf(BigDecimal.ONE + (quantities.fractionAfterNoun(index)?.first ?: BigDecimal.ZERO)) else emptyList() }.map {
+            (
+                it *
+                    minutes.toBigDecimal()
+                ).comparable()
+        }
     }
 }
 

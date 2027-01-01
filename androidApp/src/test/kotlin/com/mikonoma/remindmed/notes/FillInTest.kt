@@ -20,6 +20,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -190,6 +191,15 @@ class FillInTest {
         assertEquals(listOf<DraftChange>(DraftChange.Alone(30)), grouped.filled(Apart(null)).changesFrom(grouped, hadOwnTimes = true))
         assertEquals(listOf<DraftChange>(DraftChange.Alone(120)), alone.filled(Apart(120)).changesFrom(alone, hadOwnTimes = true))
         assertEquals(emptyList(), alone.filled(Apart(null)).changesFrom(alone, hadOwnTimes = true))
+    }
+
+    @Test
+    fun `filling in the same note again changes nothing`() {
+        assertFalse(new.with(new.times.single().copy(amount = "5 ml")).hasOtherTimesThan(new))
+        val once = new.filled(at(clock("08:00") to "1 tabletti"))
+        assertTrue(once.hasOtherTimesThan(new))
+        val again = once.filled(at(clock("08:00") to "1 tabletti"))
+        assertEquals(emptyList(), again.changesFrom(once, hadOwnTimes = true))
     }
 
     @Test

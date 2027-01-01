@@ -60,6 +60,9 @@ fun MedDraft.filledIn(suggestion: Suggestion.Schedule, today: LocalDate, hasOwnT
     ).on(suggestion.days)
 }
 
+/** Times that were filled in have other IDs, so they aren't the form's default any more, even if the clock time is the same. */
+fun MedDraft.hasOtherTimesThan(original: MedDraft?): Boolean = times.map { it.id to it.time } != original?.times?.map { it.id to it.time }
+
 private fun List<DraftTime>.at(doses: List<SuggestedDose>): List<DraftTime> {
     val free = toMutableList()
     val clocks = doses.mapNotNull { (it.at as? DoseAt.Clock)?.time }

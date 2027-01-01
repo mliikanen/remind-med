@@ -44,7 +44,18 @@ internal fun timesIn(note: String): Set<LocalTime> {
     }
     for (index in pairs) if (isTime[index - 1]) isTime[index] = true
     for (index in pairs.reversed()) if (isTime[index]) isTime[index - 1] = true
-    return numbers.filterIndexed { index, _ -> isTime[index] }.flatMapTo(mutableSetOf()) { text.timesOf(it, breaks) }
+    val halves = numbers.map { text.halfAfter(it) }.toTypedArray()
+    val isShared = BooleanArray(numbers.size)
+    for (index in pairs.reversed()) {
+        if (halves[index - 1] == null && halves[index] != null && numbers[index - 1].hour in 1..NOON) {
+            halves[index - 1] = halves[index]
+            // In "8 and 2 pm" the 8 may be either.
+            isShared[index - 1] = isShared[index] || numbers[index - 1].hour % NOON >= numbers[index].hour % NOON
+        }
+    }
+    return numbers.indices.filter { isTime[it] }.flatMapTo(mutableSetOf()) { index ->
+        text.timesOf(numbers[index], breaks, halves[index], isEither = isShared[index])
+    }
 }
 
 private fun String.countsSomething(number: MatchResult): Boolean {
@@ -62,21 +73,30 @@ private fun String.saysTime(number: MatchResult): Boolean {
         (hour.toInt() >= EARLIEST_BARE_HOUR && (PART_BEFORE.containsMatchIn(before) || PART_AFTER.matchAt(this, after) != null))
 }
 
-private fun String.timesOf(number: MatchResult, breaks: List<MatchResult>): List<LocalTime> {
-    val hour = number.groupValues[1].toInt()
+private enum class Half { AM, PM }
+
+private val MatchResult.hour get() = groupValues[1].toInt()
+
+private fun String.halfAfter(time: MatchResult): Half? =
+    HALF_OF_DAY.matchAt(this, time.range.last + 1)?.let { if (it.groupValues[1].isEmpty()) Half.PM else Half.AM }
+
+private fun String.timesOf(number: MatchResult, breaks: List<MatchResult>, half: Half?, isEither: Boolean): List<LocalTime> {
+    val hour = number.hour
     val minute = number.groupValues[2].ifEmpty { "0" }.toInt()
     if (hour > HOURS || minute >= MINUTES) return emptyList()
     // What is said between this time and its neighbours, such as "illalla klo 8".
     val from = breaks.lastOrNull { it.range.last < number.range.first }?.range?.last?.plus(1) ?: 0
     val until = breaks.firstOrNull { it.range.first > number.range.last }?.range?.first ?: length
-    val half = HALF_OF_DAY.matchAt(this, number.range.last + 1)
-    return hoursMeant(hour, half, substring(from, until)).map { LocalTime.of(it % HOURS, minute) }
+    val hours = if (isEither) Half.entries.map { hour.on(it) } else hoursMeant(hour, half, substring(from, until))
+    return hours.map { LocalTime.of(it % HOURS, minute) }
 }
 
+private fun Int.on(half: Half) = this % NOON + if (half == Half.PM) NOON else 0
+
 /** "8 pm" and "8 in the evening" are only 20:00. Where the note leaves it open, both are. */
-private fun hoursMeant(hour: Int, half: MatchResult?, around: String): List<Int> = when {
+private fun hoursMeant(hour: Int, half: Half?, around: String): List<Int> = when {
     hour > NOON || hour == 0 -> listOf(hour)
-    half != null -> listOf(hour % NOON + if (half.groupValues[1].isEmpty()) NOON else 0)
+    half != null -> listOf(hour.on(half))
     EVENING in around && MORNING !in around && hour < NOON -> listOf(hour + NOON)
     EVENING in around || NIGHT in around -> listOf(hour, hour + NOON)
     else -> listOf(hour)
