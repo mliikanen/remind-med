@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 
-AREAS="launch alarm snooze readiness recovery"
+AREAS="launch today meds grouping alarm snooze readiness recovery"
 
 usage() { echo "usage: run.sh <area>... | --all   (areas: $AREAS)"; exit 2; }
 [ $# -gt 0 ] || usage
@@ -21,6 +21,7 @@ fi
 export ANDROID_SERIAL
 # The flows expect no screen lock, so that they can open the app again; the power key still turns the screen off.
 adb shell locksettings set-disabled true >/dev/null
+adb shell settings put system time_12_24 24
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 

@@ -1,0 +1,22 @@
+# A med taken in cycles, described in words.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Meds"
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Estrogen"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Days on and off"
+- tapOn: "Days on and off"
+- scrollUntilVisible:
+    element: "Days off"
+    centerElement: true
+- tapOn: "Save"
+- assertVisible: "21 days on, 7 days off at 08:00"
+- assertVisible: "Next: .* at 08:00"

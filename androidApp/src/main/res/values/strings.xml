@@ -29,8 +29,100 @@
     <string name="rings_again_at">Rings again at %1$s</string>
 
     <string name="nothing_due">Nothing due</string>
-    <string name="next_reminder">Next reminder at %1$s</string>
+    <string name="next_reminder">Next reminder: %1$s</string>
+    <string name="nothing_more_today">Nothing more today.</string>
     <string name="no_reminders">No reminders planned</string>
+    <string name="no_meds">No meds yet</string>
+    <string name="no_meds_text">Add what you take and when, and you\'ll be reminded until you have taken it.</string>
+    <string name="add_med">Add a med</string>
+    <plurals name="waiting_for_answer">
+        <item quantity="one">%1$d more med waits until you have taken this one</item>
+        <item quantity="other">%1$d more meds wait until you have taken this one</item>
+    </plurals>
+    <plurals name="waiting_until">
+        <item quantity="one">%1$d med is waiting until %2$s</item>
+        <item quantity="other">%1$d meds are waiting until %2$s</item>
+    </plurals>
+
+    <string name="today">Today</string>
+    <string name="meds">Meds</string>
+    <string name="state_upcoming">Upcoming</string>
+    <string name="state_due">Due</string>
+    <string name="state_waiting">Waiting</string>
+    <string name="state_taken">Taken</string>
+    <string name="state_skipped">Skipped</string>
+    <string name="state_missed">Missed</string>
+
+    <string name="day_today">today</string>
+    <string name="day_tomorrow">tomorrow</string>
+    <string name="day_at_time">%1$s at %2$s</string>
+    <string name="every_day">Every day</string>
+    <string name="every_n_days">Every %1$s days</string>
+    <plurals name="days_on">
+        <item quantity="one">%1$d day on</item>
+        <item quantity="other">%1$d days on</item>
+    </plurals>
+    <plurals name="days_off">
+        <item quantity="one">%1$d day off</item>
+        <item quantity="other">%1$d days off</item>
+    </plurals>
+    <string name="from_day">From %1$s</string>
+    <string name="until_day">Until %1$s</string>
+    <string name="paused">Paused</string>
+    <string name="paused_until">Paused until %1$s</string>
+    <string name="ended">Ended %1$s</string>
+    <string name="no_doses_left">No doses left</string>
+    <string name="next_dose">Next: %1$s</string>
+    <string name="next_dose_alone">Next: %1$s, alone</string>
+    <string name="next_dose_with">Next: %1$s, with %2$s</string>
+
+    <string name="edit_med">Edit med</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="name">Name</string>
+    <string name="times">Times</string>
+    <string name="amount">Amount</string>
+    <string name="amount_hint">1 tablet</string>
+    <string name="add_time">Add a time</string>
+    <string name="remove_time">Remove %1$s</string>
+    <string name="days">Days</string>
+    <string name="kind_weekdays">Days of the week</string>
+    <string name="kind_interval">Every few days</string>
+    <string name="kind_cycle">Days on and off</string>
+    <string name="interval_label">Days from one to the next</string>
+    <string name="days_on_label">Days on</string>
+    <string name="days_off_label">Days off</string>
+    <string name="first_day">First day</string>
+    <string name="last_day">Last day</string>
+    <string name="no_last_day">No last day</string>
+    <string name="remove_last_day">Remove last day</string>
+    <string name="take_alone">Take on its own</string>
+    <string name="take_alone_text">Rings alone, and other meds wait after you have taken it</string>
+    <string name="wait_label">Other meds wait</string>
+    <string name="no_wait">No wait</string>
+    <string name="wait_minutes">%1$d min</string>
+    <string name="problem_no_name">Enter a name</string>
+    <string name="problem_same_time">The same time is there twice</string>
+    <string name="problem_no_weekday">Choose at least one day</string>
+    <string name="problem_interval">Enter 2 to 365 days</string>
+    <string name="problem_cycle">Enter 1 to 365 days for both</string>
+    <string name="problem_end">The last day is before the first</string>
+    <string name="discard_title">Discard your edits?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+
+    <string name="more_for">More for %1$s</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="delete">Delete</string>
+    <string name="pause_title">Pause %1$s</string>
+    <string name="until_further_notice">Until further notice</string>
+    <string name="until_a_date">Until a date</string>
+    <string name="resumes_on">Resumes %1$s</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_text">Its reminders end. What you have taken so far stays recorded.</string>
 
     <string name="notifications_needed_title">Allow reminders</string>
     <string name="notifications_needed_text">Remind Med uses a notification to show a reminder on your lock screen. Without it you would only hear the alarm.</string>

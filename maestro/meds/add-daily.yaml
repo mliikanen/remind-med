@@ -1,0 +1,35 @@
+# A med with two times: what is missing shows, and a new time starts with the previous amount.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+- tapOn: "Save"
+- assertVisible: "Enter a name"
+- tapOn: "Name"
+- inputText: "Iron"
+- tapOn: "Amount"
+- inputText: "2 tablets"
+- hideKeyboard
+- tapOn: "Add a time"
+- assertVisible:
+    text: "2 tablets"
+    index: 1
+- tapOn:
+    text: "2 tablets"
+    index: 1
+- eraseText
+- inputText: "1 tablet"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+- tapOn: "Meds"
+- assertVisible: "Every day at 08:00, 12:00"
+- tapOn: "Iron"
+- assertVisible: "2 tablets"
+- assertVisible: "1 tablet"

@@ -54,7 +54,6 @@ private val previewReminder = ReminderView(
     dueAt = previewTime,
     phase = Phase.Ringing(Instant.EPOCH),
     missedReminders = 2,
-    next = null,
     waiting = Waiting(),
     snoozeStep = Duration.ofMinutes(10),
 )

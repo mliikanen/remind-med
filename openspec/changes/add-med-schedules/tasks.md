@@ -20,30 +20,30 @@
 
 ## 4. Test controls
 
-- [ ] 4.1 Create real one-day meds from `reminders`, with arguments for the grouping window and the wait; remove the sample reminder and its button; verify that all existing Maestro areas pass
+- [x] 4.1 Create real one-day meds from `reminders`, with arguments for the grouping window and the wait; remove the sample reminder and its button; verify that all existing Maestro areas pass
 
 ## 5. Meds
 
-- [ ] 5.1 Add navigation with Today and Meds; verify with a Maestro flow that switches between them and goes back
-- [ ] 5.2 Add the list of meds with the schedule in words, the next dose, and paused and ended states; verify the wording with unit tests
-- [ ] 5.3 Add the form's draft and validation; verify with unit tests, including copying the previous amount and what is missing
-- [ ] 5.4 Add the form with pickers and the question about unsaved edits; verify with Maestro flows in `maestro/run.sh meds` for adding a daily med, a cycle and editing a time
-- [ ] 5.5 Add pausing, resuming and deleting; verify with Maestro flows, including pausing a med while it rings
+- [x] 5.1 Add navigation with Today and Meds; verify with a Maestro flow that switches between them and goes back
+- [x] 5.2 Add the list of meds with the schedule in words, the next dose, and paused and ended states; verify the wording with unit tests
+- [x] 5.3 Add the form's draft and validation; verify with unit tests, including copying the previous amount and what is missing
+- [x] 5.4 Add the form with pickers and the question about unsaved edits; verify with Maestro flows in `maestro/run.sh meds` for adding a daily med, a cycle and editing a time
+- [x] 5.5 Add pausing, resuming and deleting; verify with Maestro flows, including pausing a med while it rings
 
 ## 6. Grouping on screen
 
-- [ ] 6.1 Show the proposed grouping and "Take on its own" in the form; verify with a Maestro flow in `maestro/run.sh grouping` that the proposal matches what rings
-- [ ] 6.2 Show waiting meds on the ringing and home screens; verify with a Maestro flow where others ring after the wait
+- [x] 6.1 Show the proposed grouping and "Take on its own" in the form; verify with a Maestro flow in `maestro/run.sh grouping` that the proposal matches what rings
+- [x] 6.2 Show waiting meds on the ringing and home screens; verify with a Maestro flow where others ring after the wait
 - [ ] 6.3 Extend `maestro/recovery/run.sh` with a restart during a wait and a restart before unlock with real schedules; verify that it passes
 
 ## 7. Today
 
-- [ ] 7.1 Show the day's doses with their states, the active reminder first, the next reminder and the empty state; verify with unit tests for the states and a Maestro flow through a day's doses
+- [x] 7.1 Show the day's doses with their states, the active reminder first, the next reminder and the empty state; verify with unit tests for the states and a Maestro flow through a day's doses
 
 ## 8. Integration checks
 
 - [ ] 8.1 Run all unit tests, `codeQuality`, spec validation and `maestro/run.sh --all`; verify that everything passes
-- [ ] 8.2 Add part 3 to `docs/pixel-checklist.md`, to be done with the released app: updating from the previous version, real meds, grouping and the next alarm; verify that each check says what to do and what to expect
+- [x] 8.2 Add part 3 to `docs/pixel-checklist.md`, to be done with the released app: updating from the previous version, real meds, grouping and the next alarm; verify that each check says what to do and what to expect
 
 ## Workflow follow-up
 

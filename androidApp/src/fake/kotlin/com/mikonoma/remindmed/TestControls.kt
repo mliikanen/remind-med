@@ -35,9 +35,12 @@ fun applyTestControls(app: RemindMedApp, intent: Intent) {
         LENGTHS.filter(intent::hasExtra).forEach { putInt(it, intent.getIntExtra(it, 0)) }
     }
     val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
-    reminders?.split(";")?.forEach { reminder ->
-        val (seconds, names) = reminder.split(":")
-        names.split(",").forEach { app.addMed(it.trim(), now.plusSeconds(seconds.trim().toLong())) }
+    // In turn with the app's own changes.
+    app.edit {
+        reminders?.split(";")?.forEach { reminder ->
+            val (seconds, names) = reminder.split(":")
+            names.split(",").forEach { app.addMed(it.trim(), now.plusSeconds(seconds.trim().toLong())) }
+        }
     }
 }
 

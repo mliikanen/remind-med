@@ -1,0 +1,9 @@
+# Meds that ring together, and meds that wait. Run with: maestro/run.sh grouping
+flows:
+  - "grouping/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - proposal
+    - rings-together
+    - waits

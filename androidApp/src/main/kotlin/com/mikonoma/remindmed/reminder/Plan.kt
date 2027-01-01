@@ -25,12 +25,13 @@ class Plan(private val schedules: List<Schedule>, private val groupWindow: Durat
         return (DAYS_BACK downTo 0).flatMap { of(today.minusDays(it)) }.filter { it.rings.at(zone) <= now }
     }
 
-    /** The first doses to ring after [now], leaving out [known] ones. They all ring at the same time. */
-    fun next(now: Instant, known: Set<DoseId>): List<PlannedDose> {
+    /** The first doses to ring after [now], leaving out [known] ones, of all meds or [only] one. They all ring at the same time. */
+    fun next(now: Instant, known: Set<DoseId>, only: MedId? = null): List<PlannedDose> {
+        val wanted = schedules.filter { only == null || it.med == only }
         var day = now.atZone(zone).toLocalDate()
         while (true) {
-            day = schedules.mapNotNull { it.nextDay(day) }.minOrNull() ?: return emptyList()
-            val upcoming = of(day).filter { it.id !in known && it.rings.at(zone) > now }
+            day = wanted.mapNotNull { it.nextDay(day) }.minOrNull() ?: return emptyList()
+            val upcoming = of(day).filter { (only == null || it.id.med == only) && it.id !in known && it.rings.at(zone) > now }
             if (upcoming.isNotEmpty()) return upcoming.filter { it.rings == upcoming.first().rings }
             day = day.plusDays(1)
         }

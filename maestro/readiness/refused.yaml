@@ -11,5 +11,5 @@ appId: com.mikonoma.remindmed
 - tapOn: "Fix"
 - tapOn: "All Remind Med notifications"
 - back
-- assertVisible: "Nothing due"
+- assertVisible: "No meds yet"
 - assertNotVisible: "Notifications are off.*"

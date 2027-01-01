@@ -1,0 +1,22 @@
+# Moving a time. Going back asks before the edit is lost.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "600: Iron"
+- tapOn: "Meds"
+- tapOn: "Iron"
+- tapOn:
+    text: "[0-2][0-9]:[0-5][0-9]"
+    below: "Times"
+- tapOn: "23 hours"
+- tapOn: "OK"
+- back
+- assertVisible: "Discard your edits?"
+- tapOn: "Keep editing"
+- tapOn: "Save"
+- assertVisible: "Every day at 23:.*"

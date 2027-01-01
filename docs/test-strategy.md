@@ -4,7 +4,7 @@ A check goes in the lowest level that can make it.
 
 | Level | Covers | Run |
 |---|---|---|
-| Unit tests | Time rules, answers, snooze, recovery | `./gradlew testFakeDebugUnitTest` |
+| Unit tests | Schedules, grouping, waiting, answers, snooze, recovery, storage and its migrations | `./gradlew testFakeDebugUnitTest` |
 | Maestro flows | Each feature end to end, in the `fake` app | `maestro/run.sh <area>` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
 | By hand on the Pixel | Real sound, overnight idle, physical buttons | `docs/pixel-checklist.md` |
@@ -28,6 +28,8 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
   grants all of them, and a missing request goes unnoticed.
 - To check that the ringing screen closed, look for its hint "Or press the volume...". The home screen behind it has the
   same title.
+- `reminders` adds real meds that are due once. They appear in Today and Meds like any other, also after they are answered.
+- `run.sh` sets the 24-hour clock, so flows can look for times such as 08:00.
 - Android doesn't fire an alarm less than 5 seconds ahead on time, so keep pauses and snoozes longer than that.
 
 ## Writing `adb` scripts

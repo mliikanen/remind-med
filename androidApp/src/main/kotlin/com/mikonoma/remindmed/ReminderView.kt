@@ -19,8 +19,6 @@ data class ReminderView(
     val dueAt: LocalDateTime?,
     val phase: Phase,
     val missedReminders: Int,
-    /** When the next reminder rings that isn't due yet. */
-    val next: LocalDateTime?,
     /** Meds that wait for one taken on its own. */
     val waiting: Waiting,
     val snoozeStep: Duration,
@@ -28,7 +26,7 @@ data class ReminderView(
     val isRinging get() = phase is Phase.Ringing
 }
 
-fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, next: LocalDateTime?, snoozeStep: Duration): ReminderView {
+fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, snoozeStep: Duration): ReminderView {
     val ids = asked.map { it.id }
     return ReminderView(
         doses = ids.toSet(),
@@ -36,7 +34,6 @@ fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, next: LocalDateTime?, 
         dueAt = asked.maxOfOrNull { it.rings },
         phase = phase,
         missedReminders = missedReminders,
-        next = next,
         waiting = waiting,
         snoozeStep = snoozeStep,
     )

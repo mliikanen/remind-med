@@ -1,0 +1,23 @@
+# Others wait for a med taken on its own, until its wait after taking it is over.
+appId: com.mikonoma.remindmed
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "6: Thyroxine/12; 8: Iron, Zinc"
+- extendedWaitUntil:
+    visible: "2 more meds wait until you have taken this one"
+    timeout: 20000
+- assertVisible: "Thyroxine"
+- assertNotVisible: "Take all"
+- tapOn: "Taken"
+- assertVisible: "2 meds are waiting until .*"
+- assertVisible: "Nothing due"
+- extendedWaitUntil:
+    visible: "Take all"
+    timeout: 25000
+- tapOn: "Take all"
+- assertVisible: "Nothing more today."
