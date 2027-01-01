@@ -82,7 +82,7 @@ fun ValueButton(text: String, isHighlighted: Boolean, style: TextStyle = Materia
     if (isHighlighted) FilledInIcon(Modifier.padding(start = 4.dp))
 }
 
-/** Of a text field. With an error it looks as without a highlight. */
+/** Of a text field. With an error it looks as without a highlight. Its label is on what is around the field, so it keeps its color. */
 @Composable
 fun highlightColors(isHighlighted: Boolean) = if (isHighlighted) {
     val (container, content) = MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
@@ -94,6 +94,8 @@ fun highlightColors(isHighlighted: Boolean) = if (isHighlighted) {
         focusedTrailingIconColor = content,
         unfocusedTrailingIconColor = content,
         cursorColor = content,
+        focusedBorderColor = content,
+        unfocusedBorderColor = content,
     )
 } else {
     OutlinedTextFieldDefaults.colors()
