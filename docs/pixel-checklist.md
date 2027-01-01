@@ -35,9 +35,11 @@ alarm and returned 0.8 s after power.
 
 Still open from `add-reliable-alarm-core`, which was archived without waiting for it. If a check fails, the fix is a new change.
 
-**Ring in 1 minute** is enough for all but 2 and 3. Those need the `fake` app, which can plan a reminder further ahead.
-Swipe the app away first, because it reads the reminders only when it opens; they are added to any already planned. The number is the seconds from now, here 8 hours; 120 suits check 3, with
-the restart right after.
+Install the released build from Firebase App Distribution and use **Ring in 1 minute**. For check 3, restart right after tapping it.
+
+Check 2 is the exception: only the `fake` app can plan a reminder hours ahead. It has the same alarm code, but is a local debug
+build, so uninstall the released one first. Swipe the app away before planning, because it reads the reminders only when it opens;
+they are added to any already planned. The number is the seconds from now, here 8 hours.
 
 ```
 ./gradlew :androidApp:assembleFakeDebug
