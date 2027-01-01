@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -41,7 +42,7 @@ private val ICON_SIZE = 18.dp
 fun FilledInIcon(modifier: Modifier = Modifier, description: String? = stringResource(R.string.filled_in_value)) =
     Icon(painterResource(R.drawable.ic_filled_in), description, modifier.size(ICON_SIZE))
 
-/** The icon with its [space] around, which closes while it fades, so that what is beside it moves without a jump. */
+/** The icon with its [space] around, which shrinks while it fades, so that what is beside it moves without a jump. */
 @Composable
 private fun FadingIcon(highlight: ValueHighlight, space: PaddingValues) {
     if (highlight.level == 0f) return
@@ -49,7 +50,13 @@ private fun FadingIcon(highlight: ValueHighlight, space: PaddingValues) {
     Box(
         Modifier.alpha(highlight.level).layout { measurable, constraints ->
             val icon = measurable.measure(constraints.copy(minWidth = 0))
-            layout((icon.width * highlight.level).roundToInt(), icon.height) { icon.place(0, 0) }
+            layout((icon.width * highlight.level).roundToInt(), icon.height) {
+                icon.placeWithLayer(0, 0) {
+                    scaleX = highlight.level
+                    scaleY = highlight.level
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                }
+            }
         },
     ) { FilledInIcon(Modifier.padding(space), description) }
 }
