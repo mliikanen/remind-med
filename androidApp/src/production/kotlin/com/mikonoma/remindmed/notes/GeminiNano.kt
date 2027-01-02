@@ -70,9 +70,7 @@ private class GeminiNano : PhoneModel {
             maxOutputTokens = MAX_TOKENS
         }
         val text = client.generateContent(request).candidates.firstOrNull()?.text.orEmpty()
-        // It may put the answer in a block of code.
-        val json = text.substring(text.indexOf('{').coerceAtLeast(0), text.lastIndexOf('}') + 1)
-        if (json.isEmpty()) EngineReply.Failure(FailureKind.UNREADABLE) else EngineReply.Text(json)
+        jsonIn(text)?.let { EngineReply.Text(it) } ?: EngineReply.Failure(FailureKind.UNREADABLE)
     } catch (e: GenAiException) {
         EngineReply.Failure(if (e.errorCode == GenAiException.ErrorCode.BUSY) FailureKind.TOO_MANY_REQUESTS else FailureKind.OTHER)
     }
@@ -83,4 +81,10 @@ private class GeminiNano : PhoneModel {
         /** Room for the answer, which is at most about half of this. */
         const val MAX_TOKENS = 1000
     }
+}
+
+/** The model may put its answer in a block of code. Null if there is none, or it was cut off. */
+internal fun jsonIn(text: String): String? {
+    val (start, end) = text.indexOf('{') to text.lastIndexOf('}')
+    return if (start in 0..<end) text.substring(start, end + 1) else null
 }
