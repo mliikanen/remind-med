@@ -48,7 +48,9 @@ the app away from recent apps and lock the phone. For check 2, give it a time in
 | 5 | Power snoozes for 10 minutes, and the screen stays off | |
 | 6 | Holding a volume key counts as one press | |
 | 7 | With five meds due together, the meds scroll under the panel with **Take all**, **Skip all** and the snoozes, and its buttons don't move when a volume press snoozes | |
-| 8 | With three meds due together, tap **Skip** on one and then **Take all** | The skipped med disappears at once. Today shows it as skipped, and the other two as taken | |
+| 8 | With three meds due together, tap **Skip** on one and then hold **Take all** | The skipped med disappears at once. Today shows it as skipped, and the other two as taken | |
+| 9 | While it rings for two meds, tap **Take all**, then hold it for a moment and let go, and then hold it until it is full | The tap and the short hold answer nothing. The button empties from where it was. Once full it answers both, and you feel a short vibration, also while the alarm vibrates | |
+| 10 | The same with TalkBack: move to **Take all** and double-tap | It says "double-tap to mark 2 meds as taken", and answers at once | |
 
 ## Part 3: real schedules, with the released app
 

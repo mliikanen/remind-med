@@ -4,16 +4,16 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -60,23 +60,34 @@ fun DueMeds(reminder: ReminderView, openNotes: Set<DoseId>, onToggleNote: (DoseI
 private const val SKIP_LETTERS = 5.5f
 private const val TAKE_LETTERS = 5f
 
-/** One answer for all the meds that are left. A single med has its own, unless it can't be shown yet. */
+/** One answer for all the meds that are left, which has to be held. A single med has its own, unless it can't be shown yet. */
 @Composable
 fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
-    val areMedsHidden = reminder.meds == null
-    if (!areMedsHidden && reminder.doses.size <= 1) return
+    val doses = reminder.doses
+    if (reminder.meds != null && doses.size <= 1) return
     // Grows with the text, as in SnoozeButtons.
     val letter = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.fontSize.toDp() }
     val button = Modifier.heightIn(min = 64.dp)
-    val padding = PaddingValues(horizontal = 8.dp)
+    val colors = MaterialTheme.colorScheme
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { onAnswer(reminder.doses, Answer.TAKEN) }, button.widthIn(min = letter * TAKE_LETTERS).weight(1f), contentPadding = padding) {
-            Text(stringResource(R.string.take_all), style = MaterialTheme.typography.titleMedium)
-        }
+        HoldToActivateButton(
+            stringResource(R.string.take_all),
+            pluralStringResource(R.plurals.take_all_description, doses.size, doses.size),
+            empty = FillColors(colors.primary, colors.onPrimary),
+            full = FillColors(colors.primaryContainer, colors.onPrimaryContainer),
+            button.widthIn(min = letter * TAKE_LETTERS).weight(1f),
+            subject = doses,
+        ) { onAnswer(doses, Answer.TAKEN) }
         // Less prominent, so that it isn't hit by mistake.
-        OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, button.widthIn(min = letter * SKIP_LETTERS), contentPadding = padding) {
-            Text(stringResource(R.string.skip_all), style = MaterialTheme.typography.titleMedium)
-        }
+        HoldToActivateButton(
+            stringResource(R.string.skip_all),
+            pluralStringResource(R.plurals.skip_all_description, doses.size, doses.size),
+            empty = FillColors(Color.Transparent, colors.onSurfaceVariant),
+            full = FillColors(colors.secondary, colors.onSecondary),
+            button.widthIn(min = letter * SKIP_LETTERS),
+            border = ButtonDefaults.outlinedButtonBorder(),
+            subject = doses,
+        ) { onAnswer(doses, Answer.SKIPPED) }
     }
 }
 

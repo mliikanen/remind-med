@@ -25,7 +25,7 @@ restart_locked() {
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
   shows "3 meds due" || fail "the number of meds doesn't show"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
-  tap "Take all"
+  hold "Take all"
   sleep 2; sounding || fail "answered without the PIN"
   enter_pin 1234
   within 10 silent || fail "still ringing after take all and the PIN"

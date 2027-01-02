@@ -20,5 +20,5 @@ appId: com.mikonoma.remindmed.fake
       all: unset
       notifications: allow
 - assertVisible: "Snoozed 10 minutes"
-- tapOn: "Take all"
+- longPressOn: "Take all"
 - assertVisible: "Nothing due"

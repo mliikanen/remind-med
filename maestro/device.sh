@@ -27,12 +27,15 @@ screen() { adb shell 'uiautomator dump /data/local/tmp/screen.xml >/dev/null 2>&
 shows() { screen | grep -qF "text=\"$1\""; }
 # By the test tag of the screen.
 is_open() { screen | grep -qF "resource-id=\"$1\""; }
-tap() {
+# Where the middle of it is.
+place_of() {
   local at; at="$(screen | grep -oP "(text|content-desc)=\"$1\".*?bounds=\"\K[^\"]+" | head -1 | tr '[],' '   ' | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }')"
   [ -n "$at" ] || fail "no \"$1\" on the screen"
-  # shellcheck disable=SC2086 # two coordinates
-  adb shell input tap $at
+  echo "$at"
 }
+tap() { local at; at="$(place_of "$1")" || { echo "$at"; exit 1; }; adb shell "input tap $at"; }
+# For buttons that a tap by mistake must not press.
+hold() { local at; at="$(place_of "$1")" || { echo "$at"; exit 1; }; adb shell "input swipe $at $at 1500"; }
 # Android saves a permission given by adb up to 2 seconds later, in the background, so a restart right after `start` would
 # lose it: no notification, or no ringing screen. And the old session can answer for a moment after `adb reboot`, so this
 # waits for another boot ID.

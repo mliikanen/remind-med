@@ -46,7 +46,7 @@ class RingingScreenTest : ScreenTest() {
         val ringing = ringFor("-1: Vitamin D, Magnesium")
         see("Vitamin D")
         see("Magnesium")
-        tap("Take all")
+        hold("Take all")
         ringing.awaitClosed()
         openApp()
         see("Nothing due")
@@ -55,7 +55,7 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `skip all ends the reminder`() {
         val ringing = ringFor("-1: Vitamin D, Magnesium")
-        tap("Skip all")
+        hold("Skip all")
         ringing.awaitClosed()
         openApp()
         see("Nothing due")
@@ -100,7 +100,7 @@ class RingingScreenTest : ScreenTest() {
         openApp()
         see("Snoozed 15 minutes")
         see(Regex("Rings again at .*"))
-        tap("Take all")
+        hold("Take all")
         see("Nothing due")
     }
 
@@ -336,7 +336,7 @@ class RingingScreenTest : ScreenTest() {
     fun `on a locked phone an answer is recorded once it is unlocked`() {
         isLocked = true
         val ringing = ringFor("-1: Iron, Zinc")
-        tap("Take all")
+        hold("Take all")
         see("Iron")
         see("Zinc")
         isLocked = false

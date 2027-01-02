@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -278,6 +279,30 @@ abstract class ScreenTest {
         val wanted = hasWhole(text) and hasClickAction()
         awaitOne(wanted, "$text")
         show(wanted).performClick()
+    }
+
+    /** Keeps a finger on it, which a button can ask for so that a tap by mistake does nothing. */
+    protected fun hold(text: String, millis: Long = 1_000) {
+        val wanted = hasWhole(text) and hasClickAction()
+        awaitOne(wanted, "'$text'")
+        show(wanted).performTouchInput { down(center) }
+        // Otherwise the clock runs on until the button is full.
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(millis)
+            // What it did may have closed the screen.
+            if (exists(wanted)) compose.onNode(wanted).performTouchInput { up() }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    /** As screen readers and switches do. */
+    protected fun activate(text: String, description: String) {
+        val wanted = hasWhole(text) and SemanticsMatcher("'$description'") { it.config.getOrNull(SemanticsActions.OnClick)?.label == description }
+        awaitOne(wanted, "'$text' ($description)")
+        show(wanted).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     /** [under] is a text in the same card or row, if there are several to tap. */
