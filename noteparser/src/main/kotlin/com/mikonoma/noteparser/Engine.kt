@@ -78,11 +78,12 @@ data class Price(val input: Double, val output: Double) {
     /** About what a note costs, in cents. Rather too much than too little, as how long a model thinks varies. */
     val centsForNote get() = (input * NOTE_INPUT + output * NOTE_OUTPUT) / TOKENS_FOR_CENT
 
-    private companion object {
+    // Not private, as the generated `serializer()` is in it.
+    companion object {
         /** Mostly the instructions, which are the same for every note. */
-        const val NOTE_INPUT = 2_000
-        const val NOTE_OUTPUT = 600
-        const val TOKENS_FOR_CENT = 10_000
+        private const val NOTE_INPUT = 2_000
+        private const val NOTE_OUTPUT = 600
+        private const val TOKENS_FOR_CENT = 10_000
     }
 }
 
