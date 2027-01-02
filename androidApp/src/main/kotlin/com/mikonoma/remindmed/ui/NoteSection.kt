@@ -1,9 +1,17 @@
 package com.mikonoma.remindmed.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +45,14 @@ import com.mikonoma.remindmed.notes.DraftChange
 /** The med's note, and filling in the rest of the form from it. */
 @Composable
 fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (MedDraft) -> Unit, onIntent: (MedFormIntent) -> Unit) {
+    Column {
+        NoteField(draft, state, onChange, onIntent)
+        FillInResult(state, words, onIntent)
+    }
+}
+
+@Composable
+private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft) -> Unit, onIntent: (MedFormIntent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             draft.note,
@@ -66,17 +82,29 @@ fun NoteSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (M
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        FillInCard(state, words, onIntent)
     }
 }
 
-/** How filling in went. Screen readers say it when it appears. */
+/** How filling in went, at once when there is something to tell. It goes away like the highlights, as it was until then. */
 @Composable
-private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) {
-    val fillIn = state.fillIn ?: return
+private fun FillInResult(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) = AnimatedContent(
+    state,
+    transitionSpec = {
+        val isNew = targetState.fillIn != null
+        EnterTransition.None togetherWith (if (isNew) ExitTransition.None else fadeOut(fading())) using
+            SizeTransform { _, _ -> if (isNew) snap() else fading() }
+    },
+    contentKey = { it.fillIn != null },
+) { shown ->
+    if (shown.fillIn != null) FillInCard(shown, shown.fillIn, words, onIntent) else Spacer(Modifier.fillMaxWidth())
+}
+
+/** Screen readers say it when it appears. */
+@Composable
+private fun FillInCard(state: MedFormState, fillIn: FillIn, words: Words, onIntent: (MedFormIntent) -> Unit) {
     // The same as the values' own, which shows what that means.
     val hasChanges = !state.changes.isNullOrEmpty()
-    ColorsOnHighlight(hasChanges) {
+    ColorsOnHighlight(if (hasChanges) 1f else 0f) {
         val colors = if (hasChanges) {
             CardDefaults.cardColors(
                 MaterialTheme.colorScheme.tertiaryContainer,
@@ -85,12 +113,12 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
         } else {
             CardDefaults.cardColors()
         }
-        Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
+        Card(Modifier.fillMaxWidth().padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, colors = colors) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (fillIn) {
                     is FillIn.Done -> {
                         state.service?.let { ModelWarning(it) }
-                        Changes(state.changes.orEmpty(), words, onUndo = { onIntent(MedFormIntent.UndoFillIn) })
+                        Changes(state.changes.orEmpty(), words, onIntent)
                     }
 
                     is FillIn.NotPossible -> Text(stringResource(fillIn.reason.text))
@@ -122,17 +150,20 @@ private fun FillInCard(state: MedFormState, words: Words, onIntent: (MedFormInte
 }
 
 @Composable
-private fun ColumnScope.Changes(changes: List<DraftChange>, words: Words, onUndo: () -> Unit) {
+private fun ColumnScope.Changes(changes: List<DraftChange>, words: Words, onIntent: (MedFormIntent) -> Unit) {
     if (changes.isEmpty()) {
         Text(stringResource(R.string.filled_in_nothing))
-        return
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledInIcon(description = null)
+            Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+        }
+        changes.forEach { Text(words.change(it)) }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledInIcon(description = null)
-        Text(stringResource(R.string.filled_in), style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.align(Alignment.End)) {
+        if (changes.isNotEmpty()) TextButton(onClick = { onIntent(MedFormIntent.UndoFillIn) }) { Text(stringResource(R.string.undo)) }
+        TextButton(onClick = { onIntent(MedFormIntent.GotIt) }) { Text(stringResource(R.string.got_it)) }
     }
-    changes.forEach { Text(words.change(it)) }
-    TextButton(onUndo, Modifier.align(Alignment.End)) { Text(stringResource(R.string.undo)) }
 }
 
 private val Suggestion.None.text get() = when (this) {

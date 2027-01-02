@@ -24,7 +24,7 @@ data class MedFormState(
     val hasTriedToSave: Boolean = false,
     /** How filling in from the note went, until the user changes the form. */
     val fillIn: FillIn? = null,
-    /** What the user is shown to check, until they change it. It outlasts [fillIn]. */
+    /** What the user is shown to check, until they turn to it. */
     val highlights: Highlights = Highlights(),
     /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
     val settingUp: SettingUp? = null,
@@ -104,6 +104,12 @@ sealed interface MedFormIntent : ViewIntent {
     data object ChooseModel : MedFormIntent
     data object CancelFillIn : MedFormIntent
     data object UndoFillIn : MedFormIntent
+
+    /** The user tapped these [values], or moved the focus there. */
+    data class TurnTo(val values: Highlights) : MedFormIntent
+
+    /** The user has seen what was filled in. */
+    data object GotIt : MedFormIntent
     data object OpenSettings : MedFormIntent
 
     /** Asks first if there are edits. */

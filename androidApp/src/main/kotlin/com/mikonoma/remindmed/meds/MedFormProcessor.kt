@@ -35,7 +35,8 @@ class MedFormProcessor(
             null
         }
 
-        is MedFormIntent.Change -> change(intent.draft)
+        // Tapping the choice that is chosen already changes nothing, and filling in can still be undone.
+        is MedFormIntent.Change -> if (intent.draft == state.draft) null else change(intent.draft)
 
         MedFormIntent.Save -> save()
 
@@ -50,6 +51,10 @@ class MedFormProcessor(
         MedFormIntent.CancelFillIn -> cancelFillIn
 
         MedFormIntent.UndoFillIn -> undoFillIn
+
+        is MedFormIntent.TurnTo -> reduce { copy(highlights = highlights - intent.values) }
+
+        MedFormIntent.GotIt -> reduce { copy(highlights = Highlights(), fillIn = null) }
 
         MedFormIntent.OpenSettings -> composite(reduce { copy(settingUp = null) }, sideEffect { MedFormEffect.ShowSettings })
 

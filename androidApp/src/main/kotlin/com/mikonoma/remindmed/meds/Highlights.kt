@@ -2,7 +2,7 @@ package com.mikonoma.remindmed.meds
 
 import kotlinx.serialization.Serializable
 
-/** The values in the form that were filled in from the note, and that the user hasn't changed since. Times are known by their IDs. */
+/** The values in the form that were filled in from the note, and that the user hasn't turned to since. Times are known by their IDs. */
 @Serializable
 data class Highlights(val fields: Set<Field> = emptySet(), val clockTimes: Set<String> = emptySet(), val amounts: Set<String> = emptySet()) {
     /** The days are one value with their numbers, and so is being taken alone with its wait. */
@@ -15,10 +15,9 @@ data class Highlights(val fields: Set<Field> = emptySet(), val clockTimes: Set<S
     }
 
     /** The user changed the draft [before] to [after]. */
-    fun changed(before: MedDraft, after: MedDraft): Highlights {
-        val changed = after.differencesFrom(before)
-        return Highlights(fields - changed.fields, clockTimes - changed.clockTimes, amounts - changed.amounts).of(after)
-    }
+    fun changed(before: MedDraft, after: MedDraft): Highlights = (this - after.differencesFrom(before)).of(after)
+
+    operator fun minus(values: Highlights) = Highlights(fields - values.fields, clockTimes - values.clockTimes, amounts - values.amounts)
 
     /** Without times that are gone, and amounts that are blank: nothing was filled in there. */
     private fun of(draft: MedDraft) = copy(

@@ -1,36 +1,10 @@
 package com.mikonoma.remindmed.screens
 
-import androidx.test.core.app.ActivityScenario
-import com.mikonoma.remindmed.MainActivity
-import com.mikonoma.remindmed.ScriptedApproval
 import org.junit.Test
 
 private const val FILLED_IN = "Filled in from the note"
 
 class NotesScreensTest : ScreenTest() {
-    /** The user approves in what stands in for the browser, which leads back to the app. */
-    private fun approve(app: ActivityScenario<MainActivity>) {
-        val browser = open<ScriptedApproval>(openedOutside().setClass(phone, ScriptedApproval::class.java))
-        tap("Approve")
-        val link = openedOutside()
-        browser.close()
-        returnTo(app, link)
-    }
-
-    private fun openAppWith(model: String, reminders: String? = null): ActivityScenario<MainActivity> {
-        val app = openApp(reminders)
-        tap("Meds")
-        tap("Settings")
-        tap("Connect Scripted")
-        approve(app)
-        see(Regex("Scripted is connected.*"))
-        tap("Choose a model")
-        tap(Regex("$model.*"))
-        see(Regex("Notes are read by $model.*"))
-        tap("Close")
-        return app
-    }
-
     private fun fillInFrom(note: String) {
         type("Note", note)
         tap("Fill in from note")
@@ -65,7 +39,7 @@ class NotesScreensTest : ScreenTest() {
 
     @Test
     fun `an existing med is filled in, and undone`() {
-        openAppWith(model = "Scripted Free", reminders = "3600: Iron")
+        openAppWithModel(model = "Scripted Free", reminders = "3600: Iron")
         tap("Iron")
         fillInFrom("1 tabletti 3 kertaa")
         see("Added 14:00, 1 tabletti")
@@ -81,7 +55,7 @@ class NotesScreensTest : ScreenTest() {
 
     @Test
     fun `what was filled in is highlighted until it is changed or undone`() {
-        openAppWith(model = "Scripted Free")
+        openAppWithModel(model = "Scripted Free")
         tap("Add a med")
         type("Name", "Kefalex")
         fillInFrom("1 tabletti aamulla ja 2 tablettia illalla")
@@ -102,7 +76,7 @@ class NotesScreensTest : ScreenTest() {
 
     @Test
     fun `highlighted days lose it with their number, and a highlighted time still shows its problem`() {
-        openAppWith(model = "Scripted Free")
+        openAppWithModel(model = "Scripted Free")
         tap("Add a med")
         type("Name", "Kefalex")
         fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
@@ -131,7 +105,7 @@ class NotesScreensTest : ScreenTest() {
 
     @Test
     fun `what can't be filled in says why, and a slow answer can be cancelled`() {
-        openAppWith(model = "Scripted Free")
+        openAppWithModel(model = "Scripted Free")
         tap("Add a med")
         fillInFrom("1 tabletti tarvittaessa")
         see(Regex("The note says to take this only when needed.*"))
@@ -148,7 +122,7 @@ class NotesScreensTest : ScreenTest() {
 
     @Test
     fun `only the user changes a model that can't be used`() {
-        openAppWith(model = "Scripted Withdrawn").also {
+        openAppWithModel(model = "Scripted Withdrawn").also {
             tap("Add a med")
             fillInFrom("1 tabletti 3 kertaa")
             see("Scripted Withdrawn is no longer available at Scripted.")

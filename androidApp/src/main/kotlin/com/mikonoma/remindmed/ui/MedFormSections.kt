@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,7 +34,6 @@ import com.mikonoma.remindmed.meds.DaysKind
 import com.mikonoma.remindmed.meds.DraftProblem
 import com.mikonoma.remindmed.meds.Highlights.Field
 import com.mikonoma.remindmed.meds.MedDraft
-import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.Words
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -49,38 +49,41 @@ fun FormSection(@StringRes title: Int, @StringRes problem: Int?, content: @Compo
 }
 
 @Composable
-fun DaysSection(draft: MedDraft, state: MedFormState, words: Words, onChange: (MedDraft) -> Unit) {
+fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormHighlights, words: Words, onChange: (MedDraft) -> Unit) {
     val problem = when {
-        DraftProblem.NO_WEEKDAY in state.problems -> R.string.problem_no_weekday
-        DraftProblem.BAD_INTERVAL in state.problems -> R.string.problem_interval
-        DraftProblem.BAD_CYCLE in state.problems -> R.string.problem_cycle
+        DraftProblem.NO_WEEKDAY in problems -> R.string.problem_no_weekday
+        DraftProblem.BAD_INTERVAL in problems -> R.string.problem_interval
+        DraftProblem.BAD_CYCLE in problems -> R.string.problem_cycle
         else -> null
     }
     FormSection(R.string.days, problem) {
-        val isHighlighted = Field.DAYS in state.highlights.fields
         DaysKind.entries.forEach { kind ->
             val isChosen = draft.kind == kind
-            Choice(stringResource(kind.label), isChosen, isHighlighted && isChosen) { onChange(draft.copy(kind = kind)) }
+            Choice(
+                stringResource(kind.label),
+                isChosen,
+                highlights.of(Field.DAYS, isChosen),
+            ) { onChange(draft.copy(kind = kind)) }
         }
-        if (draft.kind != DaysKind.EVERY_DAY) Highlight(isHighlighted) { WhichDays(draft, isHighlighted, words, onChange) }
+        if (draft.kind != DaysKind.EVERY_DAY) Highlight(highlights.of(Field.DAYS).level) { WhichDays(draft, highlights, words, onChange) }
     }
 }
 
 /** What else there is to know about days of the chosen kind. */
 @Composable
-private fun WhichDays(draft: MedDraft, isHighlighted: Boolean, words: Words, onChange: (MedDraft) -> Unit) {
+private fun WhichDays(draft: MedDraft, highlights: FormHighlights, words: Words, onChange: (MedDraft) -> Unit) {
     when (draft.kind) {
         DaysKind.EVERY_DAY -> Unit
 
-        DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, isHighlighted, words) { onChange(draft.copy(weekdays = it)) }
+        DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, highlights, words) { onChange(draft.copy(weekdays = it)) }
 
-        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, Modifier.fillMaxWidth().filledInState(isHighlighted)) {
+        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, highlights.of(Field.DAYS), Modifier.fillMaxWidth()) {
             onChange(draft.copy(interval = it))
         }
 
         DaysKind.CYCLE -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField(R.string.days_on_label, draft.daysOn, Modifier.weight(1f).filledInState(isHighlighted)) { onChange(draft.copy(daysOn = it)) }
-            NumberField(R.string.days_off_label, draft.daysOff, Modifier.weight(1f).filledInState(isHighlighted)) { onChange(draft.copy(daysOff = it)) }
+            NumberField(R.string.days_on_label, draft.daysOn, highlights.of(Field.DAYS), Modifier.weight(1f)) { onChange(draft.copy(daysOn = it)) }
+            NumberField(R.string.days_off_label, draft.daysOff, highlights.of(Field.DAYS), Modifier.weight(1f)) { onChange(draft.copy(daysOff = it)) }
         }
     }
 }
@@ -93,29 +96,33 @@ private val DaysKind.label get() = when (this) {
 }
 
 @Composable
-private fun Weekdays(chosen: Set<DayOfWeek>, isHighlighted: Boolean, words: Words, onChange: (Set<DayOfWeek>) -> Unit) {
+private fun Weekdays(chosen: Set<DayOfWeek>, highlights: FormHighlights, words: Words, onChange: (Set<DayOfWeek>) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
             val isChosen = day in chosen
-            ValueChip(words.weekday(day), isChosen, isHighlighted) { onChange(if (isChosen) chosen - day else chosen + day) }
+            ValueChip(words.weekday(day), isChosen, highlights.of(Field.DAYS, isChosen)) { onChange(if (isChosen) chosen - day else chosen + day) }
         }
     }
 }
 
 @Composable
-private fun NumberField(@StringRes label: Int, number: String, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
-    number,
-    onChange,
-    modifier,
-    label = { Text(stringResource(label)) },
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-)
+private fun NumberField(@StringRes label: Int, number: String, highlight: ValueHighlight, modifier: Modifier, onChange: (String) -> Unit) =
+    HighlightedField(highlight.level) {
+        OutlinedTextField(
+            number,
+            onChange,
+            modifier.filledInState(highlight),
+            label = { Text(stringResource(label)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            interactionSource = highlight.interactions,
+        )
+    }
 
 private enum class EditedDate { FIRST, LAST }
 
 @Composable
-fun DatesSection(draft: MedDraft, state: MedFormState, today: LocalDate, onChange: (MedDraft) -> Unit) {
+fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormHighlights, today: LocalDate, onChange: (MedDraft) -> Unit) {
     var edited by rememberSaveable { mutableStateOf<EditedDate?>(null) }
     val words = rememberWords(today)
     Column {
@@ -124,11 +131,11 @@ fun DatesSection(draft: MedDraft, state: MedFormState, today: LocalDate, onChang
         DateRow(
             R.string.last_day,
             end?.let { words.day(it) } ?: stringResource(R.string.no_last_day),
-            isHighlighted = Field.LAST_DAY in state.highlights.fields,
+            highlights.of(Field.LAST_DAY),
             onChoose = { edited = EditedDate.LAST },
             onRemove = if (end == null) null else ({ onChange(draft.copy(end = null)) }),
         )
-        if (DraftProblem.ENDS_BEFORE_START in state.problems) Text(stringResource(R.string.problem_end), color = MaterialTheme.colorScheme.error)
+        if (DraftProblem.ENDS_BEFORE_START in problems) Text(stringResource(R.string.problem_end), color = MaterialTheme.colorScheme.error)
     }
     when (edited) {
         EditedDate.FIRST -> DateDialog(draft.start, earliest = null, onDismiss = { edited = null }) {
@@ -146,19 +153,28 @@ fun DatesSection(draft: MedDraft, state: MedFormState, today: LocalDate, onChang
 }
 
 @Composable
-private fun DateRow(@StringRes label: Int, date: String, isHighlighted: Boolean = false, onChoose: () -> Unit, onRemove: (() -> Unit)? = null) {
+private fun DateRow(
+    @StringRes label: Int,
+    date: String,
+    highlight: ValueHighlight = rememberHighlight(isOn = false) {},
+    onChoose: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        ValueButton(date, isHighlighted, onClick = onChoose)
+        ValueButton(date, highlight, onClick = onChoose)
         if (onRemove != null) IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_last_day)) }
     }
 }
 
 @Composable
-fun AloneSection(draft: MedDraft, isHighlighted: Boolean, onChange: (MedDraft) -> Unit) {
-    Highlight(isHighlighted) {
+fun AloneSection(draft: MedDraft, highlights: FormHighlights, onChange: (MedDraft) -> Unit) {
+    val highlight = highlights.of(Field.ALONE)
+    Highlight(highlight.level) {
         Row(
-            Modifier.fillMaxWidth().toggleable(draft.isAlone, role = Role.Switch) { onChange(draft.copy(isAlone = it)) },
+            Modifier.fillMaxWidth().toggleable(draft.isAlone, highlight.interactions, LocalIndication.current, role = Role.Switch) {
+                highlight.turningTo { onChange(draft.copy(isAlone = it)) }()
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -169,7 +185,7 @@ fun AloneSection(draft: MedDraft, isHighlighted: Boolean, onChange: (MedDraft) -
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (isHighlighted) FilledInIcon(Modifier.padding(end = 12.dp))
+            RowIcon(highlight)
             Switch(draft.isAlone, onCheckedChange = null)
         }
         if (draft.isAlone) {
@@ -178,7 +194,9 @@ fun AloneSection(draft: MedDraft, isHighlighted: Boolean, onChange: (MedDraft) -
                 // A note can give another wait than these.
                 (MedDraft.WAITS + draft.waitMinutes).distinct().sorted().forEach { minutes ->
                     val label = if (minutes == 0L) stringResource(R.string.no_wait) else stringResource(R.string.wait_minutes, minutes)
-                    ValueChip(label, draft.waitMinutes == minutes, isHighlighted) { onChange(draft.copy(waitMinutes = minutes)) }
+                    ValueChip(label, draft.waitMinutes == minutes, highlights.of(Field.ALONE, draft.waitMinutes == minutes)) {
+                        onChange(draft.copy(waitMinutes = minutes))
+                    }
                 }
             }
         }
