@@ -7,7 +7,7 @@ Connects the app to a service that reads notes with as little setting up as poss
 ## Requirements
 
 ### Requirement: Connecting happens when it is first needed
-When the user first asks to fill in from a note, the system SHALL say what will be sent and to whom, and let the user connect by signing in to the service in the browser. After that it SHALL return to the same form, let the user choose a model, and fill the form in, without asking for anything else.
+When the user first asks to fill in from a note, the system SHALL say what will be sent and to whom, and let the user connect in the service's own way: by signing in to it in the browser, by entering a key, or by choosing how notes are read if it uses the app's own account. After that it SHALL return to the same form, let the user choose a model, and fill the form in, without asking for anything else.
 
 #### Scenario: First note
 - **WHEN** the user asks to fill in from a note for the first time, signs in, approves and chooses a model
@@ -25,6 +25,10 @@ When the user first asks to fill in from a note, the system SHALL say what will 
 - **WHEN** Android ends the app while the user is in the browser
 - **THEN** the form is still there with its note when the user returns, and connecting can be finished or started again
 
+#### Scenario: Service that uses the app's account
+- **WHEN** the user chooses a service that reads notes with the Google account they are signed in with
+- **THEN** the system says that the note goes to Google's Gemini, and asks for no other sign-in or key
+
 ### Requirement: Nothing is sent before connecting
 The system SHALL NOT send a note anywhere until the user has connected to the service.
 
@@ -40,7 +44,7 @@ The system SHALL accept a return from the browser only for a sign-in that it sta
 - **THEN** nothing changes
 
 ### Requirement: The user chooses the model
-No model SHALL be chosen until the user chooses one: the system SHALL NOT have a default model, and SHALL NOT preselect one. It SHALL NOT send a note without a chosen model. It SHALL show for each model whether it is free or about what a note costs. It SHALL NOT ever change the model by itself, to a paid or a free one.
+No model SHALL be chosen until the user chooses one: the system SHALL NOT have a default model, and SHALL NOT preselect one. It SHALL NOT send a note without a chosen model. It SHALL show for each model whether it is free or about what a note costs. It SHALL NOT ever change the model by itself, to a paid or a free one. A choice that the service itself offers as automatic SHALL be made by the user like any other, and SHALL say beforehand what it changes between.
 
 #### Scenario: Nothing chosen
 - **WHEN** the user has connected but left without choosing a model, and asks to fill in from a note
@@ -62,6 +66,10 @@ No model SHALL be chosen until the user chooses one: the system SHALL NOT have a
 - **WHEN** an update of the app adds models, removes others or changes their order
 - **THEN** the user's choice is as it was, and is still none if they hadn't chosen
 
+#### Scenario: Automatic reading
+- **WHEN** the user looks at the automatic way of reading before choosing it
+- **THEN** it says when notes are read online and when on the phone, and it isn't preselected
+
 ### Requirement: Models are grouped by how suitable they are
 The system SHALL show first the models that passed the app's own evaluation. It SHALL let the user also choose others that the service has, grouped from more to less suitable, and SHALL say for each group what is known about it. It SHALL NOT present an untested model as tested. It SHALL leave out models that can't meet the demands on the answer's format and on privacy.
 
@@ -76,6 +84,10 @@ The system SHALL show first the models that passed the app's own evaluation. It 
 #### Scenario: Model that failed the evaluation
 - **WHEN** the user chooses a model that failed the app's evaluation
 - **THEN** the system says why it isn't recommended, and uses it only if the user confirms
+
+#### Scenario: Ways of reading instead of models
+- **WHEN** the user chooses between the ways of reading that a service has
+- **THEN** there are no groups, the service's description says what is known about them, and the choice is taken without a confirmation
 
 #### Scenario: Model about to end
 - **WHEN** the service has announced when a model ends
@@ -115,6 +127,10 @@ The system SHALL let the user disconnect, which deletes the key from the phone, 
 - **WHEN** the service refuses the key
 - **THEN** the system says so and offers to connect again
 
+#### Scenario: Service that uses the app's account
+- **WHEN** the user stops using a service that reads notes with the app's own account
+- **THEN** notes are no longer sent or read, and the user stays signed in to their account
+
 ### Requirement: Keys stay on the phone
 The system SHALL store keys encrypted with a key held by the phone's secure hardware where it has one. It SHALL NOT include them in backups, in transfers to another phone, or in the app's logs, SHALL NOT show them, and SHALL send a key only to its own service.
 
@@ -127,7 +143,7 @@ The system SHALL store keys encrypted with a key held by the phone's secure hard
 - **THEN** the system treats it as missing and asks to connect again
 
 ### Requirement: Choices appear only when there are any
-If more than one service is offered, the settings SHALL let the user choose between them and connect each in its own way, by signing in or by entering a key. With only one, they SHALL NOT ask about services.
+If more than one service is offered, the settings SHALL let the user choose between them and connect each in its own way, by signing in, by entering a key, or with the app's own account. With only one, they SHALL NOT ask about services.
 
 #### Scenario: One service
 - **WHEN** only one service is offered
@@ -136,3 +152,7 @@ If more than one service is offered, the settings SHALL let the user choose betw
 #### Scenario: Service with a pasted key
 - **WHEN** a service without a sign-in is offered and the user chooses it
 - **THEN** the settings ask for its key, and say where to get one
+
+#### Scenario: Update adds a service
+- **WHEN** the user is connected to the only service there was, and an update adds another
+- **THEN** the earlier service and its model stay chosen, and notes are read as before
