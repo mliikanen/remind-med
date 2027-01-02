@@ -26,6 +26,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -249,6 +250,9 @@ abstract class ScreenTest {
         waitForPhone("something opened") { shadowOf(phone).peekNextStartedActivity() != null }
         return shadowOf(phone).nextStartedActivity
     }
+
+    /** The screen with this test tag is open. */
+    protected fun seeScreen(tag: String) = see(hasTestTag(tag), "the screen '$tag'")
 
     protected fun see(text: String) = see(hasWhole(text), "'$text'")
 

@@ -10,8 +10,8 @@ With two meds or more, the alarm screen cuts a card or the "Take all" button in 
 - **"Take all" moves to the panel**, above the snoozes, and is always in view.
 - **Each med takes less height**: the amount and the time it was due share a line. The buttons stay as easy to hit as now.
 - **"Other" joins the row of snooze lengths**, instead of having a row of its own.
-- **The "Snooze" heading** goes from the alarm screen, with more space above the lengths instead. The hint says what they are.
-- **The hint about the volume and power buttons** moves to the end of the meds. It is in view when there are few of them, and scrolls away when there are many.
+- **The "Snooze" heading** goes from the alarm screen, with more space above the lengths instead.
+- **The hint about the volume and power buttons** goes. It took as much room as a med, at every alarm.
 
 Roughly, with four meds:
 

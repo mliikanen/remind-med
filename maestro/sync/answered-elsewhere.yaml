@@ -15,11 +15,13 @@ appId: com.mikonoma.remindmed.fake
 - assertVisible: "Signed in as anna@example.com"
 - pressKey: power
 - extendedWaitUntil:
-    visible: "The volume and power buttons.*"
+    visible:
+      id: "ringing-screen"
     timeout: 35000
 - assertVisible: "Iron"
 - extendedWaitUntil:
-    notVisible: "The volume and power buttons.*"
+    notVisible:
+      id: "ringing-screen"
     timeout: 50000
 - launchApp:
     stopApp: false

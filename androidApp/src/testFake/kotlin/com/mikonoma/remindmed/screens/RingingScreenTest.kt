@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.VibratorManager
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
+import com.mikonoma.remindmed.ui.RINGING_SCREEN
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -29,7 +30,7 @@ class RingingScreenTest : ScreenTest() {
     /** Opens the app with these meds due, and lets the alarm ring. */
     private fun ringFor(reminders: String): ActivityScenario<Activity> {
         openApp(reminders).close()
-        return ring().also { see(HINT) }
+        return ring().also { seeScreen(RINGING_SCREEN) }
     }
 
     /** As [ringFor], but the user hasn't allowed full-screen alarms. */
@@ -108,7 +109,7 @@ class RingingScreenTest : ScreenTest() {
             see("Signed in as anna@example.com")
         }.close()
         val ringing = ring()
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         runBlocking { otherPhone.take("Iron") }
         ringing.awaitClosed()
         openApp()
@@ -246,7 +247,7 @@ class RingingScreenTest : ScreenTest() {
     fun `without full-screen alarms a tap on the notification opens the ringing screen, where the keys snooze`() {
         ringAsNotification("-1: Iron")
         val ringing = open<Activity>(shadowOf(notification().contentIntent).savedIntent)
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
@@ -294,7 +295,7 @@ class RingingScreenTest : ScreenTest() {
         tap("Taken")
         cancelUnlocking()
         see("Iron")
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
@@ -351,6 +352,5 @@ class RingingScreenTest : ScreenTest() {
     private companion object {
         const val SMALL = "w360dp-h640dp"
         val MANY = listOf("Vitamin D", "Magnesium", "Iron", "Zinc", "Calcium", "Folic acid")
-        const val HINT = "The volume and power buttons snooze for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
     }
 }

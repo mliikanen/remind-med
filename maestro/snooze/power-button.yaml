@@ -12,16 +12,20 @@ appId: com.mikonoma.remindmed.fake
 - assertVisible: "Nothing due"
 - pressKey: power
 - extendedWaitUntil:
-    visible: "The volume and power buttons.*"
+    visible:
+      id: "ringing-screen"
     timeout: 15000
 - pressKey: power
 - extendedWaitUntil:
-    notVisible: "The volume and power buttons.*"
+    notVisible:
+      id: "ringing-screen"
     timeout: 15000
 - extendedWaitUntil:
-    visible: "The volume and power buttons.*"
+    visible:
+      id: "ringing-screen"
     timeout: 15000
 - tapOn: "Take all"
 - extendedWaitUntil:
-    notVisible: "The volume and power buttons.*"
+    notVisible:
+      id: "ringing-screen"
     timeout: 15000

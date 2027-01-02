@@ -25,6 +25,8 @@ within() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $en
 silent() { ! sounding; }
 screen() { adb shell 'uiautomator dump /data/local/tmp/screen.xml >/dev/null 2>&1; cat /data/local/tmp/screen.xml'; }
 shows() { screen | grep -qF "text=\"$1\""; }
+# By the test tag of the screen.
+is_open() { screen | grep -qF "resource-id=\"$1\""; }
 tap() {
   local at; at="$(screen | grep -oP "(text|content-desc)=\"$1\".*?bounds=\"\K[^\"]+" | head -1 | tr '[],' '   ' | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }')"
   [ -n "$at" ] || fail "no \"$1\" on the screen"

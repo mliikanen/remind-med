@@ -18,19 +18,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.reminder.Phase
 
+/** How tests tell that this screen is open (docs/test-strategy.md). */
+const val RINGING_SCREEN = "ringing-screen"
+
 private val PANEL_CORNER = 16.dp
 
 @Composable
 fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnAnswer, onSnooze: OnSnooze) {
     if (choosing != null) SnoozeDialog(choosing, onSnooze)
-    Scaffold(bottomBar = { Panel(reminder, onAnswer, onSnooze) }) { insets ->
+    Scaffold(
+        Modifier.semantics { testTagsAsResourceId = true }.testTag(RINGING_SCREEN),
+        bottomBar = { Panel(reminder, onAnswer, onSnooze) },
+    ) { insets ->
         Column(
             // The meds go on only behind the corners of the panel, so that whatever is scrolled into view can also be tapped.
             Modifier
@@ -43,14 +52,6 @@ fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnA
             Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.displayMedium)
             ReminderStatus(reminder, showsSnooze = false)
             DueMeds(reminder, onAnswer)
-            // During a call the buttons are the call's.
-            if (reminder.phase != Phase.Held) {
-                Text(
-                    stringResource(R.string.snooze_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
