@@ -34,7 +34,7 @@ The buttons on the screen set a length of their own, and a volume press within t
 
 ### 4. Confirmation
 
-Each press vibrates briefly, as now. At the shortest and longest length a press that changes nothing vibrates twice, so that it can be felt. A panel at the top of the screen shows the length in large letters and when the reminder rings again. The length slides up or down as it changes, and a bar that refills with each press shows how long the next one still counts.
+Each press vibrates briefly, as now. At the shortest and longest length a press that changes nothing vibrates twice, so that it can be felt. A bar above the snooze buttons, of their size and shape, shows the length and when the reminder rings again. The length slides up or down as it changes. The fill of the bar runs out in those 2 seconds and is full again with each press, so it shows how long the next one still counts. It uses the accent colour, as the main colour is almost grey in Android's muted themes.
 
 ### 5. The ringing screen
 
