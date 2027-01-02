@@ -19,6 +19,15 @@
     <string name="taken">Taken</string>
     <string name="skip">Skip</string>
     <string name="take_all">Take all</string>
+    <!-- Screen readers say these after "Double-tap to". -->
+    <plurals name="take_all_description">
+        <item quantity="one">mark %1$d med as taken</item>
+        <item quantity="other">mark %1$d meds as taken</item>
+    </plurals>
+    <plurals name="skip_all_description">
+        <item quantity="one">mark %1$d med as skipped</item>
+        <item quantity="other">mark %1$d meds as skipped</item>
+    </plurals>
     <string name="skip_all">Skip all</string>
     <string name="snooze">Snooze</string>
     <string name="snooze_for">Snooze %1$s</string>

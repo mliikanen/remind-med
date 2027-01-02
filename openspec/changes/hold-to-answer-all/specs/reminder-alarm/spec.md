@@ -9,7 +9,11 @@ With touch, the actions that answer all meds SHALL have to be held for a moment,
 
 #### Scenario: Tapped
 - **WHEN** the user only taps the action that takes or skips all
-- **THEN** nothing is answered, the alarm goes on, and a hint says that the action has to be held
+- **THEN** nothing is answered, and the alarm goes on
+
+#### Scenario: Held again
+- **WHEN** the user lets go when the action is half full, and holds it again a moment later
+- **THEN** it goes on from what was left, which has become less meanwhile
 
 #### Scenario: Slid off
 - **WHEN** the finger slides off the action before it is full

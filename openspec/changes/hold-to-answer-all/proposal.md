@@ -6,8 +6,8 @@ One wrong tap on "Take all" or "Skip all" answers every med that is due and ends
 
 ## What Changes
 
-- **"Take all" and "Skip all" have to be held** for a little under a second, on the alarm screen and on Today. While held, the button fills up from the left, like the bar that shows a snooze. When it is full, the meds are answered, and the phone confirms it with a short vibration.
-- **Letting go early answers nothing.** The fill goes back. A short tap also shows a hint above the button: "Hold to take all" or "Hold to skip all".
+- **"Take all" and "Skip all" have to be held** for 0.6 seconds, on the alarm screen and on Today. While held, the button fills up from the left, like the bar that shows a snooze. When it is full, the meds are answered, and the phone confirms it with a short vibration.
+- **Letting go early answers nothing.** The button empties at half the speed, and holding it again goes on from where it is. There is no other hint: a short tap shows the fill begin and go back.
 - **Screen readers, switches, voice control and keyboards need no holding.** They press the buttons as before.
 
 **What stays a tap**

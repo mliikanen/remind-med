@@ -19,7 +19,7 @@ appId: com.mikonoma.remindmed.fake
     visible: "Magnesium"
     timeout: 15000
 - assertVisible: "Vitamin D"
-- tapOn: "Take all"
+- longPressOn: "Take all"
 - extendedWaitUntil:
     notVisible:
       id: "ringing-screen"

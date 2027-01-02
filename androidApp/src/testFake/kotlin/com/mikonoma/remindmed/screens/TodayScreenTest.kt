@@ -34,7 +34,7 @@ class TodayScreenTest : ScreenTest() {
         openApp(reminders = "-1: Vitamin D; 20: Iron", "groupSeconds" to 30)
         see("Vitamin D")
         see("Iron")
-        tap("Take all")
+        hold("Take all")
         see("Nothing due")
         see("Nothing more today.")
     }
@@ -43,7 +43,9 @@ class TodayScreenTest : ScreenTest() {
     fun `the meds that are left are skipped in one go`() {
         openApp(reminders = "-1: Vitamin D, Iron, Zinc")
         tap("Taken", under = "Iron")
-        tap("Skip all")
+        // Now in the list of the day, and no longer in what is held.
+        see("11:59")
+        hold("Skip all")
         see("Nothing due")
         see("Taken")
         see("Skipped")
