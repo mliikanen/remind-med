@@ -11,11 +11,15 @@ clean_up() {
 }
 trap clean_up EXIT
 
-# Reminders missed while off: the latest rings before the first unlock, without med names.
+# Reminders missed while off: the latest rings before the first unlock, without med names. Nothing of the account can be used that early.
+# The alarm doesn't need it, and the sync goes on after the unlock.
 restart_locked() {
   adb shell locksettings set-pin 1234 >/dev/null
-  start "--ei lateSeconds 1 --es reminders '12: Iron; 15: Vitamin D, Magnesium'"
+  start "--ei lateSeconds 1 --es reminders '22: Iron; 25: Vitamin D, Magnesium'"
+  tap "Account and settings"; sleep 1; tap "Sign in with Google"
+  within 10 shows "Signed in as anna@example.com" || fail "not signed in"
   within 10 scheduled || fail "nothing scheduled before the restart"
+  silent || fail "rings before the restart"
   reboot
   within 30 sounding || fail "not ringing after the restart"
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
@@ -26,29 +30,14 @@ restart_locked() {
   sleep 2; sounding || fail "answered without the PIN"
   enter_pin 1234
   within 10 silent || fail "still ringing after take all and the PIN"
-  clean_up
   ok "after a restart the latest missed reminder rings, without names, and is answered with the PIN"
-}
-
-# Nothing of the account can be used before the first unlock. The alarm doesn't need it, and the sync goes on afterwards.
-restart_signed_in() {
-  adb shell locksettings set-pin 1234 >/dev/null
-  start "--es reminders '20: Iron'"
-  tap "Account and settings"; sleep 1; tap "Sign in with Google"
-  within 10 shows "Signed in as anna@example.com" || fail "not signed in"
-  reboot
-  within 30 sounding || fail "not ringing after the restart"
-  within 15 shows "Skip all" || fail "the ringing screen doesn't show"
-  tap "Take all"
-  enter_pin 1234
-  within 10 silent || fail "still ringing after the answer and the PIN"
   open_app; sleep 1; tap "Account and settings"
   within 10 shows "Signed in as anna@example.com" || fail "signed out by the restart"
   sent() { ! shows "Changes on this phone are waiting to be sent."; }
   within 20 sent || fail "the answer wasn't sent after the unlock"
   ! adb logcat -d -b crash | grep -q "$APP" || fail "the app crashed: see adb logcat -b crash"
   clean_up
-  ok "a signed-in phone rings before the first unlock, and syncs after it"
+  ok "the phone is still signed in after the restart, and syncs"
 }
 
 # A running snooze is neither shortened nor lost.
@@ -144,6 +133,6 @@ clock() {
   ok "a reminder follows clock changes, and an answered one doesn't return"
 }
 
-[ $# -gt 0 ] || set -- kill_ringing update force_stop time_zone clock restart_snoozed restart_waiting restart_signed_in restart_locked
+[ $# -gt 0 ] || set -- kill_ringing update force_stop time_zone clock restart_snoozed restart_waiting restart_locked
 for scenario in "$@"; do "$scenario"; done
 adb shell pm clear "$APP" >/dev/null

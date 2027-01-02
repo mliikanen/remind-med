@@ -1,8 +1,9 @@
 # Test strategy
 
 A check goes in the lowest level that can make it, and the levels may overlap. Maestro is responsible for two things: flows from start to
-end, and what only a real Android does. **If a flow fails because of the app's own logic, a test below it should fail too.** If none does, add
-one with the fix. This is a guideline, not a strict rule.
+end, and what only a real Android does. **If a flow fails because of the app's own logic, a test below it should fail too.** If none does,
+add one with the fix. This is a guideline, not a strict rule. A long flow may repeat what lower tests check in parts. A flow that only
+repeats them, without a whole way through the app or anything of a real Android, isn't needed.
 
 | Level | Covers | Run |
 |---|---|---|

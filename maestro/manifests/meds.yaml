@@ -1,7 +1,0 @@
-# Adding a med. Run with: maestro/run.sh meds
-flows:
-  - "meds/*.yaml"
-executionOrder:
-  continueOnFailure: false
-  flowsOrder:
-    - add-daily

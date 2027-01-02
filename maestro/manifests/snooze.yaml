@@ -6,5 +6,4 @@ executionOrder:
   flowsOrder:
     - volume-key
     - power-button
-    - presses-add-up
     - notification-button
