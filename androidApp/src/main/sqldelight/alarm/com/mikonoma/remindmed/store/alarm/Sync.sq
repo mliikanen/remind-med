@@ -25,9 +25,10 @@ CREATE TABLE deletedMed (
     at INTEGER NOT NULL
 );
 
--- What a newer version of the app has saved in the account, so that this one can only leave it as it is.
+-- What a newer version of the app has saved in the account, so that this one can only leave it as it is, and when it was edited.
 CREATE TABLE newerMed (
-    med TEXT NOT NULL PRIMARY KEY
+    med TEXT NOT NULL PRIMARY KEY,
+    at INTEGER NOT NULL
 );
 
 -- Lists nothing while nobody is signed in.
@@ -71,10 +72,11 @@ SELECT med FROM newerMed;
 
 -- Remembers nothing while nobody is signed in.
 rememberNewer:
-INSERT OR REPLACE INTO newerMed(med) SELECT :med FROM membership;
+INSERT OR REPLACE INTO newerMed(med, at)
+SELECT :med, max(:at, coalesce((SELECT at FROM newerMed WHERE med = :med), 0)) FROM membership;
 
 forgetNewer:
-DELETE FROM newerMed WHERE med = ?;
+DELETE FROM newerMed WHERE med = ? AND at <= ?;
 
 forgetAllNewer:
 DELETE FROM newerMed;

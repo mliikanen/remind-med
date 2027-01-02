@@ -71,10 +71,10 @@ class Sync(
 
     private fun member() = store.membership?.takeIf { !it.isChoosing }
 
-    private suspend fun takeIn(user: String, changes: Changes) = storing.withLock {
-        // The user may have signed out meanwhile.
+    /** Does nothing if [user] has signed out meanwhile, or still has to choose which meds to keep. */
+    suspend fun takeIn(user: String, changes: Changes) = storing.withLock {
         val member = member()?.takeIf { it.user == user } ?: return@withLock
-        store.changeNewer(added = changes.newerMeds, removed = changes.meds.mapTo(mutableSetOf()) { it.id })
+        store.changeNewer(changes.newerMeds, readable = changes.meds.associate { it.id to it.editedAt })
         changes.meds.filter { it.content == null }.forEach { store.rememberDeleted(it.id, it.editedAt) }
         edit { takeIn(changes.copy(meds = changes.meds.filterNot(::isDeletedLater)), member.since) }
         // What can't be read is asked for again each time, until the app is updated.
@@ -126,7 +126,7 @@ class Sync(
             isAllSent = isAllSent && isSent
             // A med that is being edited right now is listed again by the edit.
             if (!isSent) {
-                if (med != null) storing.withLock { store.changeNewer(added = setOf(med.id)) }
+                if (med != null) storing.withLock { store.changeNewer(mapOf(med.id to Instant.EPOCH)) }
                 continue
             }
             if (med != null || unsent.planned != null) store.remove(unsent)

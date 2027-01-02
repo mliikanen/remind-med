@@ -90,7 +90,10 @@ class AccountStatus(
         refresh()
     }
 
-    fun namesOnPhone() = meds.meds(engine.state.value.schedules).map { it.name }.sorted()
+    /** Asks which meds to keep. Null [inAccount] if the account can't be reached. */
+    fun ask(inAccount: Changes?) = show(AccountState.Choosing(namesOnPhone(), inAccount?.run { meds.mapNotNull { it.content?.med?.name }.sorted() }))
+
+    private fun namesOnPhone() = meds.meds(engine.state.value.schedules).map { it.name }.sorted()
 
     private fun stored(): AccountState {
         val member = store.membership ?: return AccountState.SignedOut()

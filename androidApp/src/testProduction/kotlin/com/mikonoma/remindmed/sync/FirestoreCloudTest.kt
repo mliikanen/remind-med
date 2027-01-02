@@ -14,6 +14,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -24,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,7 +67,7 @@ class FirestoreCloudTest : CloudTest() {
             val all = cloud.changes(user)
             assertEquals(listOf(med()), all.meds)
             assertEquals(true, all.hasUnreadable)
-            assertEquals(setOf(MedId("newer")), all.newerMeds)
+            assertEquals(mapOf(MedId("newer") to Instant.ofEpochMilli(1)), all.newerMeds)
         }
     }
 
@@ -76,6 +79,17 @@ class FirestoreCloudTest : CloudTest() {
             assertEquals(false, cloud.send(user, med()))
             assertEquals("kept", newer.get().await().getString("new"))
         }
+    }
+
+    @Test
+    fun `who follows hears of each change once`() = runBlocking {
+        cloud.send(user, med())
+        val later = med().copy(id = MedId("later"), content = null)
+        val heard = async { cloud.follow(user).take(2).toList() }
+        while (cloud.changes(user).meds.size < 1) delay(50)
+        delay(500)
+        cloud.send(user, later)
+        assertEquals(listOf(listOf(med()), listOf(later)), withTimeout(20.seconds) { heard.await() }.map { it.meds })
     }
 
     @Test

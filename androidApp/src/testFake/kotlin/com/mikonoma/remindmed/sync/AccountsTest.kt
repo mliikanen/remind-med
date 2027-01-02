@@ -149,6 +149,44 @@ class AccountsTest {
     }
 
     @Test
+    fun `a choice made without a connection changes nothing, and can be made again`() {
+        signInWithMedsInBoth()
+        cloud.problem = UNREACHABLE
+        for (choice in listOf(MedsChoice.KEEP_BOTH, MedsChoice.KEEP_ACCOUNTS)) {
+            app.accounts.choose(choice)
+            assertEquals(AccountState.Choosing(listOf("Iron"), inAccount = null), state)
+            assertEquals(listOf("Iron"), app.medNames)
+        }
+        cloud.problem = null
+        app.accounts.choose(MedsChoice.KEEP_ACCOUNTS)
+        assertEquals(listOf("Zinc"), app.medNames)
+    }
+
+    @Test
+    fun `keeping only the account's has its reminders even if the connection is lost in between`() {
+        signInWithMedsInBoth()
+        app.beforeEdit = { cloud.problem = UNREACHABLE }
+        app.accounts.choose(MedsChoice.KEEP_ACCOUNTS)
+        assertIs<AccountState.SignedIn>(state)
+        assertEquals(listOf("Zinc"), app.medNames)
+        app.moveTo("20:00")
+        assertIs<Phase.Ringing>(app.engine.state.value.phase)
+    }
+
+    @Test
+    fun `a choice doesn't mix in what has become unreadable since the question`() {
+        for (choice in listOf(MedsChoice.KEEP_BOTH, MedsChoice.KEEP_ACCOUNTS)) {
+            if (app.medNames.isEmpty()) signInWithMedsInBoth() else app.signIn()
+            cloud.newer += MedId("Zinc")
+            app.accounts.choose(choice)
+            assertEquals(AccountState.SignedOut(SignInProblem.NEEDS_UPDATE), state)
+            assertEquals(listOf("Iron"), app.medNames)
+            assertEquals(listOf("Zinc"), medsInAccount)
+            cloud.newer.clear()
+        }
+    }
+
+    @Test
     fun `cancelling the choice ends the sign-in`() {
         signInWithMedsInBoth()
         app.accounts.choose(MedsChoice.CANCEL)

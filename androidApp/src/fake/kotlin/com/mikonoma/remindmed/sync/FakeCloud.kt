@@ -51,12 +51,15 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     /** The IDs of those meds and doses that a newer version has saved. */
     val newer = mutableSetOf<Any>()
 
+    /** Runs after each read, before the phone gets what was read. */
+    var onRead: () -> Unit = {}
+
     /** Runs before each send, such as a wait for a slow connection. */
     var onSend: suspend () -> Unit = {}
 
     override suspend fun changes(user: String, since: Seen): Changes {
         check()
-        return read(user, since)
+        return read(user, since).also { onRead() }
     }
 
     /** As Firestore does, it waits for a connection, and then catches up. */
@@ -87,7 +90,7 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
             accounts.doses.filter { (key, saved) -> key.first == user && saved.isAfter(since.doses) }.values.map { it.value },
             Seen(accounts.time.value, accounts.time.value),
             hasUnreadable || newer.isNotEmpty(),
-            newer.filterIsInstance<MedId>().toSet(),
+            newer.filterIsInstance<MedId>().associateWith { accounts.meds[user to it]?.value?.editedAt ?: Instant.EPOCH },
         )
     }
 

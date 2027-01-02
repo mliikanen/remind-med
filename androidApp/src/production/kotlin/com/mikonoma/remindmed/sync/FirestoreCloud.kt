@@ -33,29 +33,36 @@ private val OVERLAP = Duration.ofMinutes(1)
 /** `users/{uid}/meds` and `users/{uid}/doses` (docs/firebase.md). Without a cache on disk: the phone's own databases have everything. */
 class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
     override suspend fun changes(user: String, since: Seen): Changes = telling {
-        val doses = doses(user).changedAfter(since.doses).get(Source.SERVER).await().toDoses()
-        val meds = meds(user).changedAfter(since.meds).get(Source.SERVER).await().toMeds()
+        val doses = doses(user).changedAfter(since.doses).get(Source.SERVER).await().documents.toDoses()
+        val meds = meds(user).changedAfter(since.meds).get(Source.SERVER).await().documents.toMeds()
         Changes(meds.items, doses.items, Seen(meds.until, doses.until), meds.hasUnreadable || doses.hasUnreadable, meds.newer())
     }
 
     override fun follow(user: String, since: Seen): Flow<Changes> = callbackFlow {
         // Also when the server only confirms what was in the cache, which isn't passed on before that.
+        val (passedDoses, passedMeds) = Passed() to Passed()
         val registrations = listOf(
             doses(user).changedAfter(since.doses).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                pass(snapshot, error) { all -> all.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
+                pass(snapshot, error, passedDoses) { news -> news.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
             },
             meds(user).changedAfter(since.meds).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable, newerMeds = newer()) } }
+                pass(snapshot, error, passedMeds) { news -> news.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable, newerMeds = newer()) } }
             },
         )
         awaitClose { registrations.forEach { it.remove() } }
     }
 
-    private fun ProducerScope<Changes>.pass(snapshot: QuerySnapshot?, error: FirebaseFirestoreException?, read: (QuerySnapshot) -> Changes) {
+    private fun ProducerScope<Changes>.pass(
+        snapshot: QuerySnapshot?,
+        error: FirebaseFirestoreException?,
+        passed: Passed,
+        read: (List<DocumentSnapshot>) -> Changes,
+    ) {
         if (error != null) {
             close(error.toCloudException())
-        } else if (snapshot != null && !snapshot.metadata.isFromCache && !snapshot.isEmpty) {
-            trySend(read(snapshot))
+        } else if (snapshot != null && !snapshot.metadata.isFromCache) {
+            val news = passed.newIn(snapshot)
+            if (news.isNotEmpty()) trySend(read(news))
         }
     }
 
@@ -88,30 +95,41 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
     private fun doses(user: String) = database.collection("users").document(user).collection("doses")
 }
 
+/**
+ * What a listener has passed on. Each snapshot has everything since the listener began. Firestore's own list of what changed can't be used:
+ * it leaves out what came with a snapshot from the cache, which wasn't passed on.
+ */
+private class Passed {
+    private val times = mutableMapOf<String, Date?>()
+
+    fun newIn(snapshot: QuerySnapshot) = snapshot.documents.filter { document ->
+        val changedAt = document.getDate(CHANGED_AT)
+        (document.id !in times || times[document.id] != changedAt).also { times[document.id] = changedAt }
+    }
+}
+
 private fun CollectionReference.changedAfter(since: Instant?): Query = if (since == null) this else whereGreaterThan(CHANGED_AT, Date.from(since - OVERLAP))
 
-private class Read<T>(val items: List<T>, val unreadable: List<String>, val until: Instant?) {
+private class Read<T>(val items: List<T>, val unreadable: List<DocumentSnapshot>, val until: Instant?) {
     val hasUnreadable get() = unreadable.isNotEmpty()
 }
 
-private fun Read<SharedMed>.newer() = unreadable.mapTo(mutableSetOf(), ::MedId)
+private fun Read<SharedMed>.newer() = unreadable.associate { MedId(it.id) to Instant.ofEpochMilli(it.get("editedAt") as? Long ?: 0) }
 
 private fun DocumentSnapshot.toMed() = data.orEmpty().toSharedMed(id)
 
 private fun DocumentSnapshot.toDose() = data.orEmpty().toSharedDose()
 
-private fun QuerySnapshot.toMeds() = read { it.toMed() }
+private fun List<DocumentSnapshot>.toMeds() = read { it.toMed() }
 
-private fun QuerySnapshot.toDoses() = read { it.toDose() }
+private fun List<DocumentSnapshot>.toDoses() = read { it.toDose() }
 
-private fun <T : Any> QuerySnapshot.read(item: (DocumentSnapshot) -> T?): Read<T> {
-    val read = documents.map { it.id to item(it) }
+private fun <T : Any> List<DocumentSnapshot>.read(item: (DocumentSnapshot) -> T?): Read<T> {
+    val read = map { it to item(it) }
     return Read(
-        read.mapNotNull {
-            it.second
-        },
+        read.mapNotNull { it.second },
         read.filter { it.second == null }.map { it.first },
-        documents.mapNotNull { it.getDate(CHANGED_AT)?.toInstant() }.maxOrNull(),
+        mapNotNull { it.getDate(CHANGED_AT)?.toInstant() }.maxOrNull(),
     )
 }
 

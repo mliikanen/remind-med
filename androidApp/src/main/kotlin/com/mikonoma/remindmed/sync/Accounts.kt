@@ -94,7 +94,7 @@ class Accounts(
                     store.membership = membership.copy(isChoosing = true)
                     askWhichToKeep()
                 } else {
-                    begin(membership)
+                    begin(membership, inAccount)
                 }
             } catch (e: CloudException) {
                 account.signOut()
@@ -114,8 +114,10 @@ class Accounts(
         }
     }
 
-    private suspend fun begin(membership: Membership) {
+    /** Takes in what was just read [inAccount] first, so that its reminders are here even if the connection is lost now. */
+    private suspend fun begin(membership: Membership, inAccount: Changes?) {
         store.join(membership.copy(isChoosing = false))
+        inAccount?.let { phone.takeIn(membership.user, it) }
         jobs.regularly()
         sync.now()
         status.show()
@@ -124,15 +126,14 @@ class Accounts(
     private suspend fun askWhichToKeep() {
         val member = store.membership ?: return
         // The phone's own were removed, but the app ended right after that.
-        if (engine.state.value.schedules.isEmpty()) return begin(member)
+        if (engine.state.value.schedules.isEmpty()) return begin(member, inAccount = null)
         status.show()
         val inAccount = try {
             cloud.changes(member.user)
         } catch (_: CloudException) {
             null
         }
-        if (inAccount?.hasUnreadable == true) return cancel(SignInProblem.NEEDS_UPDATE)
-        status.show(AccountState.Choosing(status.namesOnPhone(), inAccount?.run { meds.mapNotNull { it.content?.med?.name }.sorted() }))
+        if (inAccount?.hasUnreadable == true) cancel(SignInProblem.NEEDS_UPDATE) else status.ask(inAccount)
     }
 
     /** Ends a sign-in that hasn't shared anything yet. */
@@ -146,12 +147,7 @@ class Accounts(
         changing.withLock {
             val member = store.membership?.takeIf { it.isChoosing } ?: return@withLock
             when (choice) {
-                MedsChoice.KEEP_BOTH -> begin(member)
-
-                MedsChoice.KEEP_ACCOUNTS -> {
-                    phone.clearPhone(leaves = false, losesChanges = true)
-                    begin(member)
-                }
+                MedsChoice.KEEP_BOTH, MedsChoice.KEEP_ACCOUNTS -> keep(member, isOnlyAccounts = choice == MedsChoice.KEEP_ACCOUNTS)
 
                 MedsChoice.CANCEL -> {
                     store.membership = null
@@ -162,6 +158,18 @@ class Accounts(
                 MedsChoice.ASK_AGAIN -> askWhichToKeep()
             }
         }
+    }
+
+    /** The account may have changed since the user was asked. Until it has been read, nothing changes here, and the user can choose again. */
+    private suspend fun keep(member: Membership, isOnlyAccounts: Boolean) {
+        val inAccount = try {
+            cloud.changes(member.user)
+        } catch (_: CloudException) {
+            return status.ask(inAccount = null)
+        }
+        if (inAccount.hasUnreadable) return cancel(SignInProblem.NEEDS_UPDATE)
+        if (isOnlyAccounts) phone.clearPhone(leaves = false, losesChanges = true)
+        begin(member, inAccount)
     }
 
     /** Sends what the account doesn't have yet, and then clears the phone. If that can't be sent, only when the user accepts losing it ([losesChanges]). */

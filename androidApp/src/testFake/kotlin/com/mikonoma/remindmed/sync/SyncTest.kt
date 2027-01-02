@@ -364,6 +364,19 @@ class SyncTest {
     }
 
     @Test
+    fun `an older read that arrives after hearing of a newer version doesn't unlock the med`() {
+        bothHaveIron()
+        a.save(IRON, "09:00")
+        a.sync()
+        val edited = checkNotNull(a.engine.state.value.schedules.single().editedAt)
+        b.cloud.onRead = { b.store.changeNewer(mapOf(IRON to edited.plusMillis(1))) }
+        b.sync()
+        assertEquals(setOf(IRON), b.store.newerMeds.value)
+        b.store.changeNewer(emptyMap(), readable = mapOf(IRON to edited.plusMillis(1)))
+        assertEquals(emptySet(), b.store.newerMeds.value)
+    }
+
+    @Test
     fun `a newer version's med rings as this phone knew it, and can still be answered`() {
         bothHaveIron()
         b.cloud.newer += IRON

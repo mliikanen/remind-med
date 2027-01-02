@@ -92,13 +92,16 @@ class SyncStore(driver: SqlDriver) {
         queries.rememberDeleted(med.value, at.toEpochMilli())
     }
 
-    /** The account has [added] from a newer version, and no longer [removed]. */
-    fun changeNewer(added: Set<MedId>, removed: Set<MedId> = emptySet()) {
+    /**
+     * The account has [newer] meds that can't be read, and [readable] ones, each with when it was edited. One that was readable before it
+     * became newer can still arrive, and changes nothing.
+     */
+    fun changeNewer(newer: Map<MedId, Instant>, readable: Map<MedId, Instant> = emptyMap()) {
         queries.transaction {
-            removed.forEach { queries.forgetNewer(it.value) }
-            added.forEach { queries.rememberNewer(it.value) }
+            readable.forEach { (med, at) -> queries.forgetNewer(med.value, at.toEpochMilli()) }
+            newer.forEach { (med, at) -> queries.rememberNewer(med.value, at.toEpochMilli()) }
         }
-        newer.value = queries.newerMeds()
+        this.newer.value = queries.newerMeds()
     }
 
     /** Only this entry: if it has changed again meanwhile, there is a newer one. */
