@@ -359,7 +359,7 @@ class EditTest {
     @Test
     fun `changing a med that rang leaves the others' groups alone`() {
         val c = MedId("c")
-        val changes = listOf<Day.(String) -> Day>(
+        val changes = listOf<Day.(String) -> Unit>(
             { save(it, daily(A, "08:00")) },
             { save(it, daily(A, "08:00").copy(end = DAY.plusDays(9))) },
             { pause(it, A) },

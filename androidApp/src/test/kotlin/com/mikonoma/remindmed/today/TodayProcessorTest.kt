@@ -163,7 +163,7 @@ class TodayProcessorTest {
 
     @Test
     fun `left open, it follows the clock into the next day`() {
-        processor.state
+        assertEquals(DAY, processor.state.day?.date)
         app.moveTo("00:00", DAY.plusDays(1))
         assertEquals(DAY.plusDays(1), processor.state.day?.date)
     }
