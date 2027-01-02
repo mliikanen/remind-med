@@ -24,7 +24,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
             },
             doses = state.doses.filterNot { it.isFromWrongClock(now, zone) }.map { it.waitingFrom(now) },
         )
-        val current = corrected.withDueDoses(now, zone)
+        val current = corrected.withDueDoses(now, zone, wasSilenced = corrected.wasSilenced(isInCall, timing, now))
         val phase = if (current.asked.isEmpty()) Phase.Idle else current.phase.at(now)
         val missed = if (current.unanswered.isEmpty()) 0 else current.missedReminders
         val settled = current.copy(phase = phase, missedReminders = missed).heldBy(isInCall, timing.longestHold, now)
@@ -67,18 +67,22 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return state.copy(phase = Phase.Snoozed(now + timing.snoozeStep.multipliedBy(presses.toLong()), presses, now))
     }
 
-    private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId): AlarmState {
+    /**
+     * Adds what came due. After the app couldn't run, or a call kept it quiet, it also sorts out what is too old to ring, whether that had
+     * rung before or not.
+     */
+    private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId, wasSilenced: Boolean): AlarmState {
         val due = Plan(schedules, timing.group, zone, doses).due(now)
-        if (due.isEmpty()) return withWaiting(now, zone)
+        if (due.isEmpty() && !wasSilenced) return withWaiting(now, zone)
 
         // Those due just now overlap, and so do all that were held back by the same wait.
-        val waitEnd = waitEnd
-        fun ringTime(rings: LocalDateTime) = rings.at(zone).let { if (waitEnd != null && waitEnd > it) waitEnd else it }
-        val newest = due.maxOf { ringTime(it.rings) }
-        val wasDown = due.any { ringTime(it.rings) + timing.late < now }
+        val notBefore = waitEnd ?: Instant.MIN
+        fun ringTime(rings: LocalDateTime) = maxOf(rings.at(zone), notBefore)
+        val newest = (due.map { it.rings } + unanswered.map { it.rings }).maxOf(::ringTime)
+        val isRecovering = wasSilenced || due.any { ringTime(it.rings) + timing.late < now }
 
-        // After the app couldn't run, the newest reminder rings however old it is, and with it only recent ones.
-        fun isTooOld(rings: LocalDateTime) = wasDown && ringTime(rings) < newest && ringTime(rings) + timing.recent < now
+        // The newest reminder rings however old it is, and with it only recent ones.
+        fun isTooOld(rings: LocalDateTime) = isRecovering && ringTime(rings) < newest && ringTime(rings) + timing.recent < now
         val latestOfMed = due.filterNot { isTooOld(it.rings) }.groupBy({ it.id.med }, { it.id.planned }).mapValues { (_, all) -> all.maxBy { it.at(zone) } }
         val (ringing, passed) = due.partition { latestOfMed[it.id.med] == it.id.planned }
         val replaced = unanswered.filter { it.id.med in latestOfMed || isTooOld(it.rings) }
@@ -88,7 +92,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
             val dose = Dose(planned.id, rings = planned.rings, waitAfter = planned.waitAfter)
             if (planned in ringing) dose else dose.missed()
         }
-        val missedNow = if (wasDown) (replaced.map { it.rings } + passed.map { it.rings }).map(::ringTime).distinct().count { it < newest } else 0
+        val missedNow = if (isRecovering) (replaced.map { it.rings } + passed.map { it.rings }).map(::ringTime).distinct().count { it < newest } else 0
         val updated = copy(doses = older + added, missedReminders = missedReminders + missedNow).withWaiting(now, zone)
         // A dose that has to wait doesn't disturb the reminder it waits for.
         val new = due.mapTo(mutableSetOf()) { it.id }
@@ -177,4 +181,13 @@ private fun AlarmState.heldBy(isInCall: Boolean, longest: Duration, now: Instant
         phase is Phase.Ringing -> copy(phase = Phase.Held, heldSince = since ?: now)
         else -> copy(heldSince = since.takeIf { asked.isNotEmpty() })
     }
+}
+
+/** Whether the reminder should have been ringing meanwhile, but the app wasn't running, or a call has kept it quiet until now. */
+private fun AlarmState.wasSilenced(isInCall: Boolean, timing: Timing, now: Instant): Boolean = unanswered.isNotEmpty() && when (val phase = phase) {
+    Phase.Idle -> false
+    is Phase.Ringing -> phase.since + timing.ring + timing.late < now
+    is Phase.Paused -> phase.until + timing.late < now
+    is Phase.Snoozed -> phase.until + timing.late < now
+    Phase.Held -> !isInCall || (heldSince ?: now) + timing.longestHold <= now
 }

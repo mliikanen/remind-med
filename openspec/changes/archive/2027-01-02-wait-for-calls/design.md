@@ -46,13 +46,13 @@ The wake-up once a minute goes on while held. If the process dies, it brings the
 
 `AlarmState` gets `heldSince`: when a reminder first had to wait for the call that is going on. It is forgotten when the phone isn't in a call. Nobody notices the end of a call while no reminder is active, so it is also forgotten when the reminder is answered before the 2 hours are over. Otherwise the next call could inherit it. Once it is 2 hours old, nothing is held any more until the call ends. It is saved in a new column beside the phase, with a migration. `Timing` gets the length, so that the `fake` app can shorten it.
 
-With this limit the 12-hour rule isn't needed after calls: nothing waits that long. An overlap during a call is handled as on any other day.
+The 12-hour rule of decision 4 also applies when a call stops keeping a reminder quiet. Nothing waits 12 hours for a call, but one from much earlier may still have been unanswered when it began.
 
 *Alternative:* no limit. Android has its own clean-up for apps that forget to end a call, but I haven't verified when it works, and a silent app for reminders is the worst outcome here.
 
 ### 4. Ringing for the last 12 hours
 
-`withDueDoses` already tells doses that came due just now from those of when the app couldn't run. Of the latter, it now rings for the newest and those at most 12 hours old, counted from when they would have rung, which for meds held back by another is the end of their wait. Unanswered doses from before the phone was turned off follow the same limit. A med taken on its own still goes first, and the others wait for it as usual.
+`withDueDoses` already tells doses that came due just now from those of when the app couldn't run. Of the latter, it now rings for the newest and those at most 12 hours old, counted from when they would have rung, which for meds held back by another is the end of their wait. Unanswered doses from before the phone was turned off follow the same limit, also if nothing came due meanwhile. That the app didn't run shows then from the phase: it should have changed more than 3 minutes ago. A med taken on its own still goes first, and the others wait for it as usual.
 
 `missedReminders` counts the earlier reminders with a dose that became missed in this, including one that gave way to a later dose of the same med.
 

@@ -260,6 +260,23 @@ class RecoveryTest {
     }
 
     @Test
+    fun `what had rung before the phone was off follows the limit too, if nothing came due meanwhile`() {
+        val states = listOf<Phone.() -> Phone>(
+            { this },
+            { runUntil(at("13:05")) },
+            { press(at("13:01")) },
+        )
+        for (before in states) {
+            val phone = Phone(morning, noon).wake(at("08:00")).runUntil(at("13:00")).before().wake(at("21:30"))
+            assertTrue(phone.rings)
+            assertEquals(listOf(noon), phone.asked)
+            assertEquals(DoseStatus.MISSED, phone.status(morning))
+            assertEquals(1, phone.state.missedReminders)
+            assertEquals(phone.outcome, phone.wake(at("21:30")).outcome)
+        }
+    }
+
+    @Test
     fun `on a phone that is on, a reminder returns however old it gets`() {
         val later = dose(B, "09:00", DAY.plusDays(1))
         val phone = Phone(morning, later).wake(at("08:00")).runUntil(later.planned.atZone(HELSINKI).toInstant())
@@ -392,6 +409,30 @@ class CallTest {
         assertTrue(phone.rings)
         assertEquals(listOf(nine, b), phone.asked)
         assertEquals(0, phone.state.missedReminders)
+    }
+
+    @Test
+    fun `after a call what is older than 12 hours is missed, whether it rang before the call or not`() {
+        val early = dose(MedId("c"), "08:00")
+        val late = dose(B, "20:30")
+        for (end in listOf("20:40", "22:30")) {
+            val phone = Phone(early, late).wake(at("08:00")).runUntil(at("20:25")).call(true).wake(at("20:30"))
+            assertEquals(Phase.Held, phone.state.phase)
+            assertEquals(listOf(early, late), phone.asked)
+            phone.runUntil(at(end).minusSeconds(1)).call(end == "22:30").wake(at(end))
+            assertTrue(phone.rings)
+            assertEquals(listOf(late), phone.asked)
+            assertEquals(DoseStatus.MISSED, phone.status(early))
+            assertEquals(1, phone.state.missedReminders)
+        }
+    }
+
+    @Test
+    fun `after a call the newest reminder rings however old it is`() {
+        val early = dose(MedId("c"), "08:00")
+        val phone = Phone(early).wake(at("08:00")).runUntil(at("21:00")).call(true).wake(at("21:02")).call(false).wake(at("21:10"))
+        assertTrue(phone.rings)
+        assertEquals(listOf(early), phone.asked)
     }
 
     @Test

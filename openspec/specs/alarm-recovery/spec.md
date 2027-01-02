@@ -32,7 +32,7 @@ Where Android prevents the app from running by itself, such as after a force sto
 - **THEN** that reminder rings and upcoming reminders are scheduled
 
 ### Requirement: Recent unhandled reminders ring together
-When reminders came due while the app could not run, the system SHALL ring for the most recent unhandled one however old it is, and together with it for every other unhandled one that came due within the last 12 hours. Each med SHALL be asked for only once, for its latest dose.
+After the app could not run, or a call kept reminders quiet, the system SHALL ring for the most recent unhandled reminder however old it is, and together with it for every other unhandled one that came due within the last 12 hours. It SHALL NOT matter whether a reminder had already rung before. Each med SHALL be asked for only once, for its latest dose.
 
 #### Scenario: Three reminders missed
 - **WHEN** reminders for different meds at 08:00, 13:00 and 20:00 came due while the phone was off, and it is turned on at 21:30
@@ -45,6 +45,14 @@ When reminders came due while the app could not run, the system SHALL ring for t
 #### Scenario: Same med twice
 - **WHEN** a med was planned for 13:00 and 20:00 while the phone was off, and it is turned on at 21:30
 - **THEN** the alarm asks once for it, for 20:00, and the dose of 13:00 is recorded as missed
+
+#### Scenario: Rang before the phone was turned off
+- **WHEN** reminders for different meds at 08:00 and 13:00 rang and were not answered, the phone was then turned off, and it is turned on at 21:30 with nothing newer due
+- **THEN** it rings for the meds of 13:00, and the doses of 08:00 are recorded as missed
+
+#### Scenario: Rang before a call
+- **WHEN** a reminder from 08:00 is still unanswered, one for another med comes due at 20:30 during a call, and the call ends at 20:40
+- **THEN** it rings for the meds of 20:30, and the doses of 08:00 are recorded as missed
 
 #### Scenario: Snoozed before the phone was turned off
 - **WHEN** a reminder was snoozed, its snooze ended while the phone was off, and no later reminder came due
