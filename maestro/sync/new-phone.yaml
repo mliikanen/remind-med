@@ -19,7 +19,7 @@ appId: com.mikonoma.remindmed.fake.debug
     visible: "Magnesium"
     timeout: 40000
 - tapOn: "Meds"
-- tapOn: "Settings"
+- tapOn: "Account and settings"
 - tapOn: "Sign out"
 - assertVisible: "Sign out?"
 - tapOn:

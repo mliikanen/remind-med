@@ -86,8 +86,7 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `an answer from another phone ends the alarm`() {
         openApp("-1: Iron").also {
-            tap("Meds")
-            tap("Settings")
+            tap("Account and settings")
             tap("Sign in with Google")
             see("Signed in as anna@example.com")
         }.close()

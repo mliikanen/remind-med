@@ -66,11 +66,7 @@ internal fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navig
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.meds)) },
-                actions = {
-                    IconButton(onClick = { onIntent(MedsIntent.OpenSettings) }) {
-                        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
-                    }
-                },
+                actions = { AccountButton(state.account, onClick = { onIntent(MedsIntent.OpenSettings) }) },
             )
         },
         bottomBar = navigationBar,

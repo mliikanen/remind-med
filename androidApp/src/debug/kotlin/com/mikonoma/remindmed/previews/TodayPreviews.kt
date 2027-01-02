@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.meds.DoseItem
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.today.Day
 import com.mikonoma.remindmed.today.TodayState
 import com.mikonoma.remindmed.ui.MainBar
@@ -29,7 +30,7 @@ private fun dose(name: String, state: DoseState) = DoseItem(DoseId(MedId(name), 
 @ScreenshotTest
 @LightAndDark
 @Composable
-fun TodayNothingDue() = Today(TodayState(quiet, day))
+fun TodayNothingDue() = Today(TodayState(quiet, day, account = AccountState.SignedIn("anna@example.com")))
 
 @ScreenshotTest
 @LongLightAndDark
@@ -39,7 +40,7 @@ fun TodayDueWithProblems() = Today(TodayState(ringing, day.copy(groups = day.gro
 @ScreenshotTest
 @LightAndDark
 @Composable
-fun TodayWithoutMeds() = Today(TodayState(quiet, Day(monday, hasMeds = false, groups = emptyList(), hasMore = false, next = null), isSignInOffered = true))
+fun TodayWithoutMeds() = Today(TodayState(quiet, Day(monday, hasMeds = false, groups = emptyList(), hasMore = false, next = null)))
 
 @Composable
 private fun Today(state: TodayState) = RemindMedTheme { TodayContent(state, {}, { MainBar(isToday = true, onSwitch = {}) }) }

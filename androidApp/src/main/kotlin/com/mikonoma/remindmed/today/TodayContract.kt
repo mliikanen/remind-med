@@ -5,6 +5,7 @@ import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.meds.DoseGroup
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.sync.AccountState
 import org.fuusio.kide.presentation.SideEffect
 import org.fuusio.kide.presentation.ViewIntent
 import org.fuusio.kide.presentation.ViewState
@@ -19,9 +20,11 @@ data class TodayState(
     val problems: List<Problem> = emptyList(),
     /** Whether the need for notifications is explained, before Android asks for them. */
     val isExplainingNotifications: Boolean = false,
-    /** While nobody is signed in. Shown only if there are no meds. */
-    val isSignInOffered: Boolean = false,
-) : ViewState
+    val account: AccountState = AccountState.SignedOut(),
+) : ViewState {
+    /** Shown only if there are no meds. */
+    val isSignInOffered get() = account is AccountState.SignedOut
+}
 
 data class Day(
     val date: LocalDate,
@@ -42,7 +45,7 @@ sealed interface TodayIntent : ViewIntent {
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : TodayIntent
     data object Snooze : TodayIntent
     data object AddMed : TodayIntent
-    data object SignIn : TodayIntent
+    data object OpenAccount : TodayIntent
 }
 
 sealed interface TodayEffect : SideEffect {

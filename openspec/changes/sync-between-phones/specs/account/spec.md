@@ -14,7 +14,11 @@ Everything except sharing data between phones SHALL work without signing in. Unt
 - **THEN** everything works as with an account, and none of it is sent to the account's service
 
 ### Requirement: Sign in with Google
-The settings SHALL offer signing in with a Google account, and so SHALL the start screen while there are no meds and nobody is signed in. While signed in, the settings SHALL show the account's email address.
+The top bar of both main screens SHALL have an account button, which shows the initial of whoever is signed in. It SHALL open the settings with the account first, where the user can sign in with a Google account or see the email address of the one in use. The start screen SHALL also offer signing in while there are no meds and nobody is signed in.
+
+#### Scenario: Account button
+- **WHEN** the user taps the account button on Today or Meds
+- **THEN** the account section is shown, with "Sign in with Google" or the address of the account
 
 #### Scenario: New phone
 - **WHEN** the user installs the app on a new phone and signs in from the empty start screen

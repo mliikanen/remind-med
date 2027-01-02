@@ -62,7 +62,7 @@ class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
 
     override val stateSerializer get() = MedsState.serializer()
 
-    override fun createProcessor() = MedsProcessor(graph.reminders)
+    override fun createProcessor() = MedsProcessor(graph.reminders, graph.accountsOnScreen)
 
     override val screen: @Composable (ScreenContext<MedsProcessor>) -> Unit = { context ->
         MedsScreen(

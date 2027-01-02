@@ -121,7 +121,7 @@ class AccountSettingsTest {
         val today = TodayProcessor(app.reminders, phone, app.accounts)
         val effects = app.effectsOf(today)
         assertTrue(today.state.isSignInOffered)
-        today.dispatch(TodayIntent.SignIn)
+        today.dispatch(TodayIntent.OpenAccount)
         assertEquals(listOf<TodayEffect>(TodayEffect.ShowAccount), effects)
         app.signIn()
         assertFalse(today.state.isSignInOffered)

@@ -179,7 +179,7 @@ abstract class ScreenTest {
     protected fun openAppWithModel(model: String = "Scripted Free", reminders: String? = null): ActivityScenario<MainActivity> {
         val app = openApp(reminders)
         tap("Meds")
-        tap("Settings")
+        tap("Account and settings")
         tap("Connect Scripted")
         approve(app)
         see(Regex("Scripted is connected.*"))

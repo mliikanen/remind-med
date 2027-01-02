@@ -73,7 +73,15 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, onShowAccount: 
 @Composable
 internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (reminder, day) = state
-    Scaffold(topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.today)) }) }, bottomBar = navigationBar) { insets ->
+    Scaffold(
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.today)) },
+                actions = { AccountButton(state.account, onClick = { onIntent(TodayIntent.OpenAccount) }) },
+            )
+        },
+        bottomBar = navigationBar,
+    ) { insets ->
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -89,7 +97,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                     NothingDue(reminder, day)
                 } else {
                     NoMeds(onAddMed = { onIntent(TodayIntent.AddMed) })
-                    if (state.isSignInOffered) SignInOffer(onSignIn = { onIntent(TodayIntent.SignIn) })
+                    if (state.isSignInOffered) SignInOffer(onSignIn = { onIntent(TodayIntent.OpenAccount) })
                 }
             }
             day?.groups?.forEach { Doses(it.rings, it.doses) }

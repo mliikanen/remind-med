@@ -239,6 +239,7 @@
 
     <!-- The account -->
     <string name="account">Account</string>
+    <string name="account_and_settings">Account and settings</string>
     <string name="account_text">Sign in to have the same meds and answers on all your phones. They come along to a new phone, and an alarm answered on one phone ends on the others.</string>
     <string name="account_privacy">Your meds, notes and answers are then stored in Google\'s Firebase, in Finland. Other users can\'t read them, but the app\'s developer can.</string>
     <string name="sign_in">Sign in with Google</string>

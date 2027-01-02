@@ -34,7 +34,7 @@ restart_locked() {
 restart_signed_in() {
   adb shell locksettings set-pin 1234 >/dev/null
   start "--es reminders '20: Iron'"
-  tap "Meds"; sleep 1; tap "Settings"; sleep 1; tap "Sign in with Google"
+  tap "Account and settings"; sleep 1; tap "Sign in with Google"
   within 10 shows "Signed in as anna@example.com" || fail "not signed in"
   reboot
   within 30 sounding || fail "not ringing after the restart"
@@ -42,7 +42,7 @@ restart_signed_in() {
   tap "Take all"
   enter_pin 1234
   within 10 silent || fail "still ringing after the answer and the PIN"
-  open_app; sleep 1; tap "Meds"; sleep 1; tap "Settings"
+  open_app; sleep 1; tap "Account and settings"
   within 10 shows "Signed in as anna@example.com" || fail "signed out by the restart"
   sent() { ! shows "Changes on this phone are waiting to be sent."; }
   within 20 sent || fail "the answer wasn't sent after the unlock"

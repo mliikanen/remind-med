@@ -20,11 +20,11 @@ class NavigationTest {
     private inner class Key(override val serialKey: String) : ScreenNavKey<MedsProcessor> {
         override val screen: @Composable (ScreenContext<MedsProcessor>) -> Unit = { }
 
-        override fun createProcessor() = MedsProcessor(app.reminders)
+        override fun createProcessor() = MedsProcessor(app.reminders, app.accounts)
     }
 
     private val screens = NavBackStack<NavKey>()
-    private val context by lazy { ScreenContext(MedsProcessor(app.reminders), screens, onBack = { screens.removeLastOrNull() }) }
+    private val context by lazy { ScreenContext(MedsProcessor(app.reminders, app.accounts), screens, onBack = { screens.removeLastOrNull() }) }
     private val today = Key("today")
     private val meds = Key("meds")
     private val form = Key("form")

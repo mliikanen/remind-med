@@ -83,7 +83,7 @@ class ScanScreenTest : ScreenTest() {
     fun `the settings tell what scanning uses`() {
         openApp()
         tap("Meds")
-        tap("Settings")
+        tap("Account and settings")
         see(Regex("Photos of labels are read on the phone.*ML Kit.*statistics.*"))
         see(Regex("The names of meds come from .*Fimea.* as of .* 20\\d\\d .*"))
     }

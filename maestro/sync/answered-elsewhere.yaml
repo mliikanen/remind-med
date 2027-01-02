@@ -10,7 +10,7 @@ appId: com.mikonoma.remindmed.fake.debug
       reminders: "25: Iron"
       otherPhone: "34: take Iron"
 - tapOn: "Meds"
-- tapOn: "Settings"
+- tapOn: "Account and settings"
 - tapOn: "Sign in with Google"
 - assertVisible: "Signed in as anna@example.com"
 - pressKey: power

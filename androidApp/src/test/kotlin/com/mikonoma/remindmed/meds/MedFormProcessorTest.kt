@@ -23,7 +23,7 @@ class MedFormProcessorTest {
             dispatch(MedFormIntent.Show)
         }
 
-    private fun meds() = MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) }
+    private fun meds() = MedsProcessor(app.reminders, app.accounts).apply { dispatch(MedsIntent.Show) }
 
     private val MedFormProcessor.draft get() = assertNotNull(state.draft)
 

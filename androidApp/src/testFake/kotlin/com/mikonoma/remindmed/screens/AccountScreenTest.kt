@@ -38,8 +38,7 @@ class AccountScreenTest : ScreenTest() {
     fun `with meds in both the user chooses`() {
         otherPhoneHas("Iron")
         openApp(reminders = "900: Zinc")
-        tap("Meds")
-        tap("Settings")
+        tap("Account and settings")
         tap("Sign in with Google")
         see("On this phone: Zinc")
         see("In your account: Iron")
@@ -51,10 +50,24 @@ class AccountScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `both main screens show who is signed in, and open the account`() {
+        openApp(reminders = "900: Zinc")
+        tap("Account and settings")
+        tap("Sign in with Google")
+        see("Signed in as anna@example.com")
+        tap("Close")
+        tap("Account and settings")
+        see("Signed in as anna@example.com")
+        tap("Close")
+        tap("Meds")
+        tap("Account and settings")
+        see("Signed in as anna@example.com")
+    }
+
+    @Test
     fun `signing out is confirmed, and clears the phone`() {
         openApp(reminders = "900: Zinc")
-        tap("Meds")
-        tap("Settings")
+        tap("Account and settings")
         tap("Sign in with Google")
         tap("Sign out")
         see("Sign out?")

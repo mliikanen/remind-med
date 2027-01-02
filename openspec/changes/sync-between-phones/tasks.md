@@ -21,13 +21,14 @@
 - [x] 3.3 Add the account section, its explanation and its dialogs to the settings, with texts that screen readers read. Cover signing in, choosing and signing out with screen tests.
 - [x] 3.4 Offer signing in on the empty start screen, with a processor test and a screen test.
 - [x] 3.5 Add previews with `@ScreenshotTest` for the new states; look at the pictures in light and dark.
+- [x] 3.6 Show an account button in the top bar of Today and Meds in place of the gear, with a screen test and screenshots.
 
 ## 4. On the phone
 
 - [x] 4.1 Add the WorkManager jobs, with tests that a change starts one, that it waits for a connection, and that signing out cancels them.
 - [x] 4.2 Listen while the app is visible or the phone rings. Test that the alarm starts first, and that it ends when an answer arrives.
 - [x] 4.3 Implement `Cloud` with Firestore, and run the tests of `FakeCloud` on it too, against Firebase's emulator.
-- [ ] 4.4 Implement `Account` with Credential Manager and Firebase Authentication. Check signing in, cancelling and signing out on the emulator with a real account.
+- [x] 4.4 Implement `Account` with Credential Manager and Firebase Authentication. Check signing in, cancelling and signing out on the emulator with a real account.
 - [x] 4.5 Extend the `recovery` scripts: a signed-in phone restarts, rings before the first unlock, and syncs after it.
 
 ## 5. The whole

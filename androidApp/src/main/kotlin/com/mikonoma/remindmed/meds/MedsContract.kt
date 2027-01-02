@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.meds
 
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Schedule
+import com.mikonoma.remindmed.sync.AccountState
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.fuusio.kide.presentation.SideEffect
@@ -16,6 +17,7 @@ data class MedsState(
     @Transient val today: LocalDate? = null,
     @Transient val meds: List<MedItem> = emptyList(),
     val question: MedQuestion? = null,
+    @Transient val account: AccountState = AccountState.SignedOut(),
 ) : ViewState
 
 /** What the user is asked before a med is paused or deleted. */
