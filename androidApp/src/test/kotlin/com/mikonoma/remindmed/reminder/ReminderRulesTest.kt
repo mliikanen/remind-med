@@ -201,11 +201,62 @@ class SnoozeTest {
     }
 
     @Test
-    fun `a reminder that comes due during a snooze rings at once, with both meds`() {
+    fun `what comes due during a snooze waits for its end, and rings with it`() {
         val b = dose(B, "20:05")
-        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:05"))
+        val c = dose(MedId("c"), "20:09")
+        val phone = Phone(a, b, c).wake(at("20:00")).press(at("20:01")).runUntil(at("20:10:59"))
+        assertIs<Phase.Snoozed>(phone.state.phase)
+        assertEquals(listOf(a, b, c), phone.asked)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+        assertTrue(phone.runUntil(at("20:11")).rings)
+        assertEquals(listOf(a, b, c), phone.asked)
+    }
+
+    @Test
+    fun `once all snoozed meds are answered, what came due meanwhile rings at once`() {
+        val b = dose(B, "20:05")
+        val alsoA = dose(MedId("c"), "20:00")
+        val phone = Phone(a, alsoA, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:06")).answer(at("20:07"), Answer.TAKEN, a)
+        assertFalse(phone.rings)
+        assertTrue(phone.answer(at("20:08"), Answer.SKIPPED, alsoA).rings)
+        assertEquals(listOf(b), phone.asked)
+    }
+
+    @Test
+    fun `what came due during the snooze can be answered early`() {
+        val b = dose(B, "20:05")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:06")).answer(at("20:07"), Answer.TAKEN, b)
+        assertFalse(phone.rings)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+    }
+
+    @Test
+    fun `the next dose of a snoozed med takes its place and waits too`() {
+        val next = dose(A, "20:05")
+        val b = dose(B, "20:07")
+        val phone = Phone(a, next, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:08"))
+        assertFalse(phone.rings)
+        assertEquals(DoseStatus.MISSED, phone.status(a))
+        assertEquals(listOf(next, b), phone.runUntil(at("20:11")).asked)
         assertTrue(phone.rings)
-        assertEquals(listOf(a, b), phone.asked)
+    }
+
+    @Test
+    fun `a new snooze is for all that rang after the first`() {
+        val b = dose(B, "20:05")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:11")).press(at("20:12")).answer(at("20:13"), Answer.TAKEN, a)
+        assertFalse(phone.rings)
+        assertEquals(at("20:22"), phone.outcome.wakeAt)
+    }
+
+    @Test
+    fun `turned off during a snooze, what came due meanwhile joins it`() {
+        val b = dose(B, "20:02")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).wake(at("20:09"))
+        assertFalse(phone.rings)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+        assertEquals(listOf(a, b), phone.runUntil(at("20:11")).asked)
+        assertEquals(0, phone.state.missedReminders)
     }
 
     @Test

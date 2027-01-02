@@ -39,7 +39,8 @@ fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, snoozeStep: Duration, 
         dueAt = asked.maxOfOrNull { it.rings },
         phase = phase,
         missedReminders = missedReminders,
-        waiting = waiting,
+        // During a snooze they don't ring before its end either.
+        waiting = (phase as? Phase.Snoozed)?.let { snooze -> waiting.copy(until = waiting.until?.let { maxOf(it, snooze.until) }) } ?: waiting,
         snoozeStep = snoozeStep,
         today = today,
     )

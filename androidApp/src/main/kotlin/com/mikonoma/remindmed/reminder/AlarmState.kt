@@ -28,7 +28,8 @@ sealed interface Phase {
 
     data class Paused(val until: Instant) : Phase
 
-    data class Snoozed(val until: Instant, val presses: Int, val lastPress: Instant) : Phase
+    /** It lasts while any of [doses] is unanswered: those that the user snoozed. What comes due meanwhile waits for its end. */
+    data class Snoozed(val until: Instant, val presses: Int, val lastPress: Instant, val doses: Set<DoseId>) : Phase
 
     /** It would ring, but waits quietly for a call to end. */
     data object Held : Phase

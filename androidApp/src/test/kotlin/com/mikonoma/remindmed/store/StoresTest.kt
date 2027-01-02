@@ -85,7 +85,14 @@ class StoresTest {
 
     @Test
     fun `the state survives reopening, in every phase`() {
-        val phases = listOf(Phase.Idle, Phase.Ringing(moment), Phase.Paused(moment), Phase.Snoozed(moment, 3, moment.minusSeconds(1800)), Phase.Held)
+        val phases =
+            listOf(
+                Phase.Idle,
+                Phase.Ringing(moment),
+                Phase.Paused(moment),
+                Phase.Snoozed(moment, 3, moment.minusSeconds(1800), setOf(id, id.copy(med = MedId("a b")))),
+                Phase.Held,
+            )
         for (phase in phases) {
             val saved = AlarmState(
                 schedules = listOf(schedule),
@@ -275,6 +282,7 @@ class SyncMigrationTest {
             "DROP TABLE newerMed",
             "ALTER TABLE dose DROP COLUMN waitFrom",
             "ALTER TABLE phase DROP COLUMN heldSince",
+            "ALTER TABLE phase DROP COLUMN snoozed",
             "PRAGMA user_version = 2",
         )
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
@@ -297,7 +305,23 @@ class CallMigrationTest {
         val databases = Databases(folder.root)
         val saved = AlarmState(doses = listOf(Dose(DoseId(MedId("m1"), DAY.atTime(EVENING)))), phase = Phase.Ringing(Instant.ofEpochMilli(5)))
         databases.alarms { it.save(saved) }
-        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN heldSince", "PRAGMA user_version = 5")
+        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN heldSince", "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 5")
+        assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
+    }
+}
+
+class SnoozeMigrationTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun `a running snooze from before its doses were saved is for everything unanswered`() {
+        val databases = Databases(folder.root)
+        val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
+        val taken = Dose(id.copy(med = MedId("m2")), DoseStatus.TAKEN, Instant.ofEpochMilli(3))
+        val saved = AlarmState(doses = listOf(Dose(id), taken), phase = Phase.Snoozed(Instant.ofEpochMilli(9), 1, Instant.ofEpochMilli(5), setOf(id)))
+        databases.alarms { it.save(saved) }
+        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 6")
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
     }
 }

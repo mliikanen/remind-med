@@ -37,7 +37,8 @@ CREATE TABLE phase (
     presses INTEGER,
     lastPress INTEGER,
     missedReminders INTEGER NOT NULL,
-    heldSince INTEGER
+    heldSince INTEGER,
+    snoozed TEXT
 );
 
 selectSchedules:
@@ -77,4 +78,4 @@ selectPhase:
 SELECT * FROM phase;
 
 replacePhase:
-INSERT OR REPLACE INTO phase(id, kind, moment, presses, lastPress, missedReminders, heldSince) VALUES (0, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO phase(id, kind, moment, presses, lastPress, missedReminders, heldSince, snoozed) VALUES (0, ?, ?, ?, ?, ?, ?, ?);

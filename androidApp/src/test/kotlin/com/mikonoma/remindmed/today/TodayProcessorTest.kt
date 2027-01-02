@@ -89,6 +89,19 @@ class TodayProcessorTest {
     }
 
     @Test
+    fun `what comes due during a snooze is shown, and can be answered`() {
+        app.add("Iron", "08:00")
+        app.add("Zinc", "08:31")
+        app.moveTo("08:25")
+        processor.dispatch(TodayIntent.Snooze)
+        app.moveTo("08:31")
+        assertEquals(listOf("Iron", "Zinc"), processor.state.reminder.meds?.map { it.name })
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Zinc", "08:31")), Answer.TAKEN))
+        assertEquals(listOf("Iron"), processor.state.reminder.meds?.map { it.name })
+        assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+    }
+
+    @Test
     fun `snooze`() {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
