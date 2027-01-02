@@ -45,7 +45,7 @@ class RingingActivity : ComponentActivity() {
     private val processor by lazy { kept.processor }
     private val kept by viewModels<Kept> { viewModelFactory { initializer { Kept(RingingProcessor(graph.reminders, graph.lock)) } } }
 
-    /** Keeps the answer that waits for the PIN when the activity is built again, as when the phone is turned. */
+    /** Keeps what waits for the PIN when the activity is built again, as when the phone is turned. */
     private class Kept(val processor: RingingProcessor) : ViewModel() {
         override fun onCleared() = processor.close()
     }
@@ -59,7 +59,7 @@ class RingingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        mustAskAgain = processor.states.value.pending != null
+        mustAskAgain = processor.states.value.needsUnlocking
         scope.launch {
             processor.states.map { it.phase to (it.choosing != null) }.distinctUntilChanged().collectLatest { (phase, isChoosing) ->
                 keepScreenOn(phase != Phase.Held)
@@ -82,12 +82,7 @@ class RingingActivity : ComponentActivity() {
             }
             val state by processor.states.collectAsState()
             RemindMedTheme {
-                RingingScreen(
-                    state.reminder,
-                    state.choosing,
-                    onAnswer = { doses, answer -> processor.dispatch(RingingIntent.AnswerDoses(doses, answer)) },
-                    onSnooze = { processor.dispatch(RingingIntent.Snooze(it)) },
-                )
+                RingingScreen(state, processor::dispatch)
             }
         }
     }
@@ -119,6 +114,7 @@ class RingingActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!isChangingConfigurations) processor.dispatch(RingingIntent.ScreenLeft)
         // Stopped with the display off means it was in front until then.
         if (getSystemService(PowerManager::class.java).isInteractive) isInFront = false
     }

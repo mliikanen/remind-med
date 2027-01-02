@@ -93,7 +93,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineMedium)
                 ReminderStatus(reminder)
                 val onAnswer: OnAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) }
-                DueMeds(reminder, onAnswer)
+                DueMeds(reminder, state.openNotes, onToggleNote = { onIntent(TodayIntent.ToggleNote(it)) }, onAnswer)
                 AnswersForAll(reminder, onAnswer)
                 if (reminder.canSnooze) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

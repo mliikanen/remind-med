@@ -25,8 +25,9 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
-import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.ringing.RingingIntent
+import com.mikonoma.remindmed.ringing.RingingState
 
 /** How tests tell that this screen is open (docs/test-strategy.md). */
 const val RINGING_SCREEN = "ringing-screen"
@@ -34,8 +35,11 @@ const val RINGING_SCREEN = "ringing-screen"
 private val PANEL_CORNER = 16.dp
 
 @Composable
-fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnAnswer, onSnooze: OnSnooze) {
-    if (choosing != null) SnoozeDialog(choosing, onSnooze)
+fun RingingScreen(state: RingingState, onIntent: (RingingIntent) -> Unit) {
+    val reminder = state.reminder
+    val onAnswer: OnAnswer = { doses, answer -> onIntent(RingingIntent.AnswerDoses(doses, answer)) }
+    val onSnooze: OnSnooze = { onIntent(RingingIntent.Snooze(it)) }
+    state.choosing?.let { SnoozeDialog(it, onSnooze) }
     Scaffold(
         Modifier.semantics { testTagsAsResourceId = true }.testTag(RINGING_SCREEN),
         bottomBar = { Panel(reminder, onAnswer, onSnooze) },
@@ -51,7 +55,7 @@ fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnA
         ) {
             Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.displayMedium)
             ReminderStatus(reminder, showsSnooze = false)
-            DueMeds(reminder, onAnswer)
+            DueMeds(reminder, state.openNotes, onToggleNote = { onIntent(RingingIntent.ToggleNote(it)) }, onAnswer)
         }
     }
 }

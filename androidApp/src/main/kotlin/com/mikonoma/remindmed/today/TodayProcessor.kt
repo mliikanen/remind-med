@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.meds.Overview
 import com.mikonoma.remindmed.sync.Accounts
+import com.mikonoma.remindmed.toggled
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.async
@@ -18,7 +19,9 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone,
     PresentationProcessor<TodayIntent, TodayState, TodayEffect>(TodayState(reminders.reminder.value, account = accounts.state.value)) {
 
     init {
-        observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
+        observe("reminder", reminders.reminder) { reminder ->
+            reduce { copy(reminder = reminder, openNotes = openNotes.intersect(reminder.doses)) }
+        }
         observe("phase", reminders.phases) { phase -> reduce { copy(choosing = choosing.during(phase)) } }
         observe("overview", reminders.overview) { overview -> reduce { copy(day = overview.toDay()) } }
         observe("account", accounts.state) { account -> reduce { copy(account = account) } }
@@ -40,6 +43,8 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone,
         is TodayIntent.Fix -> sideEffect { TodayEffect.ShowSettings(intent.problem) }
 
         is TodayIntent.AnswerDoses -> async { reminders.answer(intent.doses, intent.answer) }
+
+        is TodayIntent.ToggleNote -> reduce { copy(openNotes = openNotes.toggled(intent.dose)) }
 
         is TodayIntent.Snooze -> {
             val choice = state.choosing

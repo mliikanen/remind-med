@@ -265,10 +265,10 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     }
 
     /** Adds a med that is taken every day. Its ID is its name. */
-    fun add(name: String, vararg times: String, wait: Duration? = null) {
+    fun add(name: String, vararg times: String, wait: Duration? = null, note: String = "") {
         val parsed = times.map(LocalTime::parse)
         val schedule = Schedule(MedId(name), parsed.map { DoseTime("$name $it", it) }, DAY, waitAfter = wait)
-        reminders.edit { save(Med(MedId(name), name, parsed.associateWith { "1 tablet" }), schedule) }
+        reminders.edit { save(Med(MedId(name), name, parsed.associateWith { "1 tablet" }, note = note), schedule) }
     }
 
     fun schedule(name: String) = engine.state.value.schedules.find { it.med.value == name }

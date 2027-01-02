@@ -5,6 +5,7 @@ import android.app.Notification
 import android.content.Intent
 import android.os.VibratorManager
 import android.view.KeyEvent
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.mikonoma.remindmed.ui.RINGING_SCREEN
 import kotlinx.coroutines.runBlocking
@@ -225,6 +226,52 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `a note is shown where the med is answered, with its line breaks`() {
+        ringFor("-1: Iron, Magnesium [$NOTE]")
+        see("Magnesium")
+        check(!exists(NOTE)) { "the note shows before it is asked for" }
+        tap(Regex("Magnesium"))
+        see(NOTE)
+        tap("Taken", under = "Magnesium")
+        dontSee(NOTE)
+        openApp()
+        see("Iron")
+    }
+
+    @Test
+    fun `on a locked phone a note needs unlocking, and closes when the screen is left`() {
+        val ringing = ringFor("-1: Magnesium [$NOTE]")
+        isLocked = true
+        tap(Regex("Magnesium"))
+        compose.waitForIdle()
+        check(!exists(NOTE)) { "the note shows on a locked phone" }
+        isLocked = false
+        see(NOTE)
+        ringing.recreate()
+        see(NOTE)
+        ringing.moveToState(Lifecycle.State.CREATED)
+        ringing.moveToState(Lifecycle.State.RESUMED)
+        see("Magnesium")
+        dontSee(NOTE)
+    }
+
+    @Test
+    fun `the notification doesn't say what the note is`() {
+        ringAsNotification("-1: Magnesium [$NOTE]")
+        val said = "${notification().extras}"
+        check("Magnesium" in said && "With food" !in said) { said }
+    }
+
+    @Test
+    fun `Today shows the note of a due med too`() {
+        openApp("-1: Iron, Magnesium [$NOTE]")
+        tap(Regex("Magnesium"))
+        see(NOTE)
+        tap(Regex("Magnesium"))
+        dontSee(NOTE)
+    }
+
+    @Test
     fun `the notification snoozes`() {
         ringFor("-1: Iron")
         val button = notification().actions.single()
@@ -350,6 +397,7 @@ class RingingScreenTest : ScreenTest() {
     }
 
     private companion object {
+        const val NOTE = "With food.\nNot with milk."
         const val SMALL = "w360dp-h640dp"
         val MANY = listOf("Vitamin D", "Magnesium", "Iron", "Zinc", "Calcium", "Folic acid")
     }

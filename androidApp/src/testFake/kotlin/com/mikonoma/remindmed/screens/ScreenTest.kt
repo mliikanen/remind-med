@@ -422,7 +422,7 @@ private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).o
     listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text) +
     config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
-private fun SemanticsNode.hasBeside(text: String) = children.any { text in it.texts() } && SemanticsActions.ScrollBy !in config
+private fun SemanticsNode.hasBeside(text: String) = (text in texts() || children.any { text in it.texts() }) && SemanticsActions.ScrollBy !in config
 
 private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allTexts() }).filter(String::isNotEmpty).joinToString(" | ")
 

@@ -4,6 +4,8 @@
     <string name="channel_reminders">Reminders</string>
 
     <string name="reminder_due">Time for your meds</string>
+    <string name="show_note">Show note</string>
+    <string name="hide_note">Hide note</string>
     <string name="amount_and_due">%1$s · %2$s</string>
     <string name="due_at">Due %1$s</string>
     <plurals name="meds_due">

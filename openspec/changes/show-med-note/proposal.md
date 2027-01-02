@@ -6,7 +6,7 @@ A med's note often has its instructions, such as "With food, not with milk". The
 
 ## What Changes
 
-- On the alarm screen and on Today, **a due med that has a note gets an arrow**. A tap on the top part of its card shows the note, and another hides it. Cards without a note look as before.
+- On the alarm screen and on Today, **a due med that has a note gets an arrow**. A tap anywhere on its card but on "Taken" and "Skip" shows the note, and another hides it. Cards without a note look as before.
 - **The note opens between the med and its buttons.** It opens only when the user taps, never by itself.
 - **On a locked phone the note needs unlocking**, as it can be more private than the name. The alarm goes on ringing meanwhile.
 

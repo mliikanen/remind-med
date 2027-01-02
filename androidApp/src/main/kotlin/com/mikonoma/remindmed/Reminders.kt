@@ -99,7 +99,12 @@ class Reminders(
         }
     }
 
-    private fun view(state: AlarmState, meds: MedStore?) = state.toView(meds?.detailsOf(state), timing().snoozeStep, now().local(zone()).toLocalDate())
+    private fun view(state: AlarmState, meds: MedStore?) = state.toView(
+        meds?.detailsOf(state),
+        meds?.meds(state.schedules).orEmpty().associate { it.id to it.note },
+        timing().snoozeStep,
+        now().local(zone()).toLocalDate(),
+    )
 
     private fun overview(state: AlarmState, meds: MedStore, newer: Set<MedId>): Overview {
         val details = meds.detailsOf(state)

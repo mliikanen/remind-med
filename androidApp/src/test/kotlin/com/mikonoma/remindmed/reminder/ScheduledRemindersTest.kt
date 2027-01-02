@@ -186,7 +186,7 @@ class WaitingTest {
 
     @Test
     fun `the app shows the later end of the snooze and the wait`() {
-        val shown = { day: Day -> day.state.toView(null, Timing().snoozeStep, DAY).waiting }
+        val shown = { day: Day -> day.state.toView(null, emptyMap(), Timing().snoozeStep, DAY).waiting }
         assertEquals(Waiting(setOf(snoozed), null), shown(joiningSnooze()))
         assertEquals(Waiting(setOf(snoozed), at("07:40")), shown(joiningSnooze(Duration.ofMinutes(2)).answer("07:36", Answer.TAKEN, joined)))
         assertEquals(Waiting(setOf(snoozed), at("08:06")), shown(joiningSnooze().answer("07:36", Answer.TAKEN, joined)))

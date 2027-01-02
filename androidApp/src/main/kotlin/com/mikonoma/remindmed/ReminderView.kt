@@ -2,6 +2,7 @@ package com.mikonoma.remindmed
 
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Waiting
 import com.mikonoma.remindmed.reminder.isRingingOrHeld
@@ -10,7 +11,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-data class DueMed(val id: DoseId, val name: String, val amount: String)
+/** [note] is the med's as it is now, or empty. Only for the screens, and not on a locked phone. */
+data class DueMed(val id: DoseId, val name: String, val amount: String, val note: String = "")
 
 /** What the screens and the notification show of the [AlarmState]. */
 data class ReminderView(
@@ -31,11 +33,15 @@ data class ReminderView(
     val canSnooze get() = phase.isRingingOrHeld
 }
 
-fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, snoozeStep: Duration, today: LocalDate): ReminderView {
+/** The doses whose notes are open, after a tap on that of [dose]. */
+fun Set<DoseId>.toggled(dose: DoseId) = if (dose in this) this - dose else this + dose
+
+fun AlarmState.toView(details: Map<DoseId, DoseDetails>?, notes: Map<MedId, String>, snoozeStep: Duration, today: LocalDate): ReminderView {
     val ids = asked.map { it.id }
+    fun due(id: DoseId) = DueMed(id, details?.get(id)?.name.orEmpty(), details?.get(id)?.amount.orEmpty(), notes[id.med].orEmpty().trim())
     return ReminderView(
         doses = ids.toSet(),
-        meds = details?.let { ids.map { id -> DueMed(id, details[id]?.name.orEmpty(), details[id]?.amount.orEmpty()) } },
+        meds = details?.let { ids.map(::due) },
         dueAt = asked.maxOfOrNull { it.rings },
         phase = phase,
         missedReminders = missedReminders,

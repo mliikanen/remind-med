@@ -70,6 +70,23 @@ class TodayProcessorTest {
     }
 
     @Test
+    fun `the note of a due med opens and closes, and is closed once it is answered`() {
+        app.add("Iron", "08:00", note = "With food")
+        app.add("Zinc", "08:00")
+        app.moveTo("08:00")
+        val iron = dose("Iron", "08:00")
+        assertEquals(listOf("With food", ""), processor.state.reminder.meds?.sortedBy { it.name }?.map { it.note })
+        assertTrue(processor.state.openNotes.isEmpty())
+        processor.dispatch(TodayIntent.ToggleNote(iron))
+        assertEquals(setOf(iron), processor.state.openNotes)
+        processor.dispatch(TodayIntent.ToggleNote(iron))
+        assertTrue(processor.state.openNotes.isEmpty())
+        processor.dispatch(TodayIntent.ToggleNote(iron))
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(iron), Answer.TAKEN))
+        assertTrue(processor.state.openNotes.isEmpty())
+    }
+
+    @Test
     fun `nothing more once the last dose is answered`() {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
