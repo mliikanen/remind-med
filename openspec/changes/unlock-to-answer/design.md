@@ -51,6 +51,8 @@ The buttons look the same on a locked phone. The tap says what the user wants, a
 
 A reminder rings for 5 minutes and then pauses, and the ringing screen closes with it. If that happens while the user enters their PIN, the answer would be lost without a word. So the activity doesn't close while there is a pending answer, and closes once it is recorded or cancelled. The answer is valid in a pause too, as it is on the home screen.
 
+The same goes for an activity that is built again meanwhile. Switching to the dark theme does that, and so does turning the phone, which can take effect just as the phone is unlocked, as the PIN screen is upright. So the processor is kept across it, in a `ViewModel`. Android tells only the activity that asked about the unlocking, so the new one asks again if there is a pending answer.
+
 The pending answer isn't saved for when the process dies. The reminder rings again then, and the user answers again.
 
 ### 4. The `reboot` helper waits for the new start

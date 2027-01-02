@@ -17,6 +17,10 @@ On a locked phone the system SHALL ask the user to unlock it when they choose an
 - **WHEN** the reminder goes quiet by itself while the phone asks to be unlocked, and the user then unlocks it
 - **THEN** the answer is recorded
 
+#### Scenario: Looks change meanwhile
+- **WHEN** the phone switches to its dark theme, or the screen turns, while the phone asks to be unlocked, and the user then unlocks it
+- **THEN** the answer is recorded
+
 #### Scenario: Already unlocked
 - **WHEN** the user answers on an unlocked phone
 - **THEN** the answer is recorded at once

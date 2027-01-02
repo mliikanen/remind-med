@@ -11,8 +11,12 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mikonoma.remindmed.graph
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.SNOOZE_WINDOW
@@ -34,11 +38,21 @@ import org.fuusio.kide.navigation.CollectSideEffects
 /** Shown over the lock screen while a reminder rings, and for a moment after a snooze so that more presses can add to it. */
 class RingingActivity : ComponentActivity() {
     private val scope = MainScope()
-    private val processor by lazy { RingingProcessor(graph.reminders, graph.lock) }
+    private val processor by lazy { kept.processor }
+    private val kept by viewModels<Kept> { viewModelFactory { initializer { Kept(RingingProcessor(graph.reminders, graph.lock)) } } }
+
+    /** Keeps the answer that waits for the PIN when the activity is built again, as when the phone is turned. */
+    private class Kept(val processor: RingingProcessor) : ViewModel() {
+        override fun onCleared() = processor.close()
+    }
+
+    /** Android tells only the activity that asked, so a new one asks again. */
+    private var mustAskAgain = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        mustAskAgain = processor.states.value.pending != null
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         scope.launch {
             processor.states.map { it.phase }.distinctUntilChanged().collectLatest { phase ->
@@ -84,6 +98,8 @@ class RingingActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isInFront = true
+        if (mustAskAgain) askToUnlock()
+        mustAskAgain = false
     }
 
     override fun onStop() {
@@ -95,7 +111,6 @@ class RingingActivity : ComponentActivity() {
     override fun onDestroy() {
         isInFront = false
         scope.cancel()
-        processor.close()
         super.onDestroy()
     }
 

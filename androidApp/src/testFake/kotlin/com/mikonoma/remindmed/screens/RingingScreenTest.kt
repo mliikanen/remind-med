@@ -175,6 +175,32 @@ class RingingScreenTest : ScreenTest() {
         see("Nothing due")
     }
 
+    @Test
+    fun `a screen that is built again while the phone asks for the PIN still records the answer`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Taken")
+        compose.waitForIdle()
+        ringing.recreate()
+        isLocked = false
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+    }
+
+    @Test
+    fun `a screen that is built again as the phone is unlocked still records the answer`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Taken")
+        compose.waitForIdle()
+        unlockUnnoticed()
+        ringing.recreate()
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+    }
+
     private companion object {
         const val HINT = "Or press the volume or power button. Each volume press adds the same again."
     }
