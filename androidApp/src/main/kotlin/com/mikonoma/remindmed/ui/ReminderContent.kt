@@ -3,13 +3,9 @@ package com.mikonoma.remindmed.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,7 +16,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.mikonoma.remindmed.DueMed
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.meds.onOneLine
@@ -37,14 +32,22 @@ typealias OnAnswer = (Set<DoseId>, Answer) -> Unit
 
 /** The unanswered meds, each with its answers. */
 @Composable
-fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer) {
+fun DueMeds(reminder: ReminderView, openNotes: Set<DoseId>, onToggleNote: (DoseId) -> Unit, onAnswer: OnAnswer) {
     val meds = reminder.meds
     val count = reminder.doses.size
     if (meds == null) {
         Text(pluralStringResource(R.plurals.meds_due, count, count), style = MaterialTheme.typography.headlineMedium)
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            meds.forEach { med -> MedCard(med, dueText(med.id.planned, reminder.today), onAnswer = { onAnswer(setOf(med.id), it) }) }
+            meds.forEach { med ->
+                DueMedCard(
+                    med,
+                    dueText(med.id.planned, reminder.today),
+                    isNoteOpen = med.id in openNotes,
+                    onToggleNote = { onToggleNote(med.id) },
+                    onAnswer = { onAnswer(setOf(med.id), it) },
+                )
+            }
         }
     }
 }
@@ -59,26 +62,6 @@ fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
         if (areMedsHidden) {
             OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.skip_all))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MedCard(med: DueMed, due: String, onAnswer: (Answer) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Column {
-                Text(med.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(
-                    stringResource(R.string.amount_and_due, med.amount, due),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f)) { Text(stringResource(R.string.taken)) }
-                OutlinedButton(onClick = { onAnswer(Answer.SKIPPED) }, Modifier.weight(1f)) { Text(stringResource(R.string.skip)) }
             }
         }
     }

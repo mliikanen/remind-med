@@ -30,7 +30,7 @@ private val LENGTHS = listOf("ringSeconds", "pauseSeconds", "snoozeSeconds", "la
  *   a restart.
  * - `reminders`: adds meds due once, in seconds from now, which may be in the past: `"-600: Iron; 8: Vitamin D, Magnesium"`. A med with
  *   a number, as in `"8: Thyroxine/20"`, is taken on its own, and others wait that many seconds after it. Meds due at different seconds
- *   are only grouped if `groupSeconds` is given too.
+ *   are only grouped if `groupSeconds` is given too. A note is in brackets, without commas: `"8: Iron [With food]"`.
  * - `otherPhone`: what another phone with the scripted account does, in seconds from now: `"5: add Zinc; 30: take Iron"`.
  */
 fun applyTestControls(context: Context, graph: AppGraph, intent: Intent) {
@@ -53,9 +53,11 @@ fun applyTestControls(context: Context, graph: AppGraph, intent: Intent) {
     }
 }
 
-private fun AppGraph.addMed(name: String, at: LocalDateTime) {
-    val med = Med(MedId(UUID.randomUUID().toString()), name.substringBefore("/"), mapOf(at.toLocalTime() to "1 tablet"))
-    val wait = name.substringAfter("/", "").toLongOrNull()?.let(Duration::ofSeconds)
+private fun AppGraph.addMed(text: String, at: LocalDateTime) {
+    val nameAndWait = text.substringBefore("[").trim()
+    val note = text.substringAfter("[", "").substringBefore("]")
+    val med = Med(MedId(UUID.randomUUID().toString()), nameAndWait.substringBefore("/"), mapOf(at.toLocalTime() to "1 tablet"), note = note)
+    val wait = nameAndWait.substringAfter("/", "").toLongOrNull()?.let(Duration::ofSeconds)
     // Not through the editor, which never lets a dose in the past come due.
     val time = DoseTime(UUID.randomUUID().toString(), at.toLocalTime())
     val schedule = Schedule(med.id, listOf(time), start = at.toLocalDate(), end = at.toLocalDate(), waitAfter = wait)

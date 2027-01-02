@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.SnoozeChoice
+import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.ringing.RingingState
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.RingingScreen
 import com.mikonoma.remindmed.ui.SnoozeBar
@@ -67,4 +69,6 @@ internal fun snoozed(minutes: Long): Phase.Snoozed {
 }
 
 @Composable
-internal fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null) = RemindMedTheme { RingingScreen(reminder, choosing, { _, _ -> }, {}) }
+internal fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null, openNotes: Set<DoseId> = emptySet()) = RemindMedTheme {
+    RingingScreen(RingingState(reminder.phase, reminder, choosing = choosing, openNotes = openNotes), onIntent = {})
+}

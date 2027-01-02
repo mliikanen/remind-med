@@ -98,6 +98,7 @@ ahead, and lock the phone.
 | 2 | Tap **Taken**, and go back | The ringing screen is back, still ringing. Nothing is recorded | |
 | 3 | Look at the phone so that it unlocks by face, and tap **Taken** | It is recorded at once | |
 | 4 | Snooze with the volume button, without unlocking | It snoozes | |
+| 5 | Give the med a note, and tap its card on the locked phone | It asks to unlock and goes on ringing. After your fingerprint the note shows, and nothing is recorded | |
 
 ## Part 7: scanning labels, with the released app
 

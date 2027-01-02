@@ -25,6 +25,8 @@ data class TodayState(
     val account: AccountState = AccountState.SignedOut(),
     /** What the selector of other snoozes shows, if it is open. */
     val choosing: SnoozeChoice? = null,
+    /** The due doses whose notes are shown. */
+    val openNotes: Set<DoseId> = emptySet(),
 ) : ViewState {
     /** Shown only if there are no meds. */
     val isSignInOffered get() = account is AccountState.SignedOut
@@ -49,6 +51,7 @@ sealed interface TodayIntent : ViewIntent {
     data object AllowNotifications : TodayIntent
     data class Fix(val problem: Problem) : TodayIntent
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : TodayIntent
+    data class ToggleNote(val dose: DoseId) : TodayIntent
     data class Snooze(val intent: SnoozeIntent) : TodayIntent
     data object AddMed : TodayIntent
     data object OpenAccount : TodayIntent

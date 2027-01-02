@@ -10,6 +10,7 @@ import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.toggled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,11 +32,22 @@ data class RingingState(
     val pending: RingingIntent.AnswerDoses? = null,
     /** What the selector of other snoozes shows, if it is open. */
     val choosing: SnoozeChoice? = null,
-) : ViewState
+    /** The doses whose notes are shown. */
+    val openNotes: Set<DoseId> = emptySet(),
+    /** Whose note the user asked for on a locked phone. */
+    val pendingNote: DoseId? = null,
+) : ViewState {
+    val needsUnlocking get() = pending != null || pendingNote != null
+}
 
 sealed interface RingingIntent : ViewIntent {
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : RingingIntent
     data class Snooze(val intent: SnoozeIntent) : RingingIntent
+
+    data class ToggleNote(val dose: DoseId) : RingingIntent
+
+    /** The phone may be locked when it is seen next. */
+    data object ScreenLeft : RingingIntent
 
     /** Android says that the phone is unlocked. */
     data object Unlocked : RingingIntent
@@ -47,13 +59,15 @@ sealed interface RingingEffect : SideEffect {
     data object AskToUnlock : RingingEffect
 }
 
-/** Anyone can snooze. Only who can unlock the phone can answer. */
+/** Anyone can snooze. Only who can unlock the phone can answer, or read notes. */
 class RingingProcessor(private val reminders: Reminders, private val lock: PhoneLock) :
     PresentationProcessor<RingingIntent, RingingState, RingingEffect>(RingingState(reminders.phase, reminders.reminder.value)) {
 
     init {
         observe("phase", reminders.phases) { phase -> reduce { copy(phase = phase, choosing = choosing.during(phase)) } }
-        observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
+        observe("reminder", reminders.reminder) { reminder ->
+            reduce { copy(reminder = reminder, openNotes = openNotes.intersect(reminder.doses)) }
+        }
     }
 
     override suspend fun map(intent: RingingIntent): Action<RingingState, RingingEffect>? = when (intent) {
@@ -63,18 +77,26 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
                 composite(reduce { copy(pending = intent) }, sideEffect { RingingEffect.AskToUnlock })
             } else {
                 // Another answer may still be waiting, and the screen stays open while one is.
-                composite(async { reminders.answer(intent.doses, intent.answer) }, reduce { copy(pending = null) })
+                composite(async { reminders.answer(intent.doses, intent.answer) }, reduce { copy(pending = null, pendingNote = null) })
             }
         }
 
+        is RingingIntent.ToggleNote -> if (intent.dose !in state.openNotes && lock.isLocked()) {
+            composite(reduce { copy(pendingNote = intent.dose) }, sideEffect { RingingEffect.AskToUnlock })
+        } else {
+            reduce { copy(openNotes = openNotes.toggled(intent.dose)) }
+        }
+
+        RingingIntent.ScreenLeft -> reduce { copy(openNotes = emptySet()) }
+
         RingingIntent.Unlocked -> {
-            recordOnceUnlocked()
+            finishOnceUnlocked()
             null
         }
 
         RingingIntent.UnlockCancelled -> {
             stopObserving(UNLOCKING)
-            reduce { copy(pending = null) }
+            reduce { copy(pending = null, pendingNote = null) }
         }
 
         is RingingIntent.Snooze -> {
@@ -85,16 +107,16 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
 
     /**
      * Android can say that the phone is unlocked a moment before it is, above all after a restart. Snoozing and cancelling go on working
-     * meanwhile. If the phone stays locked, the answer is forgotten.
+     * meanwhile. If the phone stays locked, what the user asked for is forgotten.
      */
-    private fun recordOnceUnlocked() {
+    private fun finishOnceUnlocked() {
         val unlocking = flow {
             emit(withTimeoutOrNull(UNLOCKING_TAKES_MS) { while (lock.isLocked()) delay(CHECK_EVERY_MS) } != null)
         }
         observe(UNLOCKING, unlocking) { isUnlocked ->
             val pending = state.pending
             if (isUnlocked && pending != null) reminders.answer(pending.doses, pending.answer)
-            reduce { copy(pending = null) }
+            reduce { copy(pending = null, pendingNote = null, openNotes = if (isUnlocked) openNotes + setOfNotNull(pendingNote) else openNotes) }
         }
     }
 
