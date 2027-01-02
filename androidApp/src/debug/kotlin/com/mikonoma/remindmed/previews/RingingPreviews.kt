@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.previews
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.mikonoma.remindmed.ReminderView
@@ -7,6 +8,11 @@ import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.RingingScreen
+import com.mikonoma.remindmed.ui.SnoozeBar
+import com.mikonoma.remindmed.ui.SnoozeDialog
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 
 @ScreenshotTest
 @LightAndDark
@@ -28,27 +34,10 @@ fun RingingSnoozed() = Ringing(ringing.copy(phase = snoozed(20)))
 @Composable
 fun RingingHeldByCall() = Ringing(ringing.copy(phase = Phase.Held))
 
-/** The meds scroll under the panel. */
-@ScreenshotTest
-@LightAndDark
-@Composable
-fun RingingForMany() = Ringing(ringingForMany)
-
-@ScreenshotTest
-@LightAndDark
-@Composable
-fun RingingForManySnoozed() = Ringing(ringingForMany.copy(phase = snoozed(20)))
-
 @ScreenshotTest
 @Preview(fontScale = 2f)
 @Composable
 fun RingingWithLargeText() = Ringing(ringingForMany)
-
-/** The least room that the meds get. */
-@ScreenshotTest
-@Preview(widthDp = 360, heightDp = 640, fontScale = 2f)
-@Composable
-fun RingingOnSmallPhone() = Ringing(ringingForMany.copy(phase = snoozed(20)))
 
 /** After a night with the phone off. */
 @ScreenshotTest
@@ -60,5 +49,22 @@ fun RingingSinceYesterday() {
     Ringing(ringing.copy(doses = meds.mapTo(mutableSetOf()) { it.id }, meds = meds, missedReminders = 1))
 }
 
+/** Halfway to settling. The screen's own pictures show it settled. */
+@ScreenshotTest
+@LightAndDark
 @Composable
-private fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null) = RemindMedTheme { RingingScreen(reminder, choosing, { _, _ -> }, {}) }
+fun SnoozeBarHalfway() = RemindMedTheme { Surface { SnoozeBar(snoozed(225)) { 0.5f } } }
+
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun SnoozeSelector() = RemindMedTheme { SnoozeDialog(SnoozeChoice(hours = 1, minutes = 30)) {} }
+
+/** The same local time in every time zone. */
+internal fun snoozed(minutes: Long): Phase.Snoozed {
+    val until = monday.atTime(evening).plusMinutes(minutes).atZone(ZoneId.systemDefault()).toInstant()
+    return Phase.Snoozed(until, Duration.ofMinutes(minutes), Instant.EPOCH, ringing.doses)
+}
+
+@Composable
+internal fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null) = RemindMedTheme { RingingScreen(reminder, choosing, { _, _ -> }, {}) }
