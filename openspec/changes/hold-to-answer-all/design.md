@@ -37,7 +37,11 @@ The finger has to stay on the button, and scrolling Today ends the hold as it en
 
 ### 5. Without touch
 
-The button has the role and the click action of a normal one, which TalkBack, Switch Access, Voice Access and keyboards use, and that answers at once. Aiming with a screen reader takes two steps already.
+The button's default accessibility action (`onClick` in its semantics) gives the full answer at once. TalkBack runs it on a double tap, Switch Access on a selection, and Voice Access on "tap take all". Enter on a keyboard does the same.
+
+- It has a label that says what it does, so TalkBack reads "Take all, button, double-tap to mark 3 meds as taken".
+- It has no long-press action. TalkBack would offer that as well, and the user would have to work out the difference.
+- The hint and the fill are for touch only, and are never read out.
 
 ### 6. The hint
 

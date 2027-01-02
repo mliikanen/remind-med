@@ -24,8 +24,8 @@ With touch, the actions that answer all meds SHALL have to be held for a moment,
 - **THEN** nothing is answered until the action has been held for the full time again
 
 #### Scenario: Screen reader
-- **WHEN** the user activates the action with a screen reader
-- **THEN** the meds are answered at once
+- **WHEN** the user double-taps the action that takes all with a screen reader, in a reminder with three meds
+- **THEN** the three are answered at once, and the screen reader has said beforehand what the double tap does
 
 #### Scenario: Animations turned off
 - **WHEN** animations are turned off in the phone's settings
