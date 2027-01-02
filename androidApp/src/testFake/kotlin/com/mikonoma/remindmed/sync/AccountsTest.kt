@@ -217,6 +217,24 @@ class AccountsTest {
     }
 
     @Test
+    fun `an answer given just before the phone is cleared isn't lost without a warning`() {
+        app.add("Iron", "08:00")
+        app.signIn()
+        app.moveTo("08:00")
+        app.add("Zinc", "12:00")
+        // After the last send, the next edit is the clearing.
+        cloud.onSend = { app.beforeEdit = { app.engine.answer(setOf(dose("Iron", "08:00")), Answer.TAKEN) } }
+        app.accounts.signOut()
+        assertTrue(signedIn.wouldLoseChanges)
+        assertEquals(listOf("Iron", "Zinc"), app.medNames)
+        cloud.onSend = {}
+        app.beforeEdit = {}
+        app.accounts.signOut()
+        assertEquals(AccountState.SignedOut(), state)
+        assertEquals(DoseStatus.TAKEN, inAccount.doses.single().dose.status)
+    }
+
+    @Test
     fun `a refused sign-in keeps the reminders, and signing in again sends what has changed`() {
         app.add("Iron", "08:00")
         app.signIn()
@@ -242,6 +260,18 @@ class AccountsTest {
         assertNull(app.user.value)
         assertEquals(emptyList(), runBlocking { other.changes(ANNA.id) }.meds)
         assertEquals(listOf("Iron"), app.medNames)
+    }
+
+    @Test
+    fun `a choice left open ends when the account gets something that this version can't read`() {
+        signInWithMedsInBoth()
+        cloud.hasUnreadable = true
+        app.restartAccounts()
+        assertEquals(AccountState.SignedOut(SignInProblem.NEEDS_UPDATE), state)
+        assertNull(app.user.value)
+        assertNull(app.syncStore.membership)
+        assertEquals(listOf("Iron"), app.medNames)
+        assertEquals(listOf("Zinc"), medsInAccount)
     }
 
     @Test

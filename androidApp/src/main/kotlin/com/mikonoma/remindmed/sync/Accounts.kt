@@ -89,8 +89,7 @@ class Accounts(
                 val membership = Membership(user.id, now().local(zone()))
                 val isPhoneEmpty = engine.state.value.schedules.isEmpty()
                 if (!isPhoneEmpty && inAccount.hasUnreadable) {
-                    account.signOut()
-                    status.show(SignInProblem.NEEDS_UPDATE)
+                    cancel(SignInProblem.NEEDS_UPDATE)
                 } else if (!isPhoneEmpty && inAccount.meds.any { it.content != null }) {
                     store.membership = membership.copy(isChoosing = true)
                     askWhichToKeep()
@@ -127,12 +126,20 @@ class Accounts(
         // The phone's own were removed, but the app ended right after that.
         if (engine.state.value.schedules.isEmpty()) return begin(member)
         status.show()
-        val names = try {
-            cloud.changes(member.user).meds.mapNotNull { it.content?.med?.name }.sorted()
+        val inAccount = try {
+            cloud.changes(member.user)
         } catch (_: CloudException) {
             null
         }
-        status.show(AccountState.Choosing(status.namesOnPhone(), names))
+        if (inAccount?.hasUnreadable == true) return cancel(SignInProblem.NEEDS_UPDATE)
+        status.show(AccountState.Choosing(status.namesOnPhone(), inAccount?.run { meds.mapNotNull { it.content?.med?.name }.sorted() }))
+    }
+
+    /** Ends a sign-in that hasn't shared anything yet. */
+    private suspend fun cancel(problem: SignInProblem) {
+        store.membership = null
+        account.signOut()
+        status.show(problem)
     }
 
     fun choose(choice: MedsChoice) = scope.launch {
@@ -142,7 +149,7 @@ class Accounts(
                 MedsChoice.KEEP_BOTH -> begin(member)
 
                 MedsChoice.KEEP_ACCOUNTS -> {
-                    phone.clearPhone(leaves = false)
+                    phone.clearPhone(leaves = false, losesChanges = true)
                     begin(member)
                 }
 
@@ -163,11 +170,10 @@ class Accounts(
             if (!status.isMember) return@withLock
             status.changeSignedIn { it.copy(isSigningOut = true, wouldLoseChanges = false) }
             if (!losesChanges) withTimeoutOrNull(SENDING) { sync.now() }
-            if (store.hasUnsent && !losesChanges) {
+            if (!phone.clearPhone(leaves = true, losesChanges = losesChanges)) {
                 status.changeSignedIn { it.copy(isSigningOut = false, wouldLoseChanges = true) }
             } else {
                 jobs.stop()
-                phone.clearPhone(leaves = true)
                 status.isRefused = false
                 account.signOut()
                 status.show()

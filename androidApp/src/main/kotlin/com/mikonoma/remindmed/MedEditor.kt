@@ -77,10 +77,11 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
         cleanUp()
     }
 
-    /** Removes every med and dose, and ends any ringing. Other phones don't hear of it. */
-    fun clear() {
-        engine.cancelAll()
-        meds.clear()
+    /** Removes every med and dose, and ends any ringing, unless [mayClear] says no. Other phones don't hear of it. */
+    fun clear(mayClear: () -> Boolean = { true }): Boolean {
+        val isCleared = engine.cancelAll(mayClear)
+        if (isCleared) meds.clear()
+        return isCleared
     }
 
     /** Removes what no longer counts, or never did because saving was interrupted. */

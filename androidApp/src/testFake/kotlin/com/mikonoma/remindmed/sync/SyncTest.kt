@@ -625,7 +625,7 @@ class SyncTest {
         a.cloud.onSend = { slow.await() }
         @OptIn(ExperimentalCoroutinesApi::class)
         val sending = launch(UnconfinedTestDispatcher(testScheduler)) { a.sync.run() }
-        a.sync.clearPhone(leaves = true)
+        a.sync.clearPhone(leaves = true, losesChanges = true)
         a.signIn()
         slow.complete(Unit)
         sending.join()

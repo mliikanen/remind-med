@@ -78,13 +78,15 @@ class ReminderEngine(
     /** From when on doses are in the [state]. */
     val keptSince: LocalDateTime @Synchronized get() = loadedSince
 
-    /** Ends any ringing and forgets all reminders. */
+    /** Ends any ringing and forgets all reminders, unless [mayCancel] says no. Nothing is answered or edited between its answer and the end. */
     @Synchronized
-    fun cancelAll() {
+    fun cancelAll(mayCancel: () -> Boolean = { true }): Boolean {
+        if (!mayCancel()) return false
         // As if received, as it isn't a change for other phones.
         val all = current.value.run { Received(schedules.mapTo(mutableSetOf()) { it.med }, doses.mapTo(mutableSetOf()) { it.id }) }
         update(received = all) { _, _, _ -> AlarmState() }
         store.clear()
+        return true
     }
 
     @Synchronized

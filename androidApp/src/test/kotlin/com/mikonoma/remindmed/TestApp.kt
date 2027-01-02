@@ -104,6 +104,9 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     val user = MutableStateFlow<User?>(null)
     val syncStore = SyncStore(alarms)
 
+    /** Runs right before the sync changes meds, such as something that the user does at that moment. */
+    var beforeEdit: () -> Unit = {}
+
     /** What the app asked WorkManager for. */
     val jobs = mutableListOf<String>()
 
@@ -135,7 +138,10 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
                 jobs += "stop"
             }
         }
-        val sync = Sync(cloud, syncStore, engine, unlockedMeds, { now }) { MedEditor(engine, unlockedMeds).it() }
+        val sync = Sync(cloud, syncStore, engine, unlockedMeds, { now }) {
+            beforeEdit()
+            MedEditor(engine, unlockedMeds).it()
+        }
         val status = AccountStatus(account, syncStore, engine, unlockedMeds, sync, AccountPhotos(accountPhotos) { onAccountPhoto(it) }) { ZoneOffset.UTC }
         return Accounts(account, cloud, syncStore, engine, sync, status, asked, scope, { now }, { ZoneOffset.UTC })
     }

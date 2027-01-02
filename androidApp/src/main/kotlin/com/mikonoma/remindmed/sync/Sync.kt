@@ -92,12 +92,20 @@ class Sync(
 
     /**
      * Removes all meds and doses from this phone, and not from the account. If the app ends before the user is signed out, the next sync
-     * brings them back. When the phone also [leaves] the account, nothing that arrives meanwhile may come between.
+     * brings them back. When the phone also [leaves] the account, nothing that arrives meanwhile may come between. False if there is
+     * something that the account doesn't have yet, unless it [losesChanges]: then nothing is removed.
      */
-    suspend fun clearPhone(leaves: Boolean) = storing.withLock {
-        store.startOver()
-        edit { clear() }
-        if (leaves) store.membership = null
+    suspend fun clearPhone(leaves: Boolean, losesChanges: Boolean): Boolean = storing.withLock {
+        var isCleared = false
+        edit {
+            isCleared = clear {
+                val mayClear = losesChanges || !store.hasUnsent
+                if (mayClear) store.startOver()
+                mayClear
+            }
+        }
+        if (isCleared && leaves) store.membership = null
+        isCleared
     }
 
     private suspend fun send(user: String) {
