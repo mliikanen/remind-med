@@ -85,6 +85,24 @@ class RingingProcessorTest {
     }
 
     @Test
+    fun `during a call it waits, and rings after it`() {
+        app.isInCall = true
+        assertEquals(Phase.Held, processor.state.phase)
+        assertEquals(Phase.Held, processor.state.reminder.phase)
+        app.isInCall = false
+        app.moveTo("08:20")
+        assertIs<Phase.Ringing>(processor.state.phase)
+    }
+
+    @Test
+    fun `during a call it can be answered`() {
+        app.isInCall = true
+        processor.dispatch(iron)
+        assertEquals(Phase.Idle, processor.state.phase)
+        assertEquals(DoseStatus.TAKEN, statusOfIron())
+    }
+
+    @Test
     fun `an answer ends it`() {
         processor.dispatch(RingingIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
         assertEquals(Phase.Idle, processor.state.phase)

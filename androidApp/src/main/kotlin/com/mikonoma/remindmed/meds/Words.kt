@@ -30,6 +30,7 @@ class Words(
 
     fun day(day: LocalDate): String = when (day) {
         today -> texts.text(R.string.day_today)
+        today.minusDays(1) -> texts.text(R.string.day_yesterday)
         today.plusDays(1) -> texts.text(R.string.day_tomorrow)
         else -> dayFormat.format(day)
     }

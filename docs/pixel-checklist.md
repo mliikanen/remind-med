@@ -154,3 +154,11 @@ Result, 2027-01-02, Pixel 11 Pro, version 21-074d896:
 | 5 | Fill in from a note with OpenRouter | It is filled in | Passed |
 | 6 | Scan a label | The name and instructions are right | Passed |
 | 7 | Add a med for a minute or two ahead, and lock the phone | It rings, and a volume press snoozes it | Passed |
+
+## Part 11: calls
+
+From `wait-for-calls`. Best effort: other apps' calls and phone calls aren't tried one by one, as unit tests and the emulator cover the rest.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Be in a Google Meet call when a reminder is due, and then leave it | No sound or vibration during it, only a notification. It rings a few seconds after | Passed, 2027-01-02, Pixel 11 Pro, Remind Med Debug 24-526537c |

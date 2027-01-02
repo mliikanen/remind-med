@@ -84,6 +84,19 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `each med shows when it was due`() {
+        ringFor("-1: Iron; -7200: Zinc")
+        see("Due 10:00")
+        see("Due 11:59")
+    }
+
+    @Test
+    fun `a med from the day before says so`() {
+        ringFor("-50000: Iron")
+        see("Due yesterday at 22:06")
+    }
+
+    @Test
     fun `an answer from another phone ends the alarm`() {
         openApp("-1: Iron").also {
             tap("Account and settings")

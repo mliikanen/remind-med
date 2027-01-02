@@ -6,6 +6,7 @@ import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.ReminderRules
+import com.mikonoma.remindmed.reminder.isRingingOrHeld
 import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.Received
@@ -19,13 +20,17 @@ import java.time.temporal.ChronoUnit
 
 /** What the engine needs from Android. */
 interface AlarmDevice {
-    /** Whether the sound is on, or about to be. */
-    val isRinging: Boolean
+    /** Whether what [start] starts is running, or about to. */
+    val isRunning: Boolean
+
+    /** Whether the user is in a call on this phone. One that only rings isn't a call yet. */
+    val isInCall: Boolean
 
     /** Replaces the single scheduled wake-up, or removes it. */
     fun schedule(at: Instant?)
 
-    fun startRinging()
+    /** Starts the sound, or during a call what waits for its end. */
+    fun start()
 }
 
 /**
@@ -58,7 +63,7 @@ class ReminderEngine(
         before: (AlarmState, LocalDateTime) -> Unit = { _, _ -> },
         change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState,
     ) = update(received = received) { state, now, zone ->
-        val upToDate = rules().reconcile(state, now, zone).state
+        val upToDate = rules().reconcile(state, now, zone, device.isInCall).state
         before(upToDate, now.local(zone))
         rules().change(upToDate, now, zone)
     }
@@ -98,11 +103,11 @@ class ReminderEngine(
         // As precise as it is stored, here and in the account: otherwise phones could disagree on which of two changes is later.
         val now = now().truncatedTo(ChronoUnit.MILLIS)
         val zone = zone()
-        val outcome = rules().reconcile(change(latest(now, zone), now, zone), now, zone)
+        val outcome = rules().reconcile(change(latest(now, zone), now, zone), now, zone, device.isInCall)
         store.save(outcome.state, now, received)
-        val mustStart = outcome.isRinging && !device.isRinging
+        val mustStart = outcome.state.phase.isRingingOrHeld && !device.isRunning
         device.schedule(if (mustStart && !fromAlarm) now else outcome.wakeAt)
-        if (mustStart && fromAlarm) device.startRinging()
+        if (mustStart && fromAlarm) device.start()
         current.value = outcome.state
     }
 

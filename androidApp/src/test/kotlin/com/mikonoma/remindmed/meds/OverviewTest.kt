@@ -33,7 +33,7 @@ class OverviewTest {
 
     private fun id(name: String, time: String) = DoseId(MedId(name), day.atTime(LocalTime.parse(time)))
 
-    private fun AlarmState.at(time: String) = rules.reconcile(this, this@OverviewTest.at(time), zone).state
+    private fun AlarmState.at(time: String) = rules.reconcile(this, this@OverviewTest.at(time), zone, isInCall = false).state
 
     private fun AlarmState.answer(time: String, answer: Answer, dose: DoseId) =
         rules.answer(this, setOf(dose), answer, this@OverviewTest.at(time), zone).at(time)
@@ -80,9 +80,9 @@ class OverviewTest {
         fun time(time: String) = at(time, spring, helsinki)
         val schedules = listOf(schedule("Thyroxine", "02:40", wait = window), schedule("Iron", "02:50"), schedule("Zinc", "03:30", wait = window))
             .map { it.copy(start = spring) }
-        val due = rules.reconcile(AlarmState(schedules = schedules), time("02:40"), helsinki).state
+        val due = rules.reconcile(AlarmState(schedules = schedules), time("02:40"), helsinki, isInCall = false).state
         val taken = rules.answer(due, due.asked.mapTo(mutableSetOf()) { it.id }, Answer.TAKEN, time("02:45"), helsinki)
-        val held = rules.reconcile(taken, time("02:50"), helsinki).state
+        val held = rules.reconcile(taken, time("02:50"), helsinki, isInCall = false).state
         assertEquals(spring.atTime(4, 15), Overview(held, emptyList(), emptyMap(), window, time("02:50"), helsinki).next)
     }
 

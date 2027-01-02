@@ -50,6 +50,7 @@ class AlarmStore(driver: SqlDriver) {
             doses = queries.selectRecentDoses(since.toString(), ::toDose).executeAsList(),
             phase = phase?.run { toPhase(kind, moment, presses, lastPress) } ?: Phase.Idle,
             missedReminders = phase?.missedReminders?.toInt() ?: 0,
+            heldSince = phase?.heldSince?.let(Instant::ofEpochMilli),
         )
     }.also { saved = it }
 
@@ -78,7 +79,7 @@ class AlarmStore(driver: SqlDriver) {
                     it.waitFrom?.toEpochMilli(),
                 )
             }
-            savePhase(state.phase, state.missedReminders.toLong())
+            savePhase(state.phase, state.missedReminders.toLong(), state.heldSince?.toEpochMilli())
         }
         saved = state
     }
@@ -128,20 +129,30 @@ class AlarmStore(driver: SqlDriver) {
         }
     }
 
-    private fun savePhase(phase: Phase, missed: Long) {
+    private fun savePhase(phase: Phase, missed: Long, heldSince: Long?) {
         when (phase) {
-            Phase.Idle -> queries.replacePhase(IDLE, null, null, null, missed)
+            Phase.Idle -> queries.replacePhase(IDLE, null, null, null, missed, heldSince)
 
-            is Phase.Ringing -> queries.replacePhase(RINGING, phase.since.toEpochMilli(), null, null, missed)
+            Phase.Held -> queries.replacePhase(HELD, null, null, null, missed, heldSince)
 
-            is Phase.Paused -> queries.replacePhase(PAUSED, phase.until.toEpochMilli(), null, null, missed)
+            is Phase.Ringing -> queries.replacePhase(RINGING, phase.since.toEpochMilli(), null, null, missed, heldSince)
+
+            is Phase.Paused -> queries.replacePhase(PAUSED, phase.until.toEpochMilli(), null, null, missed, heldSince)
 
             is Phase.Snoozed ->
-                queries.replacePhase(SNOOZED, phase.until.toEpochMilli(), phase.presses.toLong(), phase.lastPress.toEpochMilli(), missed)
+                queries.replacePhase(
+                    SNOOZED,
+                    phase.until.toEpochMilli(),
+                    phase.presses.toLong(),
+                    phase.lastPress.toEpochMilli(),
+                    missed,
+                    heldSince,
+                )
         }
     }
 
     private fun toPhase(kind: String, moment: Long?, presses: Long?, lastPress: Long?): Phase {
+        if (kind == HELD) return Phase.Held
         val at = Instant.ofEpochMilli(moment ?: return Phase.Idle)
         return when (kind) {
             RINGING -> Phase.Ringing(at)
@@ -156,6 +167,7 @@ class AlarmStore(driver: SqlDriver) {
         const val RINGING = "ringing"
         const val PAUSED = "paused"
         const val SNOOZED = "snoozed"
+        const val HELD = "held"
     }
 }
 

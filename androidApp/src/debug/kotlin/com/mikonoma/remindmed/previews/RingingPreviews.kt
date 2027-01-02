@@ -27,5 +27,20 @@ fun RingingSnoozed() {
     Ringing(ringing.copy(phase = Phase.Snoozed(until, 2, Instant.EPOCH)))
 }
 
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun RingingHeldByCall() = Ringing(ringing.copy(phase = Phase.Held))
+
+/** After a night with the phone off. */
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun RingingSinceYesterday() {
+    val times = listOf(monday.minusDays(1).atTime(evening), monday.atTime(morning))
+    val meds = ringing.meds.orEmpty().zip(times) { med, time -> med.copy(id = med.id.copy(planned = time)) }
+    Ringing(ringing.copy(doses = meds.mapTo(mutableSetOf()) { it.id }, meds = meds, missedReminders = 1))
+}
+
 @Composable
 private fun Ringing(reminder: ReminderView) = RemindMedTheme { RingingScreen(reminder, { _, _ -> }, {}) }

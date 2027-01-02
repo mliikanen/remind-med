@@ -88,12 +88,15 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
 
     private val alarms = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AlarmDatabase.Schema.create(it) }
 
+    /** Whether the user is in a call, from when the app is woken next. */
+    var isInCall = false
     private val device = object : AlarmDevice {
-        override val isRinging = true
+        override val isRunning = true
+        override val isInCall get() = this@TestApp.isInCall
 
         override fun schedule(at: Instant?) = Unit
 
-        override fun startRinging() = Unit
+        override fun start() = Unit
     }
     val engine = ReminderEngine(
         AlarmStore(alarms),

@@ -53,11 +53,11 @@ class RingingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         mustAskAgain = processor.states.value.pending != null
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         scope.launch {
             processor.states.map { it.phase }.distinctUntilChanged().collectLatest { phase ->
+                keepScreenOn(phase != Phase.Held)
                 when (phase) {
-                    is Phase.Ringing -> return@collectLatest
+                    is Phase.Ringing, Phase.Held -> return@collectLatest
                     is Phase.Snoozed -> confirmSnooze()
                     Phase.Idle, is Phase.Paused -> Unit
                 }
@@ -81,6 +81,12 @@ class RingingActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Not during a call, which may be long. */
+    private fun keepScreenOn(isOn: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (isOn) window.addFlags(flag) else window.clearFlags(flag)
     }
 
     private fun askToUnlock() {
@@ -115,15 +121,17 @@ class RingingActivity : ComponentActivity() {
     }
 
     // Both events of a volume key are taken, so the system never changes the volume. A held key counts once.
+    // During a call they change its volume.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (!isVolumeKey(keyCode)) return super.onKeyDown(keyCode, event)
+        if (!snoozes(keyCode)) return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0) processor.dispatch(RingingIntent.Snooze)
         return true
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = isVolumeKey(keyCode) || super.onKeyUp(keyCode, event)
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = snoozes(keyCode) || super.onKeyUp(keyCode, event)
 
-    private fun isVolumeKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+    private fun snoozes(keyCode: Int) =
+        (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && processor.states.value.phase != Phase.Held
 
     /** Vibrates once per press, then waits for more. Each new press starts this again. */
     private suspend fun confirmSnooze() {

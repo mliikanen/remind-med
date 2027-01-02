@@ -27,6 +27,7 @@ internal val ringing = ReminderView(
     missedReminders = 0,
     waiting = Waiting(),
     snoozeStep = Duration.ofMinutes(10),
+    today = monday,
 )
 
 internal val quiet = ringing.copy(doses = emptySet(), meds = emptyList(), dueAt = null, phase = Phase.Idle)

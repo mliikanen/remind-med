@@ -92,7 +92,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineMedium)
                 ReminderStatus(reminder)
                 DueMeds(reminder, onAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) })
-                if (reminder.isRinging) SnoozeButton(reminder, onSnooze = { onIntent(TodayIntent.Snooze) })
+                if (reminder.canSnooze) SnoozeButton(reminder, onSnooze = { onIntent(TodayIntent.Snooze) })
             } else if (day != null) {
                 if (day.hasMeds) {
                     NothingDue(reminder, day)

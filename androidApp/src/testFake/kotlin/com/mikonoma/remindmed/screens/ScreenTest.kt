@@ -6,10 +6,12 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.KeyguardManager.KeyguardDismissCallback
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
 import android.media.AudioManager.STREAM_ALARM
+import android.os.VibratorManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -131,6 +133,7 @@ abstract class ScreenTest {
         KeyguardOfPhone.reset()
         scriptedAccounts.clear()
         forgetSharedFolders()
+        callMode(AudioManager.MODE_NORMAL)
         phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
     }
 
@@ -144,6 +147,14 @@ abstract class ScreenTest {
         opened.asReversed().forEach { it.close() }
         ringing?.destroy()
     }
+
+    /** What Android tells of calls: one of the modes of [AudioManager]. */
+    protected fun callMode(mode: Int) {
+        phone.getSystemService(AudioManager::class.java).mode = mode
+    }
+
+    /** The sound goes on and off together with the vibration. */
+    protected val isAlarmOn get() = shadowOf(phone.getSystemService(VibratorManager::class.java).defaultVibrator).isVibrating
 
     /** Opens the app, with the arguments that flows give it (`TestControls`). */
     protected fun openApp(reminders: String? = null, vararg seconds: Pair<String, Int>): ActivityScenario<MainActivity> {
@@ -219,7 +230,11 @@ abstract class ScreenTest {
         ringing = Robolectric.buildService(RingingService::class.java, shadowOf(phone).nextStartedService).create().startCommand(0, 1)
     }
 
-    protected fun notification() = shadowOf(phone.getSystemService(NotificationManager::class.java)).allNotifications.last()
+    /** Android removes the one before it, and Robolectric doesn't. */
+    protected fun notification(): Notification {
+        val id = shadowOf(checkNotNull(ringing).get()).lastForegroundNotificationId
+        return shadowOf(phone.getSystemService(NotificationManager::class.java)).getNotification(id)
+    }
 
     /** What the app opened outside itself, such as the browser. */
     protected fun openedOutside(): Intent {
