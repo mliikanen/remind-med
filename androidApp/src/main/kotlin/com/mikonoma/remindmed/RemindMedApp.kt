@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import com.mikonoma.remindmed.labels.MlKitRecognizer
+import com.mikonoma.remindmed.labels.TextRecognizer
 import com.mikonoma.remindmed.ui.registerScreens
 import java.time.Instant
 import java.time.ZoneId
@@ -20,7 +22,10 @@ open class RemindMedApp : Application() {
     @SuppressLint("ClockRead")
     protected open fun now(): Instant = Instant.now()
 
-    val graph by lazy { AppGraph(this, ::now, ZoneId::systemDefault) }
+    /** Reads photos of labels. Robolectric can't run the real one. */
+    protected open fun recognizer(): TextRecognizer = MlKitRecognizer()
+
+    val graph by lazy { AppGraph(this, ::recognizer, ::now, ZoneId::systemDefault) }
 
     override fun onCreate() {
         super.onCreate()

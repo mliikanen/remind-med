@@ -1,0 +1,55 @@
+# A new med from its sticker, a new sticker with undo, the package, and a photo that can't be read. All of it offline.
+appId: com.mikonoma.remindmed.fake.debug
+onFlowStart:
+  - setAirplaneMode: enabled
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+# What can't be read changes nothing.
+- tapOn: "Scan label"
+- tapOn: "blurred"
+- extendedWaitUntil:
+    visible: "The label couldn't be read.*"
+    timeout: 15000
+- tapOn: "Scan again"
+- tapOn: "sticker"
+- extendedWaitUntil:
+    visible: "Name: Kefalex 500 mg"
+    timeout: 15000
+- assertVisible: "Kefalex 500 mg"
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
+- assertNotVisible: ".*MALLI.*"
+- assertNotVisible: ".*Esimerkkikatu.*"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+- tapOn: "Meds"
+- tapOn: "Kefalex 500 mg"
+# A new sticker for the same med.
+- tapOn: "Scan label"
+- tapOn: "new sticker"
+- extendedWaitUntil:
+    visible: "Read from the label.*"
+    timeout: 15000
+- assertVisible: "1 tabletti 3 kertaa päivässä."
+- tapOn: "Undo"
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
+# The package has a name and no instructions.
+- tapOn: "Scan label"
+- tapOn: "package"
+- extendedWaitUntil:
+    visible: "No instructions were found.*"
+    timeout: 15000
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
+# Going back from the camera changes nothing.
+- tapOn: "Scan label"
+- assertVisible: "Scripted camera"
+- back
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."

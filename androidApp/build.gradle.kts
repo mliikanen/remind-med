@@ -56,11 +56,18 @@ android {
     // With the flavor's suffix, every kind of app can be installed beside the released one and never touches its data.
     buildTypes.getByName("debug") { applicationIdSuffix = ".debug" }
 
+    // The library that reads labels is several megabytes for each kind of processor. All Pixels that can run the app have the first one,
+    // and the emulator on a computer has the other.
+    buildTypes.getByName("release") { ndk { abiFilters += "arm64-v8a" } }
+    buildTypes.getByName("debug") { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
+
     lint {
         warningsAsErrors = true
         abortOnError = true
         // These compare with what is published online, so they would fail without a code change.
         disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi")
+        // The app is for phones.
+        disable += "ChromeOsAbiSupport"
     }
 }
 
@@ -182,6 +189,7 @@ dependencies {
     debugImplementation(libs.kide.devtools)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.mlkit.text)
     implementation(libs.sqldelight.android.driver)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -42,7 +43,10 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.mikonoma.remindmed.MainActivity
 import com.mikonoma.remindmed.RemindMedApp
 import com.mikonoma.remindmed.ScriptedApproval
+import com.mikonoma.remindmed.ScriptedCamera
 import com.mikonoma.remindmed.alarm.RingingService
+import com.mikonoma.remindmed.labels.TextLine
+import com.mikonoma.remindmed.labels.TextRecognizer
 import com.mikonoma.remindmed.notes.KeystoreCipher
 import org.junit.Rule
 import org.junit.rules.ExternalResource
@@ -123,7 +127,14 @@ abstract class ScreenTest {
         shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationsOfPhone.canUseFullScreen = true
         KeyguardOfPhone.reset()
+        forgetSharedFolders()
         phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
+    }
+
+    /** Each test has folders of its own, and this remembers the first one's. */
+    private fun forgetSharedFolders() {
+        val folders = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>
+        folders.clear()
     }
 
     private fun closeApp() {
@@ -145,6 +156,18 @@ abstract class ScreenTest {
         val link = openedOutside()
         browser.close()
         returnTo(app, link)
+    }
+
+    /** The user takes a photo of one of the scripted labels in what stands in for the camera app. Null goes back without one. */
+    protected fun photograph(app: ActivityScenario<MainActivity>, label: String?) {
+        waitForPhone("the camera") { shadowOf(phone).peekNextStartedActivity() != null }
+        val request = shadowOf(phone).nextStartedActivityForResult
+        val camera = ActivityScenario.launchActivityForResult<ScriptedCamera>(request.intent)
+        shadowOf(phone).clearNextStartedActivities()
+        if (label != null) tap(label) else camera.onActivity { it.finish() }
+        val result = camera.result
+        camera.close()
+        app.onActivity { it.activityResultRegistry.dispatchResult(request.requestCode, result.resultCode, result.resultData) }
     }
 
     protected fun openAppWithModel(model: String = "Scripted Free", reminders: String? = null): ActivityScenario<MainActivity> {
@@ -364,6 +387,13 @@ private val NOON = LocalDateTime.of(2027, 1, 11, 12, 0)
 /** The app on a Monday when it is always noon. */
 class AppAtNoon : RemindMedApp() {
     override fun now(): Instant = NOON.atZone(ZoneId.systemDefault()).toInstant()
+
+    override fun recognizer() = TextRecognizer { onLabel }
+
+    companion object {
+        /** What is read from any photo. */
+        var onLabel: List<TextLine> = emptyList()
+    }
 }
 
 /** Robolectric itself always says that full-screen alarms aren't allowed. */

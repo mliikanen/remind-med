@@ -32,7 +32,9 @@ class SettingsProcessorTest {
 
     private val careless = Model("careless", "Careless 1", Verdict.NOT_RECOMMENDED, flaw = Flaw.WRONG_DAYS)
 
-    private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting).apply { dispatch(SettingsIntent.Show) }
+    private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting, app.labels).apply {
+        dispatch(SettingsIntent.Show)
+    }
 
     private fun models(engines: EngineSettings = app.engineSettings) = ModelsProcessor(engines, app.parser) { DAY }.apply { dispatch(ModelsIntent.Show) }
 
@@ -53,6 +55,11 @@ class SettingsProcessorTest {
         assertEquals<SettingsEffect>(SettingsEffect.ShowModels, effects.last())
         settings.dispatch(SettingsIntent.Disconnect)
         assertFalse(settings.service.isConnected)
+    }
+
+    @Test
+    fun `it tells how old the names of meds are, also without a service`() {
+        assertEquals(DAY, settings(app.settingsWith()).state.registerDate)
     }
 
     @Test

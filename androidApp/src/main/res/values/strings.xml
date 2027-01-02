@@ -132,6 +132,21 @@
     <string name="problem_full_screen">Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons don\'t snooze until you tap the notification.</string>
     <string name="problem_volume">The alarm volume is at its lowest, so you may not hear reminders.</string>
 
+    <string name="scan_label">Scan label</string>
+    <string name="scan_hint">Take a photo of the pharmacy\'s sticker, or of the pack number on the package</string>
+    <string name="scanning_label">Reading the label…</string>
+    <string name="scanned">Read from the label. Check that it\'s right.</string>
+    <string name="scanned_note">Note: the instructions on the label</string>
+    <string name="scanned_other_med">The label is for %1$s. The name here stays as it was.</string>
+    <string name="scanned_no_med">The app couldn\'t tell which med the label is for.</string>
+    <string name="scanned_no_note">No instructions were found, so the note stays as it was.</string>
+    <string name="scanned_nothing">The label couldn\'t be read. Hold the phone still, with the whole sticker in the picture and enough light.</string>
+    <string name="scan_again">Scan again</string>
+    <string name="no_camera">No camera app was found.</string>
+    <string name="scanning">Scanning labels</string>
+    <string name="scanning_text">Photos of labels are read on the phone and then deleted. Google\'s ML Kit reads them. It sends Google statistics about its use, but not the photo or its text.</string>
+    <string name="scanning_register">The names of meds come from the medicine register of Fimea, the Finnish Medicines Agency, as of %1$s (CC BY 4.0).</string>
+
     <string name="note">Note</string>
     <string name="note_hint">Such as the instructions on the pharmacy\'s label</string>
     <string name="fill_in">Fill in from note</string>

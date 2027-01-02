@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,12 +60,14 @@ import org.fuusio.kide.navigation.CollectSideEffects
 fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Unit, onShowSettings: () -> Unit, onShowModels: () -> Unit) {
     val context = LocalContext.current
     val state by processor.states.collectAsStateWithLifecycle()
+    val camera = rememberLauncherForActivityResult(TakePhoto()) { processor.dispatch(MedFormIntent.Photographed(it)) }
     CollectSideEffects(processor) { effect ->
         when (effect) {
             MedFormEffect.Close -> onClose()
             MedFormEffect.ShowSettings -> onShowSettings()
             MedFormEffect.ShowModels -> onShowModels()
             is MedFormEffect.OpenPage -> context.openPage(effect.url)
+            is MedFormEffect.TakePhoto -> if (!camera.takePhoto(context, effect.file)) processor.dispatch(MedFormIntent.Photographed(isTaken = false))
         }
     }
     LaunchedEffect(processor) { processor.dispatch(MedFormIntent.Show) }
@@ -103,6 +106,7 @@ internal fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInte
                 .padding(bottom = insets.calculateBottomPadding()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            LabelSection(state, onIntent)
             NameField(draft.name, highlights.of(Field.NAME), isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
             NoteSection(draft, state, rememberWords(today), onChange, onIntent)
             TimesSection(draft, state, highlights, rememberWords(today), onChange)

@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import com.mikonoma.remindmed.labels.ScannedLabel
 import com.mikonoma.remindmed.meds.DaysKind
 import com.mikonoma.remindmed.meds.DraftTime
 import com.mikonoma.remindmed.meds.FillIn
@@ -14,6 +15,7 @@ import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.MedItem
 import com.mikonoma.remindmed.meds.MedsState
 import com.mikonoma.remindmed.meds.Proposal
+import com.mikonoma.remindmed.meds.Scan
 import com.mikonoma.remindmed.ui.MainBar
 import com.mikonoma.remindmed.ui.MedForm
 import com.mikonoma.remindmed.ui.MedsContent
@@ -79,3 +81,27 @@ fun MedFormWithLightHighlights() = RemindMedTheme {
     val colors = MaterialTheme.colorScheme.copy(tertiaryContainer = Color(0xFFFFD8E4), onTertiaryContainer = Color(0xFF31111D))
     MaterialTheme(colors) { MedForm(filledInForm, isNew = true, onIntent = {}) }
 }
+
+/** Of a made-up med. */
+private fun scanned(name: String, label: ScannedLabel): MedFormState {
+    val before = empty.copy(name = name, note = "1 tablet in the morning")
+    val after = before.copy(name = name.ifBlank { label.med.orEmpty() }, note = label.instructions ?: before.note)
+    return form.copy(draft = after, scan = Scan.Done(before, Highlights(), label))
+}
+
+@ScreenshotTest
+@LongLightAndDark
+@Composable
+fun MedFormScanned() = RemindMedTheme {
+    MedForm(scanned(name = "", ScannedLabel("2 tablets in the morning and 1 in the evening.", "Testamed 20 mg")), isNew = true, onIntent = {})
+}
+
+@ScreenshotTest
+@LongLightAndDark
+@Composable
+fun MedFormScannedOtherMed() = RemindMedTheme { MedForm(scanned(name = "Morning pill", ScannedLabel(null, "Testamed 20 mg")), isNew = false, onIntent = {}) }
+
+@ScreenshotTest
+@LongLightAndDark
+@Composable
+fun MedFormScannedNothing() = RemindMedTheme { MedForm(form.copy(scan = Scan.NothingFound), isNew = true, onIntent = {}) }

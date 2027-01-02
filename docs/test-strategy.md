@@ -14,7 +14,7 @@ one with the fix. This is a guideline, not a strict rule.
 | Evals | How well a real model reads notes. By hand, with a key (`docs/adding-an-engine.md`) | `./gradlew :noteparser:eval --engine=<id> --model=<id>` |
 | Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` app | `maestro/run.sh <area>` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
-| By hand on the Pixel | Real sound, overnight idle, physical buttons | `docs/pixel-checklist.md` |
+| By hand on the Pixel | Real sound, overnight idle, physical buttons, real labels | `docs/pixel-checklist.md` |
 
 Every feature has processor tests for its logic, screen tests for what the user sees, and a Maestro flow for its main path. It isn't done until
 all of them pass.
@@ -62,6 +62,9 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
 - `reminders` adds real meds that are due once. They appear in Today and Meds like any other, also after they are answered.
 - The `fake` app's only engine is Scripted, which answers a few notes without a network (`NoteEngines.kt`). `ScriptedApproval` stands in
   for the browser, and one of the models is withdrawn.
+- `ScriptedCamera` stands in for the phone's camera app, and "takes" photos of made-up labels that `scripts/draw-scripted-labels.py` draws.
+  ML Kit and the medicine register are the real ones. Screen tests can't run ML Kit: they set the lines it would read (`AppAtNoon.onLabel`).
+- **Real labels have names and illnesses on them. Never put a photo of one, or its text, in the repository.**
 - Don't type into the emulator from the computer: Android then hides the on-screen keyboard, and `hideKeyboard` goes back instead.
   `run.sh` undoes that before the flows.
 - `run.sh` sets the 24-hour clock, so flows can look for times such as 08:00.

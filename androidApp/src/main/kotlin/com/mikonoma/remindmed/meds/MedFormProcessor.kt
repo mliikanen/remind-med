@@ -4,6 +4,8 @@ import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Reading
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.Reminders
+import com.mikonoma.remindmed.labels.LabelReader
+import com.mikonoma.remindmed.labels.ScannedLabel
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.NoteReader
@@ -24,6 +26,7 @@ class MedFormProcessor(
     private val notes: NoteReader,
     private val settings: EngineSettings,
     private val connecting: Connecting,
+    private val labels: LabelReader,
 ) : PresentationProcessor<MedFormIntent, MedFormState, MedFormEffect>(MedFormState()) {
 
     private var latest: Overview? = null
@@ -39,6 +42,21 @@ class MedFormProcessor(
         is MedFormIntent.Change -> if (intent.draft == state.draft) null else change(intent.draft)
 
         MedFormIntent.Save -> save()
+
+        MedFormIntent.ScanLabel -> labels.newPhoto().let { file -> sideEffect { MedFormEffect.TakePhoto(file) } }
+
+        is MedFormIntent.Photographed -> if (intent.isTaken) {
+            readPhoto
+        } else {
+            labels.discardPhotos()
+            null
+        }
+
+        is MedFormIntent.Scanned -> scanned(intent.label)
+
+        MedFormIntent.UndoScan -> undoScan
+
+        MedFormIntent.CloseScan -> reduce { copy(scan = null) }
 
         MedFormIntent.FillInFromNote -> fillIn()
 
@@ -82,12 +100,29 @@ class MedFormProcessor(
     /** Takes the place of the request, which cancels it. */
     private val cancelFillIn = async<MedFormState>(FILL_IN) { reduce { copy(isFillingIn = false) } }
 
-    private suspend fun change(draft: MedDraft): Action<MedFormState, MedFormEffect> {
+    private val readPhoto = async<MedFormState>(SCAN) {
+        reduce { copy(isScanning = true, scan = null) }
+        dispatch(MedFormIntent.Scanned(labels.read()))
+    }
+
+    /** Like a change by the user, but it can be undone. */
+    private suspend fun scanned(label: ScannedLabel?): Action<MedFormState, MedFormEffect> {
+        val (before, highlights) = state.draft to state.highlights
+        if (label == null || before == null) return reduce { copy(isScanning = false, scan = Scan.NothingFound) }
+        val draft = before.copy(name = before.name.ifBlank { label.med.orEmpty() }, note = label.instructions ?: before.note)
+        return change(draft) { copy(isScanning = false, scan = Scan.Done(before, highlights, label)) }
+    }
+
+    private val undoScan = reduce<MedFormState> {
+        (scan as? Scan.Done)?.let { copy(draft = it.before, highlights = it.highlights, scan = null, fillIn = null, settingUp = null).proposing() } ?: this
+    }
+
+    private suspend fun change(draft: MedDraft, then: MedFormState.() -> MedFormState = { this }): Action<MedFormState, MedFormEffect> {
         // What is asked about would be another note.
         val isOutOfDate = state.isFillingIn && state.draft?.note != draft.note
         val change = reduce<MedFormState> {
             val highlights = this.draft?.let { highlights.changed(before = it, after = draft) } ?: highlights
-            copy(draft = draft, highlights = highlights, fillIn = null, settingUp = null).proposing()
+            copy(draft = draft, highlights = highlights, fillIn = null, settingUp = null, scan = null).proposing().then()
         }
         return if (isOutOfDate) composite(change, cancelFillIn, cancellationKey = FILL_IN) else change
     }
@@ -113,7 +148,7 @@ class MedFormProcessor(
     private fun observeAll() {
         observe(OVERVIEW, reminders.overview) { overview ->
             latest = overview
-            reduce { (if (draft == null) opened(overview) else this).copy(today = overview.day).proposing() }
+            reduce { (if (draft == null) opened(med, overview) else this).copy(today = overview.day).proposing() }
         }
         observe(SERVICE, settings.choice) { choice ->
             reduce { copy(service = choice.current) }
@@ -123,7 +158,7 @@ class MedFormProcessor(
     }
 
     private fun read(note: String): Action<MedFormState, MedFormEffect> = async(FILL_IN) {
-        reduce { copy(isFillingIn = true, fillIn = null, settingUp = null) }
+        reduce { copy(isFillingIn = true, fillIn = null, settingUp = null, scan = null) }
         val reading = notes.read(note)
         reduce { filledIn(reading).copy(isFillingIn = false).proposing() }
     }
@@ -157,12 +192,6 @@ class MedFormProcessor(
         return close
     }
 
-    private fun MedFormState.opened(overview: Overview): MedFormState {
-        val item = overview.meds.find { it.med.id == med }
-        val draft = item?.let { MedDraft.of(it.med, it.schedule) } ?: MedDraft(start = overview.day)
-        return copy(draft = draft, original = draft)
-    }
-
     private fun MedFormState.proposing(): MedFormState {
         val schedule = draft?.takeIf { (it.problems - DraftProblem.NO_NAME).isEmpty() }?.toSchedule()
         return copy(proposals = schedule?.let { latest?.proposals(it) })
@@ -173,5 +202,12 @@ class MedFormProcessor(
         const val SERVICE = "service"
         const val CONNECTING = "connecting"
         const val FILL_IN = "fill-in"
+        const val SCAN = "scan"
     }
+}
+
+private fun MedFormState.opened(med: MedId?, overview: Overview): MedFormState {
+    val item = overview.meds.find { it.med.id == med }
+    val draft = item?.let { MedDraft.of(it.med, it.schedule) } ?: MedDraft(start = overview.day)
+    return copy(draft = draft, original = draft)
 }

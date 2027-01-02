@@ -15,6 +15,9 @@ import com.mikonoma.noteparser.Question
 import com.mikonoma.noteparser.Verdict
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.labels.LabelReader
+import com.mikonoma.remindmed.labels.MedRegister
+import com.mikonoma.remindmed.labels.TextLine
 import com.mikonoma.remindmed.notes.ChosenModel
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
@@ -46,6 +49,7 @@ import kotlinx.coroutines.test.setMain
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.SideEffect
 import org.junit.rules.ExternalResource
+import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -53,6 +57,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlin.io.path.createTempDirectory
 
 /** The real app below the screens, with its stores in memory and a clock that only the test moves. Everything runs at once. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,6 +113,11 @@ class TestApp : ExternalResource() {
     val notes = NoteReader(engineSettings, parser)
     val connecting = Connecting(listOf(service), engineSettings, saved, parser, dispatcher) { now }
 
+    /** Where the photos of labels are, and what is read from one. */
+    val photos: File = createTempDirectory("labels").toFile()
+    var onPhoto: suspend (File) -> List<TextLine> = { throw IOException("No photo in this test") }
+    val labels = LabelReader(photos, { onPhoto(it) }, MedRegister { REGISTER.byteInputStream() }, dispatcher)
+
     /** As if the user had connected the service and chosen a model. */
     fun setUpEngine() = runBlocking {
         engineSettings.connect("one", checkNotNull(ApiKey.of(KEY)))
@@ -118,6 +128,7 @@ class TestApp : ExternalResource() {
 
     override fun after() {
         scope.cancel()
+        photos.deleteRecursively()
         Dispatchers.resetMain()
     }
 
@@ -176,6 +187,8 @@ class TestApp : ExternalResource() {
     }
 
     companion object {
+        /** Made up. The numbers differ by one digit. */
+        private const val REGISTER = "2027-01-11\n123456\tTestamed\t20 mg\ttestamiini\n123457\tOtherol\t5 mg\totheriini\n"
         const val KEY = "sk-secret-0123456789"
 
         /** A Monday. */

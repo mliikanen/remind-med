@@ -45,6 +45,7 @@ import com.mikonoma.remindmed.settings.SettingsIntent
 import com.mikonoma.remindmed.settings.SettingsProcessor
 import com.mikonoma.remindmed.settings.SettingsState
 import org.fuusio.kide.navigation.CollectSideEffects
+import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowModels: () -> Unit) {
@@ -82,6 +83,7 @@ internal fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) 
         ) {
             Services(choice, onIntent)
             choice.current?.let { Service(it, state.connecting, onIntent) }
+            Scanning(state.registerDate)
         }
     }
 }
@@ -94,6 +96,12 @@ private fun Services(choice: EngineChoice, onIntent: (SettingsIntent) -> Unit) =
     if (choice.engines.size > 1) {
         choice.engines.forEach { engine -> Choice(engine.name, choice.chosen == engine.id) { onIntent(SettingsIntent.Choose(engine.id)) } }
     }
+}
+
+@Composable
+private fun Scanning(registerDate: LocalDate?) = FormSection(R.string.scanning, problem = null) {
+    Text(stringResource(R.string.scanning_text))
+    if (registerDate != null) Text(stringResource(R.string.scanning_register, dateWithYear(registerDate)))
 }
 
 @Composable

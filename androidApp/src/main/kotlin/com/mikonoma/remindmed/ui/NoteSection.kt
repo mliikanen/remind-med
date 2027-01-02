@@ -87,16 +87,22 @@ private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft)
 
 /** How filling in went, at once when there is something to tell. It goes away like the highlights, as it was until then. */
 @Composable
-private fun FillInResult(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) = AnimatedContent(
+private fun FillInResult(state: MedFormState, words: Words, onIntent: (MedFormIntent) -> Unit) = Passing(state, { it.fillIn != null }) { shown ->
+    if (shown.fillIn != null) FillInCard(shown, shown.fillIn, words, onIntent)
+}
+
+/** What [content] makes of a [state] that [has] something to tell, for as long as it does. */
+@Composable
+fun <S> Passing(state: S, has: (S) -> Boolean, content: @Composable (S) -> Unit) = AnimatedContent(
     state,
     transitionSpec = {
-        val isNew = targetState.fillIn != null
+        val isNew = has(targetState)
         EnterTransition.None togetherWith (if (isNew) ExitTransition.None else fadeOut(fading())) using
             SizeTransform { _, _ -> if (isNew) snap() else fading() }
     },
-    contentKey = { it.fillIn != null },
+    contentKey = has,
 ) { shown ->
-    if (shown.fillIn != null) FillInCard(shown, shown.fillIn, words, onIntent) else Spacer(Modifier.fillMaxWidth())
+    if (has(shown)) content(shown) else Spacer(Modifier.fillMaxWidth())
 }
 
 /** Screen readers say it when it appears. */

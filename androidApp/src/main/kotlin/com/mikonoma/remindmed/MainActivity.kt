@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) applyTestControls(this, graph, intent)
+        graph.onOpened(isAnew = savedInstanceState == null)
         onLink(intent)
         setContent {
             // Today is always the first screen, so that going back leads there.

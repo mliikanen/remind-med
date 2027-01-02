@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.meds
 
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Suggestion
+import com.mikonoma.remindmed.labels.ScannedLabel
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.DraftChange
 import com.mikonoma.remindmed.notes.EngineItem
@@ -11,6 +12,7 @@ import kotlinx.serialization.Transient
 import org.fuusio.kide.presentation.SideEffect
 import org.fuusio.kide.presentation.ViewIntent
 import org.fuusio.kide.presentation.ViewState
+import java.io.File
 import java.time.LocalDate
 
 /** Kept when Android ends the process, except for what is worked out from the other meds. */
@@ -24,12 +26,16 @@ data class MedFormState(
     val hasTriedToSave: Boolean = false,
     /** How filling in from the note went, until the user changes the form. */
     val fillIn: FillIn? = null,
+    /** What was read from a label, until the user changes the form. */
+    val scan: Scan? = null,
     /** What the user is shown to check, until they turn to it. */
     val highlights: Highlights = Highlights(),
     /** The user asked to fill in and is connecting or choosing a model first. Filling in goes on by itself when that is done. */
     val settingUp: SettingUp? = null,
     /** Waiting for the engine. A request isn't repeated by itself, so this isn't kept. */
     @Transient val isFillingIn: Boolean = false,
+    /** Reading the photo of a label. */
+    @Transient val isScanning: Boolean = false,
     /** The service that the note would go to, or null if the user has to choose one first. */
     @Transient val service: EngineItem? = null,
     @Transient val connecting: Connecting.Progress = Connecting.Progress.None,
@@ -89,11 +95,42 @@ sealed interface FillIn {
     data object NeedsConnecting : FillIn
 }
 
+@Serializable
+sealed interface Scan {
+    /** [before] and its [highlights] are what undoing returns to. */
+    @Serializable
+    data class Done(val before: MedDraft, val highlights: Highlights, val label: ScannedLabel) : Scan {
+        val isNameFilledIn get() = label.med != null && before.name.isBlank()
+
+        val hasChanges get() = isNameFilledIn || (label.instructions ?: before.note) != before.note
+
+        /** The label is for this med, and the form is called something else. */
+        val otherMed get() = label.med?.takeIf { before.name.isNotBlank() && !before.name.trim().equals(it, ignoreCase = true) }
+    }
+
+    /** Neither instructions nor a med. */
+    @Serializable
+    data object NothingFound : Scan
+}
+
 sealed interface MedFormIntent : ViewIntent {
     /** The screen is shown, and what Android kept of it is restored. */
     data object Show : MedFormIntent
     data class Change(val draft: MedDraft) : MedFormIntent
     data object Save : MedFormIntent
+
+    /** Takes a photo of a pharmacy's sticker or a package. */
+    data object ScanLabel : MedFormIntent
+
+    /** The camera is done, and [isTaken] if it has a photo. */
+    data class Photographed(val isTaken: Boolean) : MedFormIntent
+
+    /** The photo is read. Null if nothing on it was of use. */
+    data class Scanned(val label: ScannedLabel?) : MedFormIntent
+    data object UndoScan : MedFormIntent
+
+    /** The user has seen what was read. */
+    data object CloseScan : MedFormIntent
 
     /** Sends the note to the service, or first helps to set that up. */
     data object FillInFromNote : MedFormIntent
@@ -122,6 +159,9 @@ sealed interface MedFormEffect : SideEffect {
     data object Close : MedFormEffect
     data object ShowSettings : MedFormEffect
     data object ShowModels : MedFormEffect
+
+    /** With the phone's camera app, into [file]. */
+    data class TakePhoto(val file: File) : MedFormEffect
 
     /** In the browser. */
     data class OpenPage(val url: String) : MedFormEffect {

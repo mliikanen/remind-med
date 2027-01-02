@@ -51,6 +51,17 @@
             android:taskAffinity=""
             android:turnScreenOn="true" />
 
+        <!-- Lets the camera app save the photo of a label in the app's own cache. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
+
         <receiver
             android:name=".alarm.AlarmReceiver"
             android:directBootAware="true"
