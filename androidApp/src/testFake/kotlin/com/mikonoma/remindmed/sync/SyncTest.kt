@@ -61,11 +61,12 @@ class SyncTest {
         private val alarms = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AlarmDatabase.Schema.create(it) }
         private val names = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
         private val device = object : AlarmDevice {
-            override val isRinging = true
+            override val isRunning = true
+            override val isInCall = false
 
             override fun schedule(at: Instant?) = Unit
 
-            override fun startRinging() = Unit
+            override fun start() = Unit
         }
         val cloud = FakeCloud(accounts)
         val store = SyncStore(alarms)

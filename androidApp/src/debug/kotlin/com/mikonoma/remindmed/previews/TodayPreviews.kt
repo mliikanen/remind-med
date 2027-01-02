@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.meds.DoseItem
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.today.Day
 import com.mikonoma.remindmed.today.TodayState
@@ -41,6 +42,11 @@ fun TodayNeedsUpdate() = Today(TodayState(quiet, day, account = AccountState.Sig
 @LongLightAndDark
 @Composable
 fun TodayDueWithProblems() = Today(TodayState(ringing, day.copy(groups = day.groups.take(1)), Problem.entries))
+
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun TodayHeldByCall() = Today(TodayState(ringing.copy(phase = Phase.Held), day.copy(groups = day.groups.take(1))))
 
 @ScreenshotTest
 @LightAndDark

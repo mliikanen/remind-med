@@ -154,3 +154,19 @@ Result, 2027-01-02, Pixel 11 Pro, version 21-074d896:
 | 5 | Fill in from a note with OpenRouter | It is filled in | Passed |
 | 6 | Scan a label | The name and instructions are right | Passed |
 | 7 | Add a med for a minute or two ahead, and lock the phone | It rings, and a volume press snoozes it | Passed |
+
+## Part 11: calls, with the released app
+
+From `wait-for-calls`. For each check, add a med for two minutes ahead and be in a call when it is due. Use a second device or person for the
+other end. Google Meet can have a meeting with nobody else in it.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | A phone call, and hang up after the reminder is due | No sound or vibration during it, only a notification. It rings a few seconds after | |
+| 2 | Let it ring first, and then answer a phone call | The alarm goes quiet at once, and rings again after the call | |
+| 3 | The volume buttons during the call, with the reminder open | The call's volume changes, and the reminder isn't snoozed | |
+| 4 | A call in Google Meet | As in 1 | |
+| 5 | A call in Teams | As in 1 | |
+| 6 | A huddle in Slack | As in 1 | |
+| 7 | A call in WhatsApp | As in 1 | |
+| 8 | Turn the phone off over two reminders of different meds, and on again within 12 hours | Both ring together, each with the time when it was due | |

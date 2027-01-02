@@ -21,12 +21,12 @@ import java.util.UUID
 
 private const val PREFERENCES = "test-controls"
 private const val GROUP = "groupSeconds"
-private val LENGTHS = listOf("ringSeconds", "pauseSeconds", "snoozeSeconds", "lateSeconds", GROUP)
+private val LENGTHS = listOf("ringSeconds", "pauseSeconds", "snoozeSeconds", "lateSeconds", "recentSeconds", "holdSeconds", GROUP)
 
 /**
  * Reads Maestro's `launchApp` arguments.
  *
- * - `ringSeconds`, `pauseSeconds`, `snoozeSeconds`, `lateSeconds`, `groupSeconds`: shorten the app's lengths. Kept, so that they survive
+ * - `ringSeconds`, `pauseSeconds`, `snoozeSeconds`, `lateSeconds`, `recentSeconds`, `holdSeconds`, `groupSeconds`: shorten the app's lengths. Kept, so that they survive
  *   a restart.
  * - `reminders`: adds meds due once, in seconds from now, which may be in the past: `"-600: Iron; 8: Vitamin D, Magnesium"`. A med with
  *   a number, as in `"8: Thyroxine/20"`, is taken on its own, and others wait that many seconds after it. Meds due at different seconds
@@ -72,6 +72,8 @@ fun alarmTiming(context: Context): Timing {
         pause = length("pauseSeconds", real.pause),
         snoozeStep = length("snoozeSeconds", real.snoozeStep),
         late = length("lateSeconds", real.late),
+        recent = length("recentSeconds", real.recent),
+        longestHold = length("holdSeconds", real.longestHold),
         group = length(GROUP, real.group),
     )
 }

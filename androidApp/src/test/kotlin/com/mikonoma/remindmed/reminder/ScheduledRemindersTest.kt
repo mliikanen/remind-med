@@ -27,25 +27,25 @@ private fun daily(med: MedId, vararg times: String, wait: Duration? = null) =
 /** A phone with schedules and the real lengths, woken whenever the rules ask for it. */
 private class Day(vararg schedules: Schedule) {
     private val rules = ReminderRules()
-    var outcome = rules.reconcile(AlarmState(schedules = schedules.toList()), at("06:00"), ZONE)
+    var outcome = rules.reconcile(AlarmState(schedules = schedules.toList()), at("06:00"), ZONE, isInCall = false)
     val state get() = outcome.state
     val asked get() = state.asked.map { it.id }
-    val rings get() = outcome.isRinging
+    val rings get() = state.phase is Phase.Ringing
 
     private fun change(now: Instant, change: (AlarmState) -> AlarmState) = apply {
         until(now)
-        outcome = rules.reconcile(change(rules.reconcile(state, now, ZONE).state), now, ZONE)
+        outcome = rules.reconcile(change(rules.reconcile(state, now, ZONE, isInCall = false).state), now, ZONE, isInCall = false)
     }
 
     /** Runs to [now], ringing at most as the rules do. */
     fun until(now: Instant) = apply {
-        while (true) outcome = rules.reconcile(state, outcome.wakeAt?.takeIf { it <= now } ?: break, ZONE)
+        while (true) outcome = rules.reconcile(state, outcome.wakeAt?.takeIf { it <= now } ?: break, ZONE, isInCall = false)
     }
 
     fun until(time: String) = until(at(time))
 
     /** As after the phone was off: nothing happened before [time]. */
-    fun startedAt(time: String) = apply { outcome = rules.reconcile(state, at(time), ZONE) }
+    fun startedAt(time: String) = apply { outcome = rules.reconcile(state, at(time), ZONE, isInCall = false) }
 
     fun answer(time: String, answer: Answer, vararg doses: DoseId) = change(at(time)) { rules.answer(it, doses.toSet(), answer, at(time), ZONE) }
 
@@ -61,7 +61,7 @@ private class Day(vararg schedules: Schedule) {
 
     fun status(id: DoseId) = state.doses.find { it.id == id }?.status
 
-    fun clockSetTo(now: Instant, zone: ZoneId = ZONE) = apply { outcome = rules.reconcile(state, now, zone) }
+    fun clockSetTo(now: Instant, zone: ZoneId = ZONE) = apply { outcome = rules.reconcile(state, now, zone, isInCall = false) }
 }
 
 private fun Schedule.moved(from: String, to: String) =
@@ -90,8 +90,8 @@ class GroupedReminderTest {
         val meds = List(20) { daily(MedId("m$it"), "08:00", "12:%02d".format(it), "20:00") }
         val state = AlarmState(schedules = meds)
         val later = at("21:00", DAY.plusDays(31))
-        repeat(20) { ReminderRules().reconcile(state, later, ZONE) }
-        assertTrue(measureTimeMillis { ReminderRules().reconcile(state, later, ZONE) } < 50)
+        repeat(20) { ReminderRules().reconcile(state, later, ZONE, isInCall = false) }
+        assertTrue(measureTimeMillis { ReminderRules().reconcile(state, later, ZONE, isInCall = false) } < 50)
     }
 }
 
@@ -196,8 +196,8 @@ class WaitingTest {
         val day = LocalDate.of(2027, 3, 28)
         val schedules = listOf(daily(A, "04:00", wait = HALF_HOUR), daily(B, "03:30", wait = HALF_HOUR)).map { it.copy(start = day) }
         val rules = ReminderRules()
-        val first = rules.reconcile(AlarmState(schedules = schedules), at("04:00", day), ZONE).state
-        val both = rules.reconcile(first, at("04:30", day), ZONE).state
+        val first = rules.reconcile(AlarmState(schedules = schedules), at("04:00", day), ZONE, isInCall = false).state
+        val both = rules.reconcile(first, at("04:30", day), ZONE, isInCall = false).state
         assertEquals(listOf(dose(A, "04:00", day)), both.asked.map { it.id })
         val answered = rules.answer(both, setOf(dose(A, "04:00", day)), Answer.SKIPPED, at("04:31", day), ZONE)
         assertEquals(listOf(dose(B, "03:30", day)), answered.asked.map { it.id })
@@ -209,6 +209,15 @@ class WaitingTest {
         assertFalse(day.startedAt("08:01").rings)
         assertEquals(at("08:02"), day.outcome.wakeAt)
         assertTrue(morning().answer("07:32", Answer.TAKEN, first).startedAt("08:30").rings)
+    }
+
+    @Test
+    fun `after the phone was off, one taken on its own still goes first`() {
+        val day = morning().startedAt("15:00")
+        assertEquals(listOf(first), day.asked)
+        assertEquals(setOf(a), day.state.waiting.doses)
+        assertTrue(day.answer("15:01", Answer.TAKEN, first).until("15:31").rings)
+        assertEquals(listOf(a), day.asked)
     }
 
     @Test

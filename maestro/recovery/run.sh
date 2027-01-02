@@ -11,7 +11,7 @@ clean_up() {
 }
 trap clean_up EXIT
 
-# Reminders missed while off: the latest rings before the first unlock, without med names. Nothing of the account can be used that early.
+# Reminders that came due while off: all of the last 12 hours ring before the first unlock, without med names. Nothing of the account can be used that early.
 # The alarm doesn't need it, and the sync goes on after the unlock.
 restart_locked() {
   adb shell locksettings set-pin 1234 >/dev/null
@@ -23,14 +23,13 @@ restart_locked() {
   reboot
   within 30 sounding || fail "not ringing after the restart"
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
-  shows "2 meds due" || fail "the number of meds doesn't show"
-  shows "1 earlier reminder was missed" || fail "the missed reminder isn't mentioned"
+  shows "3 meds due" || fail "the number of meds doesn't show"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
   tap "Take all"
   sleep 2; sounding || fail "answered without the PIN"
   enter_pin 1234
   within 10 silent || fail "still ringing after take all and the PIN"
-  ok "after a restart the latest missed reminder rings, without names, and is answered with the PIN"
+  ok "after a restart the reminders that came due meanwhile ring together, without names, and are answered with the PIN"
   open_app; sleep 1; tap "Account and settings"
   within 10 shows "Signed in as anna@example.com" || fail "signed out by the restart"
   sent() { ! shows "Changes on this phone are waiting to be sent."; }

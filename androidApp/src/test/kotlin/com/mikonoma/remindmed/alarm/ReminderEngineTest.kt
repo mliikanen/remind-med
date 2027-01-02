@@ -33,15 +33,16 @@ class ReminderEngineTest {
     private val device = object : AlarmDevice {
         val steps = mutableListOf<String>()
         var scheduled: Instant? = null
-        override var isRinging = false
+        override var isRunning = false
+        override var isInCall = false
 
         override fun schedule(at: Instant?) {
             scheduled = at
             steps += "schedule, saved ${store.load(LocalDateTime.MIN).phase::class.simpleName}"
         }
 
-        override fun startRinging() {
-            isRinging = true
+        override fun start() {
+            isRunning = true
             steps += "ring"
         }
     }
@@ -80,6 +81,31 @@ class ReminderEngineTest {
         engine().wake()
         assertEquals(now, device.scheduled)
         assertEquals(0, device.steps.count { it == "ring" })
+    }
+
+    @Test
+    fun `during a call what waits for its end is started, once`() {
+        engine().plan(dose)
+        device.isInCall = true
+        now = due
+        val engine = engine().apply { wake(fromAlarm = true) }
+        assertEquals(Phase.Held, engine.state.value.phase)
+        assertEquals(due.plusSeconds(60), device.scheduled)
+        device.isInCall = false
+        engine.wake()
+        assertIs<Phase.Ringing>(engine.state.value.phase)
+        assertEquals(1, device.steps.count { it == "ring" })
+    }
+
+    @Test
+    fun `an edit during a call doesn't start the 2 hours again`() {
+        val engine = engine().apply { plan(dose) }
+        device.isInCall = true
+        now = due
+        engine.wake(fromAlarm = true)
+        now = due.plusSeconds(600)
+        engine.edit { state, _, _ -> state }
+        assertEquals(due, engine.state.value.heldSince)
     }
 
     @Test

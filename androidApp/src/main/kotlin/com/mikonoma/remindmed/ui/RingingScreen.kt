@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
+import com.mikonoma.remindmed.reminder.Phase
 
 @Composable
 fun RingingScreen(reminder: ReminderView, onAnswer: OnAnswer, onSnooze: () -> Unit) {
@@ -28,11 +29,14 @@ fun RingingScreen(reminder: ReminderView, onAnswer: OnAnswer, onSnooze: () -> Un
                 DueMeds(reminder, onAnswer)
             }
             SnoozeButton(reminder, onSnooze)
-            Text(
-                stringResource(R.string.snooze_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // During a call the buttons are the call's.
+            if (reminder.phase != Phase.Held) {
+                Text(
+                    stringResource(R.string.snooze_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

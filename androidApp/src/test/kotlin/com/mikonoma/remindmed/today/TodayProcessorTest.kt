@@ -77,10 +77,22 @@ class TodayProcessorTest {
     }
 
     @Test
+    fun `during a call it waits, and can be snoozed or answered`() {
+        app.add("Iron", "08:00")
+        app.isInCall = true
+        app.moveTo("08:00")
+        assertEquals(Phase.Held, processor.state.reminder.phase)
+        processor.dispatch(TodayIntent.Snooze)
+        assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+        processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
+        assertTrue(processor.state.reminder.doses.isEmpty())
+    }
+
+    @Test
     fun `snooze`() {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
-        assertTrue(processor.state.reminder.isRinging)
+        assertTrue(processor.state.reminder.canSnooze)
         processor.dispatch(TodayIntent.Snooze)
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
     }

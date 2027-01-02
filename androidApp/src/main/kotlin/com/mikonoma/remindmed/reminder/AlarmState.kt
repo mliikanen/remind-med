@@ -14,6 +14,10 @@ data class Timing(
     val late: Duration = Duration.ofMinutes(3),
     /** Meds planned this close after the first one ring together with it. */
     val group: Duration = Duration.ofMinutes(30),
+    /** Of the reminders that came due while the app couldn't run, those within this ring together with the newest. */
+    val recent: Duration = Duration.ofHours(12),
+    /** How long a call can keep reminders quiet. */
+    val longestHold: Duration = Duration.ofHours(2),
 )
 
 /** What the active reminder, made of every unanswered dose, is doing. */
@@ -25,7 +29,13 @@ sealed interface Phase {
     data class Paused(val until: Instant) : Phase
 
     data class Snoozed(val until: Instant, val presses: Int, val lastPress: Instant) : Phase
+
+    /** It would ring, but waits quietly for a call to end. */
+    data object Held : Phase
 }
+
+/** Whether the alarm's service runs, as it also listens for the end of a call. */
+val Phase.isRingingOrHeld: Boolean get() = this is Phase.Ringing || this == Phase.Held
 
 /** Everything the alarm must remember. It is saved before anything acts on it, so losing the process loses nothing. */
 data class AlarmState(
@@ -35,6 +45,8 @@ data class AlarmState(
     val phase: Phase = Phase.Idle,
     /** How many older reminders became missed when the active one was recovered. */
     val missedReminders: Int = 0,
+    /** When a reminder first had to wait for the call that is going on, if one did. */
+    val heldSince: Instant? = null,
     /** What waits for a med taken on its own. Worked out anew each time, and not saved. */
     val waiting: Waiting = Waiting(),
 ) {
@@ -51,6 +63,4 @@ data class AlarmState(
 data class Waiting(val doses: Set<DoseId> = emptySet(), val until: Instant? = null)
 
 /** What to do now: be ringing or quiet, and when to look again. */
-data class Outcome(val state: AlarmState, val wakeAt: Instant?) {
-    val isRinging: Boolean get() = state.phase is Phase.Ringing
-}
+data class Outcome(val state: AlarmState, val wakeAt: Instant?)

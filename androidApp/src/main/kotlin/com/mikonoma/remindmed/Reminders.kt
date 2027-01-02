@@ -8,6 +8,7 @@ import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Timing
+import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.MedStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,7 @@ class Reminders(
         }
     }
 
-    private fun view(state: AlarmState, meds: MedStore?) = state.toView(meds?.detailsOf(state), timing().snoozeStep)
+    private fun view(state: AlarmState, meds: MedStore?) = state.toView(meds?.detailsOf(state), timing().snoozeStep, now().local(zone()).toLocalDate())
 
     private fun overview(state: AlarmState, meds: MedStore, newer: Set<MedId>): Overview {
         val details = meds.detailsOf(state)

@@ -26,6 +26,7 @@ import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Date
@@ -41,7 +42,7 @@ fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer, modifier: Modifier = Mod
         if (meds == null) {
             Text(pluralStringResource(R.plurals.meds_due, count, count), style = MaterialTheme.typography.headlineMedium)
         } else {
-            meds.forEach { med -> MedCard(med, onAnswer = { onAnswer(setOf(med.id), it) }) }
+            meds.forEach { med -> MedCard(med, dueText(med.id.planned, reminder.today), onAnswer = { onAnswer(setOf(med.id), it) }) }
         }
         if (meds == null || count > 1) {
             LargeButton(stringResource(R.string.take_all)) { onAnswer(reminder.doses, Answer.TAKEN) }
@@ -55,12 +56,13 @@ fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer, modifier: Modifier = Mod
 }
 
 @Composable
-private fun MedCard(med: DueMed, onAnswer: (Answer) -> Unit) {
+private fun MedCard(med: DueMed, due: String, onAnswer: (Answer) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
                 Text(med.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 Text(med.amount, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(due, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f)) { Text(stringResource(R.string.taken)) }
@@ -70,11 +72,11 @@ private fun MedCard(med: DueMed, onAnswer: (Answer) -> Unit) {
     }
 }
 
-/** When the reminder was due, when it rings again if it is quiet, and what was missed before it. */
+/** When the reminder was due if the meds can't say so, when it rings again if it is quiet, and what was missed before it. */
 @Composable
 fun ReminderStatus(reminder: ReminderView) {
     val lines = buildList {
-        reminder.dueAt?.let { add(stringResource(R.string.due_at, timeText(it))) }
+        if (reminder.meds == null) reminder.dueAt?.let { add(dueText(it, reminder.today)) }
         when (val phase = reminder.phase) {
             is Phase.Snoozed -> {
                 val minutes = reminder.snoozeStep.multipliedBy(phase.presses.toLong()).toMinutes().toInt()
@@ -84,15 +86,26 @@ fun ReminderStatus(reminder: ReminderView) {
 
             is Phase.Paused -> add(stringResource(R.string.rings_again_at, timeText(phase.until)))
 
+            Phase.Held -> add(stringResource(R.string.waits_for_call))
+
             is Phase.Ringing, Phase.Idle -> Unit
         }
         val missed = reminder.missedReminders
         if (missed > 0) add(pluralStringResource(R.plurals.reminders_missed, missed, missed))
         waitingText(reminder)?.let { add(it) }
     }
+    // An empty column would still get its space.
+    if (lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
     }
+}
+
+/** Such as "Due 08:00", or "Due yesterday at 22:00". */
+@Composable
+private fun dueText(due: LocalDateTime, today: LocalDate): String {
+    val words = rememberWords(today)
+    return stringResource(R.string.due_at, if (due.toLocalDate() == today) words.time(due.toLocalTime()) else words.moment(due))
 }
 
 /** Which meds wait for one taken on its own, and until when if that is known. */

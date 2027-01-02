@@ -85,7 +85,7 @@ class StoresTest {
 
     @Test
     fun `the state survives reopening, in every phase`() {
-        val phases = listOf(Phase.Idle, Phase.Ringing(moment), Phase.Paused(moment), Phase.Snoozed(moment, 3, moment.minusSeconds(1800)))
+        val phases = listOf(Phase.Idle, Phase.Ringing(moment), Phase.Paused(moment), Phase.Snoozed(moment, 3, moment.minusSeconds(1800)), Phase.Held)
         for (phase in phases) {
             val saved = AlarmState(
                 schedules = listOf(schedule),
@@ -95,6 +95,7 @@ class StoresTest {
                 ),
                 phase = phase,
                 missedReminders = 2,
+                heldSince = moment.minusSeconds(60).takeIf { phase != Phase.Idle },
             )
             databases.alarms {
                 it.all()
@@ -273,6 +274,7 @@ class SyncMigrationTest {
             "DROP TABLE deletedMed",
             "DROP TABLE newerMed",
             "ALTER TABLE dose DROP COLUMN waitFrom",
+            "ALTER TABLE phase DROP COLUMN heldSince",
             "PRAGMA user_version = 2",
         )
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
@@ -283,6 +285,20 @@ class SyncMigrationTest {
             store.join(Membership("anna", DAY.atStartOfDay()))
             assertEquals(listOf(null, id.planned), store.unsent().map { unsent -> unsent.planned })
         }
+    }
+}
+
+class CallMigrationTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun `a reminder that rang before the app knew of calls goes on`() {
+        val databases = Databases(folder.root)
+        val saved = AlarmState(doses = listOf(Dose(DoseId(MedId("m1"), DAY.atTime(EVENING)))), phase = Phase.Ringing(Instant.ofEpochMilli(5)))
+        databases.alarms { it.save(saved) }
+        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN heldSince", "PRAGMA user_version = 5")
+        assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
     }
 }
 
@@ -305,11 +321,12 @@ class MedEditorTest {
     }
 
     private val device = object : AlarmDevice {
-        override val isRinging = true
+        override val isRunning = true
+        override val isInCall = false
 
         override fun schedule(at: Instant?) = Unit
 
-        override fun startRinging() = Unit
+        override fun start() = Unit
     }
 
     private val med = MedId("m1")

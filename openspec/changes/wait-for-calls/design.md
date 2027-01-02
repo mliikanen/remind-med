@@ -44,7 +44,7 @@ The wake-up once a minute goes on while held. If the process dies, it brings the
 
 ### 3. The limit of 2 hours
 
-`AlarmState` gets `heldSince`: when a reminder first had to wait for the call that is going on. It is forgotten when the phone isn't in a call. Once it is 2 hours old, nothing is held any more. It is saved in a new column beside the phase, with a migration. `Timing` gets the length, so that the `fake` app can shorten it.
+`AlarmState` gets `heldSince`: when a reminder first had to wait for the call that is going on. It is forgotten when the phone isn't in a call. Nobody notices the end of a call while no reminder is active, so it is also forgotten when the reminder is answered before the 2 hours are over. Otherwise the next call could inherit it. Once it is 2 hours old, nothing is held any more until the call ends. It is saved in a new column beside the phase, with a migration. `Timing` gets the length, so that the `fake` app can shorten it.
 
 With this limit the 12-hour rule isn't needed after calls: nothing waits that long. An overlap during a call is handled as on any other day.
 
@@ -62,7 +62,7 @@ With this limit the 12-hour rule isn't needed after calls: nothing waits that lo
 - **Intents and side effects:** none new.
 - **Repository:** `Reminders`, as now.
 
-Both screens show "Waits for your call to end" where they now show when the reminder rings again. The ringing screen stays open while held, and lets the volume buttons through to the call. Each med's card has a line with when it was due, such as "Due 08:00" or "Due yesterday 22:00".
+Both screens show "Waits for your call to end" where they now show when the reminder rings again. The ringing screen stays open while held, and lets the volume buttons through to the call. Each med's card has a line with when it was due, such as "Due 08:00" or "Due yesterday at 22:00". It replaces the one line for the whole reminder, which stays for a phone that hasn't been unlocked yet and so has no cards. Without the ringing screen's hint about the buttons during a call, as they are the call's then.
 
 ## Risks / Trade-offs
 
