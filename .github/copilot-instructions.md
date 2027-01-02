@@ -14,7 +14,12 @@ Leave out style and wording, which other checks cover, and rare timing cases tha
 
 ## Architecture
 
-- View work uses Kide MVI. A screen has a contract, a `PresentationProcessor` and a `ScreenNavKey`. Composables only show the state and dispatch intents. Logic in a composable is a problem.
+- View work uses Kide MVI. A screen has a contract, a `PresentationProcessor` and a `ScreenNavKey`. Comment on code that breaks the pattern:
+  - a composable that has logic, changes data itself, or keeps state of its own that belongs in the `ViewState`
+  - state that changes in any other way than by the processor handling an intent or something its repositories report
+  - a `ViewState` that can be modified in place, or that holds one-time events. Those are side effects
+  - a side effect that carries what the screen should show. That is state
+  - a processor that knows about composables or views, or screens that change each other's state
 - Processors get what they need by their constructor: repositories, never a store, Android's `Context` or anything global. Only activities, receivers and services may look up the `AppGraph`.
 - New data sources go behind the repositories.
 - Debug tools are kept out of release builds when building, never by a setting in the running app.
