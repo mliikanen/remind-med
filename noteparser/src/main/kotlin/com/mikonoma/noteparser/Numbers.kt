@@ -58,7 +58,7 @@ private val PARTS = listOf(2 to "half|puolik\\p{L}*", 3 to "third|kolmasosa|kolm
 private val PLURAL_PARTS = listOf(2 to "halves", 3 to "thirds|kolmasosaa", 4 to "quarters|neljäsosaa").map { (of, word) -> of to Regex(word) }
 
 /** With one of these, a number isn't what its first word says. Such numbers aren't read at all, so that no answer passes because of them. */
-private val NOT_READ = Regex("thousands?|\\p{L}*tuhat|\\p{L}*tuhatta|\\p{L}*tuhan\\p{L}*|millions?|miljoon\\p{L}*|dozens?|tusin\\p{L}*|couple|pair|few")
+private val NOT_READ = Regex("""thousands?|\p{L}*tuhat|\p{L}*tuhatta|\p{L}*tuhan\p{L}*|millions?|miljoon\p{L}*|dozens?|tusin\p{L}*|couple|pair|few""")
 private val TIMES = setOf("once", "twice", "kerran", "kahdesti", "kolmasti")
 
 /** "10 000", "1 250 000" and "1,000,000" can only be thousands. */
