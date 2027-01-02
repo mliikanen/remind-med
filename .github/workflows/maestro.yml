@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       areas:
-        description: Areas separated by spaces, such as "alarm recovery", or "all"
+        description: Areas separated by spaces, such as "alarm restarts", or "all"
         default: all
   pull_request:
     types: [labeled]
