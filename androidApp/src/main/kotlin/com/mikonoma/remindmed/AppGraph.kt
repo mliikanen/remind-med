@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.UserManager
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.mikonoma.noteparser.NoteParser
+import com.mikonoma.noteparser.engines.GoogleGemini
 import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
 import com.mikonoma.remindmed.labels.LabelReader
@@ -13,8 +14,11 @@ import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.KeystoreCipher
 import com.mikonoma.remindmed.notes.NoteReader
+import com.mikonoma.remindmed.notes.PhoneReading
 import com.mikonoma.remindmed.notes.Preferences
 import com.mikonoma.remindmed.notes.SavedSetup
+import com.mikonoma.remindmed.notes.onlineModel
+import com.mikonoma.remindmed.notes.phoneModel
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.MedStore
@@ -65,13 +69,22 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
 
     private val savedSetup by lazy { SavedSetup(Preferences(context), KeystoreCipher()) }
 
-    val engineSettings by lazy { EngineSettings(noteEngines, savedSetup, now = now) }
+    val onlineModel by lazy { onlineModel() }
+
+    /** The phone's own language model. */
+    val phoneModel by lazy { phoneModel() }
+
+    val phoneReading by lazy { PhoneReading(phoneModel, scope) }
+
+    private val engines by lazy { noteEngines + GoogleGemini(onlineModel, phoneModel) { accounts?.isSignedIn == true } }
+
+    val engineSettings by lazy { EngineSettings(engines, savedSetup, now = now) }
 
     val parser by lazy { NoteParser(noteHttp) }
 
     val notes by lazy { NoteReader(engineSettings, parser) }
 
-    val connecting by lazy { Connecting(noteEngines, engineSettings, savedSetup, parser, now = now) }
+    val connecting by lazy { Connecting(engines, engineSettings, savedSetup, parser, now = now) }
 
     val labels by lazy { LabelReader(File(context.cacheDir, "labels"), recognizer(), MedRegister { context.assets.open("med-register.tsv") }) }
 

@@ -90,7 +90,7 @@ internal fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) 
         ) {
             state.account?.let { AccountSection(it, onIntent) }
             Services(choice, onIntent)
-            choice.current?.let { Service(it, state.connecting, onIntent) }
+            choice.current?.let { if (it.usesAppAccount) GeminiSection(it, state, onIntent) else Service(it, state.connecting, onIntent) }
             Scanning(state.registerDate)
         }
     }
@@ -124,6 +124,9 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
             }
 
             is Connection.SignIn -> if (!service.isConnected) SignIn(service, connecting, onIntent)
+
+            // It has a section of its own.
+            Connection.AppAccount -> Unit
         }
         if (!service.isConnected) return@Column
         service.problem?.let { problem ->
@@ -145,7 +148,7 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
         Text(stringResource(R.string.disconnect_text, service.name))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }) { Text(stringResource(R.string.disconnect)) }
-            TextButton(onClick = { context.openPage(service.connection.keysPage) }) { Text(stringResource(R.string.manage_keys)) }
+            service.connection.keysPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.manage_keys)) } }
         }
     }
 }

@@ -36,7 +36,7 @@ Automatic has the worse verdict of its two parts.
 
 `Engine` keeps what the settings need. `HttpEngine` adds `request` and `answer`, and today's engines become that. `DirectEngine` adds `suspend fun ask(question, model): EngineReply`. `NoteParser` asks either kind, with the same time limit and checks. `Connection.AppAccount` means that there is no key: the service is connected when the user has chosen it and a way of reading. `EngineReply.Text` and `Reading.Read` tell where the note was read, and why not online.
 
-`GeminiEngine` is in `androidApp` and gets two small interfaces by its constructor, `OnlineModel` and `PhoneModel`, and whether the user is signed in, from `Accounts`. The `fake` flavor scripts them.
+`GoogleGemini` is in `noteparser`, so that its rules are tested without Android and the evals know its models. It gets two small interfaces by its constructor, `OnlineModel` and `PhoneModel`, and whether the user is signed in, from `Accounts`. The `production` flavor implements them with the libraries, and the `fake` one scripts them.
 
 ### Keeping the earlier choice
 
@@ -44,7 +44,7 @@ If nothing is saved as chosen, the only service with a key counts as chosen. So 
 
 ### Who may use it online
 
-- App Check with Play Integrity, set not to demand that the app comes from Google Play, and with device integrity. Debug builds use the debug provider, whose token is registered in the Firebase console and kept out of the repository. It is a debug-only dependency, as Kide's tools are. The emulator can't pass Play Integrity, so its debug build works the same way, with a token of its own. Tests and the `fake` app use scripted models and need none.
+- App Check with Play Integrity, set not to demand that the app comes from Google Play, and with device integrity. The debug app passes it on a real phone as well (tried on 2027-01-02), so no build has the debug provider, whose token would let any app pass. The emulator can't pass Play Integrity, so the real app can't read notes online there. Tests and the `fake` app use scripted models and need none.
 - Firebase's setting for only signed-in users. So "needs the sign-in" holds on the server too.
 - The free plan has no bill to run up. Misuse could only use up the day's requests, and the phone reads notes then.
 
@@ -52,7 +52,7 @@ App Check isn't enforced for Firestore in this change, so sync doesn't depend on
 
 ### Evals
 
-The engine can't run on a computer, so a debug-only command in the app reads `cases.json` with it and saves the replies in the evals' format. `noteparser:eval` scores them as it does others, with two sets of results: online and phone. Only made-up notes are used. The free plan limits requests per day, so it goes on from where it was, as `--save` does.
+The engine can't run on a computer, so a debug-only page in the app, which only a connected computer can open, reads `cases.json` with it and saves the replies in the evals' format. `noteparser:eval` scores them as it does others, with two sets of results: online and phone. Only made-up notes are used. The free plan limits requests per day, so it goes on from where it was, as `--save` does.
 
 Online has to pass for the service to be offered. The phone's model may fail, with its worst flaw as the reason, because the user wants it to be available with a warning.
 

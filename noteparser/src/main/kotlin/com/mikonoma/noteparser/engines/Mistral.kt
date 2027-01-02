@@ -2,9 +2,9 @@ package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Connection
-import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
@@ -19,7 +19,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://docs.mistral.ai/api/endpoint/chat */
-object Mistral : Engine {
+object Mistral : HttpEngine {
     override val id = "mistral"
     override val name = "Mistral"
     override val models = listOf(Model("mistral-small-2603", "Mistral Small 4", Verdict.CANDIDATE))

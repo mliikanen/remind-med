@@ -2,9 +2,9 @@ package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Connection
-import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
@@ -17,7 +17,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://platform.claude.com/docs/en/api/messages */
-object Anthropic : Engine {
+object Anthropic : HttpEngine {
     override val id = "anthropic"
     override val name = "Anthropic"
     override val models = listOf(Model("claude-haiku-5-5", "Claude Haiku 5.5", Verdict.CANDIDATE))

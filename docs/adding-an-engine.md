@@ -25,10 +25,27 @@ module, and the app shows whatever `Engines.offered` has: the engines with at le
    ones are needed. `./gradlew :noteparser:test` then runs all shared tests for it.
 5. Evaluate at least one model, as above.
 
-Nothing in the app changes. With more than one engine offered, the settings let the user choose between them.
+### One that can't be used over HTTP
+
+Most engines are an `HttpEngine`. One that only has a library for Android is a `DirectEngine`, as `GoogleGemini.kt` is: its rules are in
+`noteparser`, where they are tested without Android, and it gets the library's part by its constructor. That part is in
+`androidApp/src/production`, with a scripted one in `src/fake`, and `AppGraph` adds the engine to those that are offered. It isn't in
+`Engines.all`, and has no saved replies for the shared tests.
+
+Nothing in the app changes for an `HttpEngine`. With more than one engine offered, the settings let the user choose between them.
 
 A sign-in returns to `https://remind-med-e8889.web.app/connected`. Android opens that in the app, because `hosting/` tells it which apps
 may have it. Publish changes there with `firebase deploy --only hosting --project remind-med-e8889`.
+
+## Google Gemini's terms
+
+The app uses the Gemini Developer API on its free plan, through Firebase AI Logic. Before anyone but the developer gets the app, this has
+to change, or Gemini has to be left out of `noteEngines`:
+
+- In the EEA, Switzerland and the UK, [the terms](https://ai.google.dev/gemini-api/terms) allow only paid services in apps that are offered
+  to users.
+- They don't allow apps for consumers' private use, nor medical advice. The app only copies what the label says, and the user checks it.
+- Google keeps what is sent for a limited time to find misuse. The app says so before the user chooses it.
 
 ## There is no default model
 
@@ -76,6 +93,19 @@ outdated, and a test fails until the evals have been run again for each tested m
 That someone ran the evals with the current request, and that the saved answers pass when scored again. They can't prove that the
 answers are real: a person or a program could invent them. Saved answers are kept as they came so that a reviewer can read them, and
 anyone with a key can run the command again. Never write or change a file in `evals/results/` by hand.
+
+### Google Gemini
+
+Its two models, online and on the phone, can be used only in the app. So a page in the debug app reads the notes, and the evals score its
+replies as any other's. The phone must be unlocked, and for the online model its user signed in:
+
+```
+ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-3.8-flash --save
+ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-nano --save
+ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-nano --save --continue   # goes on from the replies that the phone has
+```
+
+"Automatic" is as good as the worse of the two, as it may use either.
 
 The notes are made up. Real labels are health information: keep them outside the repository, and use `--cases`, which never saves.
 

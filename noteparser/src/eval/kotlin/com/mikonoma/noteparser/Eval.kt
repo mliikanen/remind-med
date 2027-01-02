@@ -31,7 +31,16 @@ private val RESULTS = File(EVALS, "results")
 private val KEYS = File(System.getProperty("user.home"), ".config/remind-med/eval-keys.properties")
 
 /** What to run, once the command makes sense. */
-private class Plan(val engine: Engine, val models: List<Model>, val key: ApiKey?, val ownCases: File?, val isSaving: Boolean, val pace: Pace)
+private class Plan(
+    val engine: Engine,
+    val models: List<Model>,
+    val key: ApiKey?,
+    val ownCases: File?,
+    val isSaving: Boolean,
+    val pace: Pace,
+    /** What a phone collected. Null asks the engine instead. */
+    val replies: List<NoteResult>?,
+)
 
 /** How many times each note is read, and how many are read at once. Free plans allow few requests. */
 private class Pace(val runs: Int, val atOnce: Int)
@@ -43,8 +52,8 @@ private fun demand(isRight: Boolean, problem: () -> String) {
 }
 
 private fun plan(options: Map<String, String>): Plan {
-    val engine = Engines.all.find { it.id == options["engine"] }
-        ?: throw Problem("Choose an engine with --engine=<id>: ${Engines.all.joinToString { it.id }}")
+    val engine = evaluated.find { it.id == options["engine"] }
+        ?: throw Problem("Choose an engine with --engine=<id>: ${evaluated.joinToString { it.id }}")
     val isSaving = "save" in options
     val own = options["cases"]?.let { File(it, "cases.json") }
     val listed = engine.models.associateBy { it.id }
@@ -54,7 +63,11 @@ private fun plan(options: Map<String, String>): Plan {
     demand(!isSaving || wanted.all { it in listed }) { "Only models that are listed in the engine can be saved." }
     val pace = Pace(options.number("runs") ?: RUNS, options.number("at-once") ?: AT_ONCE)
     demand(!isSaving || pace.runs == RUNS) { "Only results with $RUNS runs can be saved." }
-    return Plan(engine, models, if (models.isEmpty()) null else key(engine), own, isSaving, pace)
+    val replies = options["replies"]?.let { Json.decodeFromString<List<NoteResult>>(File(it).readText()) }
+    demand(models.isEmpty() || (engine is DirectEngine) == (replies != null)) { "Use scripts/eval-on-phone.sh for ${GeminiParts.id}, and only for it." }
+    demand(replies == null || models.size == 1) { "Collected replies are of one model." }
+    val key = if (models.isEmpty() || engine is DirectEngine) null else key(engine)
+    return Plan(engine, models, key, own, isSaving, pace, replies)
 }
 
 private fun Map<String, String>.number(name: String): Int? = this[name]?.let { text ->
@@ -64,12 +77,12 @@ private fun Map<String, String>.number(name: String): Int? = this[name]?.let { t
 private suspend fun run(plan: Plan) {
     val cases = readCases(plan.ownCases ?: File(EVALS, "cases.json"))
     val measured = plan.models.map { model ->
-        measure(plan, model, cases).also { results ->
+        (plan.replies?.let { collected(plan, model, it) } ?: measure(plan, model, cases)).also { results ->
             showMistakes(results, cases)
             if (plan.isSaving) results.write(RESULTS)
         } to model
     }
-    val shown = Engines.all.flatMap { engine -> engine.models.mapNotNull { readResults(RESULTS, engine, it) } }.filter { plan.ownCases == null }
+    val shown = evaluated.flatMap { engine -> engine.models.mapNotNull { readResults(RESULTS, engine, it) } }.filter { plan.ownCases == null }
     report((shown + measured.map { it.first }).distinct(), cases)
     if (plan.ownCases != null) return
     val unsaved = measured.map { (results, model) -> model to results }
@@ -78,6 +91,9 @@ private suspend fun run(plan: Plan) {
         println("${model.id} " + (problemWith(plan.engine, model, results, cases)?.let { "doesn't pass: $it" } ?: "passes"))
     }
 }
+
+private fun collected(plan: Plan, model: Model, replies: List<NoteResult>) =
+    Results(plan.engine.id, model.id, plan.engine.fingerprint(model), LocalDate.now().toString(), replies)
 
 private fun showMistakes(results: Results, cases: List<Case>) {
     println("\n${results.model}: every answer that isn't right")
@@ -131,7 +147,7 @@ private suspend fun ask(plan: Plan, model: Model, note: String): ReplyResult? {
     val parser = NoteParser()
     var wait = FIRST_WAIT_MS
     repeat(ATTEMPTS) { attempt ->
-        val (reply, time) = measureTimedValue { parser.ask(note, plan.engine, model, checkNotNull(plan.key)) }
+        val (reply, time) = measureTimedValue { parser.ask(note, plan.engine, model, plan.key) }
         val ms = time.inWholeMilliseconds
         when (reply) {
             is EngineReply.Text -> return ReplyResult(reply.json, ms, reply.usage?.input ?: 0, reply.usage?.output ?: 0)

@@ -152,7 +152,7 @@ class ResultsTest {
     /** The point of all this: a model that the app calls tested has shown that it reads instructions well, with the request it has now. */
     @Test
     fun `every tested model has saved results that pass`() {
-        for (engine in Engines.all) {
+        for (engine in evaluated) {
             for (model in engine.models.filter { it.verdict == Verdict.TESTED }) {
                 assertNull(problemWith(engine, model, readResults(File(EVALS, "results"), engine, model), cases), "${engine.id} ${model.id}")
             }
@@ -162,7 +162,7 @@ class ResultsTest {
     /** The app tells the user why, so it has to be known. */
     @Test
     fun `every model that isn't recommended has failed, and has a flaw to show`() {
-        for (engine in Engines.all) {
+        for (engine in evaluated) {
             for (model in engine.models) {
                 val isFailed = model.verdict == Verdict.NOT_RECOMMENDED
                 assertEquals(isFailed, model.flaw != null, model.id)

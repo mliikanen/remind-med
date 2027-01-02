@@ -17,6 +17,8 @@ class NotesScreensTest : ScreenTest() {
         tap("Add a med")
         type("Name", "Kefalex")
         fillInFrom(note)
+        see(Regex("What should read your notes.*"))
+        tap("Scripted")
         see(Regex("When you choose .*that note is sent to Scripted.*"))
         // Coming back without approving changes nothing.
         tap("Connect Scripted")
@@ -120,6 +122,44 @@ class NotesScreensTest : ScreenTest() {
         see("Asking Scripted Free…")
         tap("Cancel")
         see("Fill in from note")
+    }
+
+    @Test
+    fun `Gemini reads on the phone or online, and says where`() {
+        openApp()
+        tap("Add a med")
+        fillInFrom("1 tabletti aamulla maanantaisin")
+        tap("Google Gemini")
+        see(Regex("Google's Gemini can read your notes online or on this phone.*for a limited time to find misuse."))
+        tap("Choose how notes are read")
+        see(Regex("Notes are never sent anywhere.*"))
+        tap(Regex("Automatic.*"))
+        see("Use Automatic?")
+        tap("Use anyway")
+        see(Regex("You aren't signed in, and this phone has no model.*"))
+        tap("Open settings")
+        see(Regex("You aren't signed in, so notes aren't read online.*"))
+        tap("Download")
+        see("This phone has its own model for reading notes.")
+        tap("Close")
+        tap("Fill in from note")
+        see("Read on this phone.")
+        see("Mon", FILLED_IN)
+
+        fillInFrom("")
+        tap("Close")
+        tap("Discard")
+        tap("Meds")
+        tap("Account and settings")
+        tap("Sign in with Google")
+        see("Signed in as anna@example.com")
+        tap("Close")
+        tap("Add a med")
+        fillInFrom("1 tabletti 3 kertaa")
+        see("Read online.")
+        dontSee(Regex("Sometimes got the days wrong.*"))
+        fillInFrom("1 tabletti 3 kertaa offline")
+        see("Read on this phone, because there was no connection.")
     }
 
     @Test

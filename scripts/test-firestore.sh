@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 # CI gives its own command. Split into words on purpose.
 # shellcheck disable=SC2086
 ${FIREBASE:-firebase} emulators:exec --only auth,firestore --project demo-remind-med \
-  'node --test scripts/firestore-rules.emulator.mjs && ./gradlew :androidApp:testProductionDebugUnitTest --rerun --tests "*FirestoreCloudTest*"'
+  'node --test scripts/firestore-rules.emulator.mjs && ./gradlew :androidApp:testProductionDebugUnitTest --rerun --tests "*FirestoreCloudTest*" --tests "*FirebaseGeminiTest*"'

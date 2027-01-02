@@ -6,6 +6,7 @@ import com.mikonoma.noteparser.Suitability
 import com.mikonoma.noteparser.offers
 import com.mikonoma.remindmed.notes.ChosenModel
 import com.mikonoma.remindmed.notes.EngineSettings
+import com.mikonoma.remindmed.notes.PhoneReading
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.async
@@ -14,8 +15,12 @@ import org.fuusio.kide.presentation.sideEffect
 import java.time.LocalDate
 
 /** The only place where a model is chosen, and only when the user does so. [EngineSettings] says why. */
-class ModelsProcessor(private val settings: EngineSettings, private val parser: NoteParser, private val today: () -> LocalDate) :
-    PresentationProcessor<ModelsIntent, ModelsState, ModelsEffect>(ModelsState()) {
+class ModelsProcessor(
+    private val settings: EngineSettings,
+    private val parser: NoteParser,
+    private val phoneReading: PhoneReading,
+    private val today: () -> LocalDate,
+) : PresentationProcessor<ModelsIntent, ModelsState, ModelsEffect>(ModelsState()) {
 
     override suspend fun map(intent: ModelsIntent): Action<ModelsState, ModelsEffect>? = when (intent) {
         ModelsIntent.Show -> if (isObserving(CHOICE)) null else show()
@@ -24,8 +29,11 @@ class ModelsProcessor(private val settings: EngineSettings, private val parser: 
 
         is ModelsIntent.Search -> reduce { copy(search = intent.text) }
 
-        is ModelsIntent.Choose ->
-            if (intent.offer.suitability == Suitability.NOT_RECOMMENDED) reduce { copy(asksAbout = intent.offer) } else choose(intent.offer.model)
+        is ModelsIntent.Choose -> when {
+            !state.isPossible(intent.offer) -> null
+            intent.offer.suitability == Suitability.NOT_RECOMMENDED -> reduce { copy(asksAbout = intent.offer) }
+            else -> choose(intent.offer.model)
+        }
 
         ModelsIntent.Confirm -> state.asksAbout?.let { choose(it.model) }
 
@@ -37,11 +45,18 @@ class ModelsProcessor(private val settings: EngineSettings, private val parser: 
     /** The service is asked only here, where the user chooses, and never while filling in. */
     private fun show(): Action<ModelsState, ModelsEffect> {
         observe(CHOICE, settings.choice) { reduce { copy(service = it.current) } }
+        observe(PHONE_MODEL, phoneReading.status) { reduce { copy(phoneModel = it) } }
         return async(LIST) {
+            phoneReading.refresh()
             val service = settings.current().current ?: return@async
             val own = service.models
             val listing = service.catalogue?.let { parser.list(it) }
-            reduce { copy(offers = offers(own, listing, today()), list = listing?.let { LiveList.Loaded(it.leftOut) } ?: LiveList.Failed) }
+            val list = when {
+                service.catalogue == null -> LiveList.None
+                listing == null -> LiveList.Failed
+                else -> LiveList.Loaded(listing.leftOut)
+            }
+            reduce { copy(offers = offers(own, listing, today()), list = list) }
         }
     }
 
@@ -54,5 +69,6 @@ class ModelsProcessor(private val settings: EngineSettings, private val parser: 
     private companion object {
         const val CHOICE = "choice"
         const val LIST = "list"
+        const val PHONE_MODEL = "phone-model"
     }
 }

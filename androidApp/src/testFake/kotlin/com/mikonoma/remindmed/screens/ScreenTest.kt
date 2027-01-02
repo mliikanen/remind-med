@@ -182,6 +182,7 @@ abstract class ScreenTest {
         val app = openApp(reminders)
         tap("Meds")
         tap("Account and settings")
+        tap("Scripted")
         tap("Connect Scripted")
         approve(app)
         see(Regex("Scripted is connected.*"))

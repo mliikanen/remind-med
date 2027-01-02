@@ -197,15 +197,25 @@ class EngineSettingsTest {
     @Test
     fun `between several services the user chooses, and each keeps its own key and model`() = runBlocking {
         val settings = app.settingsWith(TestEngine("one"), TestEngine("two"))
-        app.setUpEngine()
         assertNull(settings.current().current)
-        assertNull(settings.ready())
+        app.setUpEngine()
         settings.choose("two")
         assertNull(settings.ready())
         settings.choose("one")
-        assertEquals("one" to KEY, settings.ready()?.run { engine.id to key.value })
+        assertEquals("one" to KEY, settings.ready()?.run { engine.id to key?.value })
         app.stored["chosen"] = "gone"
         assertNull(settings.current().current)
+    }
+
+    /** With only one service there was nothing to choose, so nothing was saved about it. */
+    @Test
+    fun `an update that adds a service keeps the one that was connected`() = runBlocking {
+        app.setUpEngine()
+        assertNull(app.stored["chosen"])
+        val updated = app.settingsWith(TestEngine("one"), app.gemini)
+        assertEquals("one" to "tested", updated.ready()?.run { engine.id to model.id })
+        updated.disconnect("one")
+        assertNull(updated.current().current)
     }
 }
 

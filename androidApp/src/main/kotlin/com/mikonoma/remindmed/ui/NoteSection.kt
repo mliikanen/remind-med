@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.mikonoma.noteparser.Place
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.meds.FillIn
@@ -66,7 +67,7 @@ private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft)
         if (state.isFillingIn) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(24.dp))
-                Text(stringResource(R.string.filling_in, state.service?.model?.name.orEmpty()), Modifier.weight(1f))
+                Text(stringResource(R.string.filling_in, state.service.readerName), Modifier.weight(1f))
                 TextButton(onClick = { onIntent(MedFormIntent.CancelFillIn) }) { Text(stringResource(R.string.cancel)) }
             }
         } else {
@@ -77,7 +78,7 @@ private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft)
         // Until then, connecting tells it.
         if (state.service?.isConnected == true) {
             Text(
-                stringResource(R.string.fill_in_goes_to, state.service.name),
+                goesTo(state.service),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -123,7 +124,9 @@ private fun FillInCard(state: MedFormState, fillIn: FillIn, words: Words, onInte
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (fillIn) {
                     is FillIn.Done -> {
-                        state.service?.let { ModelWarning(it) }
+                        // The flaw of reading online or on the phone is the phone's.
+                        if (fillIn.place != Place.Online) state.service?.let { ModelWarning(it) }
+                        fillIn.place?.let { Text(placeText(it)) }
                         Changes(state.changes.orEmpty(), words, onIntent)
                     }
 
@@ -137,15 +140,19 @@ private fun FillInCard(state: MedFormState, fillIn: FillIn, words: Words, onInte
                             state.connecting,
                             onConnect = { onIntent(MedFormIntent.Connect) },
                             onChooseModel = { onIntent(MedFormIntent.ChooseModel) },
+                            onOpenSettings = { onIntent(MedFormIntent.OpenSettings) },
                         )
                     }
 
                     FillIn.NoService -> {
                         Text(stringResource(R.string.no_engine))
-                        TextButton(onClick = { onIntent(MedFormIntent.OpenSettings) }) { Text(stringResource(R.string.open_settings)) }
+                        state.services.forEach { service ->
+                            FilledTonalButton(onClick = { onIntent(MedFormIntent.ChooseService(service.id)) }) { Text(service.name) }
+                        }
                     }
 
                     FillIn.NeedsConnecting -> state.service?.let { service ->
+                        if (service.usesAppAccount) return@let AboutGemini { onIntent(MedFormIntent.Connect) }
                         Text(stringResource(R.string.connect_text, service.name))
                         ConnectButton(service, state.connecting, stringResource(R.string.connect, service.name)) { onIntent(MedFormIntent.Connect) }
                     }

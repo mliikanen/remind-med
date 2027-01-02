@@ -68,7 +68,7 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
                 Text(
                     listOfNotNull(
                         offer.model.flaw?.let {
-                            flawText(it) + " " + stringResource(R.string.use_anyway_text)
+                            flawText(it, state.service?.usesAppAccount == true) + " " + stringResource(R.string.use_anyway_text)
                         },
                         offer.ends?.let { stringResource(R.string.use_anyway_ends) },
                     ).joinToString("\n\n"),
@@ -82,12 +82,12 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
+internal fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
     Scaffold(
         Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.choose_model)) },
+                title = { Text(stringResource(if (state.service?.usesAppAccount == true) R.string.choose_way else R.string.choose_model)) },
                 navigationIcon = {
                     IconButton(onClick = { onIntent(ModelsIntent.Close) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
                 },
@@ -96,16 +96,17 @@ private fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
     ) { insets ->
         val service = state.service ?: return@Scaffold
         LazyColumn(Modifier.padding(insets).fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-            item { Text(stringResource(R.string.choose_model_text, service.name)) }
+            item { Text(if (service.usesAppAccount) stringResource(R.string.gemini_text) else stringResource(R.string.choose_model_text, service.name)) }
             item { ListStatus(state.list, service.name) }
             if (state.isShowingMore) item { SearchField(state.search) { onIntent(ModelsIntent.Search(it)) } }
             for ((suitability, offers) in state.groups) {
-                item(key = suitability) { GroupTitle(suitability) }
+                // Two ways of reading need no groups.
+                if (state.list != LiveList.None) item(key = suitability) { GroupTitle(suitability) }
                 items(offers, key = { it.model.id }) { offer ->
-                    ModelRow(offer, offer.model.id == service.model?.id) { onIntent(ModelsIntent.Choose(offer)) }
+                    ModelRow(offer, offer.model.id == service.model?.id, state.isPossible(offer)) { onIntent(ModelsIntent.Choose(offer)) }
                 }
             }
-            if (!state.isShowingMore && state.more > 0) {
+            if (!state.isShowingMore && state.list != LiveList.None && state.more > 0) {
                 item { TextButton(onClick = { onIntent(ModelsIntent.ShowMore) }) { Text(stringResource(R.string.more_models, state.more)) } }
             }
             val leftOut = (state.list as? LiveList.Loaded)?.leftOut ?: 0
@@ -122,7 +123,7 @@ private fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
 private fun ListStatus(list: LiveList, service: String) = when (list) {
     LiveList.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
     LiveList.Failed -> Text(stringResource(R.string.models_not_loaded, service), Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.error)
-    is LiveList.Loaded -> Unit
+    is LiveList.Loaded, LiveList.None -> Unit
 }
 
 @Composable
@@ -151,34 +152,40 @@ private fun Hint(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun ModelRow(offer: Offer, isChosen: Boolean, onChoose: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
+private fun ModelRow(offer: Offer, isChosen: Boolean, isPossible: Boolean, onChoose: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, isPossible, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    RadioButton(isChosen, onClick = null)
+    RadioButton(isChosen, onClick = null, enabled = isPossible)
     Column(Modifier.padding(start = 16.dp)) {
         Text(offer.model.name)
-        Hint(listOfNotNull(offer.maker, costText(offer.model.price)).joinToString(" · "))
-        offer.model.flaw?.let { Hint(flawText(it)) }
+        val way = wayText(offer.model.id)
+        Hint(way ?: listOfNotNull(offer.maker, costText(offer.model.price)).joinToString(" · "))
+        if (!isPossible) Hint(stringResource(R.string.phone_model_not_possible))
+        offer.model.flaw?.let { Hint(flawText(it, isOnPhone = way != null)) }
         offer.ends?.let { Hint(stringResource(R.string.model_ends, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))) }
     }
 }
 
+/** [isOnPhone] tells that only the phone's model has it, which the chosen way of reading may use. */
 @Composable
-private fun flawText(flaw: Flaw) = stringResource(
-    when (flaw) {
-        Flaw.WRONG_DAYS -> R.string.flaw_wrong_days
-        Flaw.OBEYS_NOTES -> R.string.flaw_obeys_notes
-        Flaw.OFTEN_UNREADABLE -> R.string.flaw_often_unreadable
-    },
-)
+private fun flawText(flaw: Flaw, isOnPhone: Boolean): String {
+    val text = stringResource(
+        when (flaw) {
+            Flaw.WRONG_DAYS -> R.string.flaw_wrong_days
+            Flaw.OBEYS_NOTES -> R.string.flaw_obeys_notes
+            Flaw.OFTEN_UNREADABLE -> R.string.flaw_often_unreadable
+        },
+    )
+    return if (isOnPhone) stringResource(R.string.flaw_on_phone, text) else text
+}
 
 /** About the chosen model, unless it has passed our evals. */
 @Composable
 fun ModelWarning(service: EngineItem) {
     val flaw = service.flaw
     when {
-        flaw != null -> Text(flawText(flaw) + " " + stringResource(R.string.use_anyway_text))
+        flaw != null -> Text(flawText(flaw, service.usesAppAccount) + " " + stringResource(R.string.use_anyway_text))
         !service.isModelTested -> Text(stringResource(R.string.model_untested))
     }
 }

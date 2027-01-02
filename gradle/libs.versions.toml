@@ -14,6 +14,7 @@ androidx-core = "1.20.0"
 coroutines = "1.11.0"
 kide = "2.5.1"
 kotlinx-serialization = "1.13.0"
+mlkit-genai-prompt = "1.0.0"
 mlkit-text = "16.0.1"
 sqldelight = "2.4.1"
 composeBom = "2026.12.00"
@@ -33,6 +34,8 @@ android-targetSdk = "36"
 
 [libraries]
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-ai = { module = "com.google.firebase:firebase-ai" }
+firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
@@ -48,6 +51,7 @@ kide-navigation = { module = "org.fuusio.kide:kide-navigation", version.ref = "k
 kide-devtools = { module = "org.fuusio.kide:kide-devtools", version.ref = "kide" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kide-test = { module = "org.fuusio.kide:kide-test", version.ref = "kide" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkit-text" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }

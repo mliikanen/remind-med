@@ -36,6 +36,9 @@ class Accounts(
     val state: StateFlow<AccountState> = status.state
     val sync = AccountSync(phone, status)
 
+    /** With Google, also while the user still chooses which meds to keep. */
+    val isSignedIn: Boolean get() = account.user.value != null
+
     /** One of signing in, choosing and signing out at a time. */
     private val changing = Mutex()
     private val isStarted = AtomicBoolean()

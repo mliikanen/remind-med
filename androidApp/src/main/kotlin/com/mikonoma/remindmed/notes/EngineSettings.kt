@@ -50,7 +50,9 @@ data class EngineItem(
     val model: ChosenModel?,
     val problem: LastingProblem?,
 ) {
-    val isConnected get() = keyEnding != null
+    /** A service that uses the app's own account takes no connecting: choosing how it reads is enough. */
+    val isConnected get() = keyEnding != null || (usesAppAccount && model != null)
+    val usesAppAccount get() = connection == Connection.AppAccount
     val flaw get() = models.find { it.id == model?.id }?.flaw
     val isModelTested get() = models.any { it.id == model?.id && it.verdict == Verdict.TESTED }
 }
@@ -60,7 +62,8 @@ data class EngineChoice(val engines: List<EngineItem>, val chosen: String?) {
     val current: EngineItem? get() = engines.find { it.id == chosen }
 }
 
-class ReadyEngine(val engine: Engine, val model: Model, val key: ApiKey)
+/** [key] is null if the engine needs none. */
+class ReadyEngine(val engine: Engine, val model: Model, val key: ApiKey?)
 
 /**
  * The services in [engines], the user's keys for them, and the model that the user chose. Only [NoteReader] gets to see a key.
@@ -122,7 +125,9 @@ class EngineSettings(
         val engine = engines.find { it.id == chosen() } ?: return@withContext null
         val model = saved.model(engine.id) ?: return@withContext null
         val verdict = engine.models.find { it.id == model.id }?.verdict ?: Verdict.CANDIDATE
-        saved.key(engine.id)?.let { ReadyEngine(engine, Model(model.id, model.name, verdict, canLimitThinking = model.canLimitThinking), it) }
+        val key = saved.key(engine.id)
+        if (key == null && engine.connection != Connection.AppAccount) return@withContext null
+        ReadyEngine(engine, Model(model.id, model.name, verdict, canLimitThinking = model.canLimitThinking), key)
     }
 
     /** One at a time, as [saveProblem] first looks at what the user may be changing. */
@@ -147,6 +152,13 @@ class EngineSettings(
         chosen(),
     )
 
-    /** With only one service there is nothing to choose. One that is no longer offered isn't chosen either. */
-    private fun chosen(): String? = engines.singleOrNull()?.id ?: saved.chosen?.takeIf { id -> engines.any { it.id == id } }
+    /**
+     * With only one service there is nothing to choose. One that is no longer offered isn't chosen either. Whoever connected the only one
+     * there was, and then got an update that adds another, has chosen that one without it being saved.
+     */
+    private fun chosen(): String? = engines.singleOrNull()?.id
+        ?: when (val id = saved.chosen) {
+            null -> engines.singleOrNull { saved.key(it.id) != null }?.id
+            else -> id.takeIf { engines.any { it.id == id } }
+        }
 }
