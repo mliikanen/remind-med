@@ -91,6 +91,8 @@ class AlarmStore(driver: SqlDriver) {
     /** However old it is. */
     fun recorded(dose: DoseId) = database.syncQueries.selectDose(dose.med.value, dose.planned.toString(), ::toDose).executeAsOneOrNull()
 
+    fun deletedAt(med: MedId): Instant? = database.syncQueries.selectDeletedAt(med.value).executeAsOneOrNull()?.let(Instant::ofEpochMilli)
+
     private fun listUnsent(state: AlarmState, at: Instant, received: Received) {
         val before = saved.schedules.associateBy { it.med }
         val after = state.schedules.associateBy { it.med }

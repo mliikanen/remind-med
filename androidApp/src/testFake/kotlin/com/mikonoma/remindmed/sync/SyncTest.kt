@@ -343,6 +343,21 @@ class SyncTest {
     }
 
     @Test
+    fun `saving a form after a deletion from a phone whose clock is ahead brings the med back`() {
+        bothHaveIron()
+        now = at("07:30")
+        a.editor.delete(IRON)
+        a.sync()
+        now = at("07:00")
+        b.sync()
+        assertEquals(emptyMap(), b.meds)
+        b.save(IRON, "20:00")
+        syncAll()
+        assertEquals(listOf("20:00"), a.times(IRON))
+        assertEquals(listOf("20:00"), b.times(IRON))
+    }
+
+    @Test
     fun `an edit after deleting brings the med back`() {
         bothHaveIron()
         now = at("07:00")

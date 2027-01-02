@@ -51,18 +51,17 @@ class ReminderEngine(
 
     /**
      * Changes schedules. First everything is brought up to date, so that a dose due by now comes due as it was planned. [before] gets
-     * that state and the local time, and runs before the change is saved.
+     * that state and the local time, and runs before the change is saved. What was [received] from the account isn't sent back there.
      */
-    fun edit(before: (AlarmState, LocalDateTime) -> Unit = { _, _ -> }, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) =
-        edit(Received(), before, change)
-
-    /** The same for a change that was [received] from the account. */
-    fun edit(received: Received, before: (AlarmState, LocalDateTime) -> Unit, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) =
-        update(received = received) { state, now, zone ->
-            val upToDate = rules().reconcile(state, now, zone).state
-            before(upToDate, now.local(zone))
-            rules().change(upToDate, now, zone)
-        }
+    fun edit(
+        received: Received = Received(),
+        before: (AlarmState, LocalDateTime) -> Unit = { _, _ -> },
+        change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState,
+    ) = update(received = received) { state, now, zone ->
+        val upToDate = rules().reconcile(state, now, zone).state
+        before(upToDate, now.local(zone))
+        rules().change(upToDate, now, zone)
+    }
 
     fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, zone -> rules().answer(state, doses, answer, now, zone) }
 
@@ -72,6 +71,10 @@ class ReminderEngine(
 
     @Synchronized
     fun recorded(dose: DoseId): Dose? = store.recorded(dose)
+
+    /** When [med] was last deleted on any phone, if it was. */
+    @Synchronized
+    fun deletedAt(med: MedId): Instant? = store.deletedAt(med)
 
     fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
 

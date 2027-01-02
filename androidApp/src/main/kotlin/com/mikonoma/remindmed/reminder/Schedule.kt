@@ -100,8 +100,8 @@ data class Schedule(
         )
     }
 
-    /** Edited at [now], or right after the version before if that came from a phone whose clock is ahead. */
-    fun editedAt(now: Instant, before: Schedule?) = copy(editedAt = maxOf(now, before?.editedAt?.plusMillis(1) ?: now))
+    /** Edited at [now], or right after the change [before] if that came from a phone whose clock is ahead. */
+    fun editedAt(now: Instant, before: Instant?) = copy(editedAt = maxOf(now, before?.plusMillis(1) ?: now))
 
     fun resumed(now: LocalDateTime) = copy(pausedUntil = null, times = times.map { it.copy(effectiveFrom = maxOf(now, it.effectiveFrom)) })
 

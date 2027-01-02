@@ -7,11 +7,11 @@ import java.time.ZoneId
 // What the user changes about schedules. Reconcile before each of these, so that nothing due by now is lost, and afterwards.
 
 /** Adds [schedule], or replaces the one of the same med. */
-fun ReminderRules.save(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId): AlarmState {
+fun ReminderRules.save(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId, deletedAt: Instant? = null): AlarmState {
     val old = state.schedules.find { it.med == schedule.med }
     return state.copy(
         schedules = state.schedules.filter { it.med != schedule.med } +
-            schedule.replacing(old, state.doses, now.local(zone)).editedAt(now, old),
+            schedule.replacing(old, state.doses, now.local(zone)).editedAt(now, listOfNotNull(old?.editedAt, deletedAt).maxOrNull()),
     )
 }
 
@@ -28,7 +28,7 @@ private fun ReminderRules.skipDue(state: AlarmState, med: MedId, now: Instant, z
     answer(state, state.unanswered.map { it.id }.filterTo(mutableSetOf()) { it.med == med }, Answer.SKIPPED, now, zone)
 
 private fun AlarmState.change(med: MedId, now: Instant, change: (Schedule) -> Schedule) =
-    copy(schedules = schedules.map { if (it.med == med) change(it).editedAt(now, it) else it })
+    copy(schedules = schedules.map { if (it.med == med) change(it).editedAt(now, it.editedAt) else it })
 
 /** Takes in a [schedule] as it was edited on another phone, unless this phone has a later edit. Its ringing dose ends if it is paused. */
 fun ReminderRules.takeIn(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId): AlarmState {

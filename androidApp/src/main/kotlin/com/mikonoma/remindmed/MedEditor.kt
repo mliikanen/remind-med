@@ -31,7 +31,7 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
             // Doses that have come due keep the name and amount they had.
             meds.keepDetails(state, engine.dosesOf(med.id, now))
             meds.add(med.copy(revision = revision))
-        }) { state, now, zone -> save(state, schedule.copy(revision = revision), now, zone) }
+        }) { state, now, zone -> save(state, schedule.copy(revision = revision), now, zone, engine.deletedAt(med.id)) }
         cleanUp()
     }
 
