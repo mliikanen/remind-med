@@ -51,6 +51,17 @@ The history SHALL list the recorded doses of the chosen day by the time they ran
 - **WHEN** the user chooses a day without recorded doses
 - **THEN** the screen says that no doses were recorded that day
 
+### Requirement: Travelling doesn't move doses
+A dose SHALL stay on the day and at the time it was planned for, as the phone's clock showed them where the user was, also when the time zone changes later. Times of answers SHALL be shown in the phone's present time zone.
+
+#### Scenario: Flight to another time zone
+- **WHEN** Monday's dose of 20:00 was taken at 20:05 in Helsinki, and the user looks at the history in Tokyo, where that moment was 03:05 on Tuesday
+- **THEN** the dose is still on Monday at 20:00, as taken at 03:05 with Tuesday's date
+
+#### Scenario: Back home
+- **WHEN** the phone is back in Helsinki's time zone
+- **THEN** the same dose is on Monday at 20:00, as taken at 20:05
+
 ### Requirement: The latest day comes first
 The history SHALL open on the present month with today chosen. When the user goes to another month, its last day with recorded doses SHALL be chosen. Days after today SHALL NOT be available.
 

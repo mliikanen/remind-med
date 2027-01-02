@@ -73,5 +73,5 @@ The logic is in processor tests without Android, and what the user sees is in sc
 
 - [A day without records looks like a day without doses] → The list says "No doses recorded", which is true for both.
 - [A missed dose can't be corrected here] → A change of its own, if it turns out to be needed. The list is the natural place for it.
-- [A dose answered on a journey has its time in the phone's present time zone] → The same as everywhere else in the app.
+- [After a journey, the time of an answer can look hours off, as only the moment is on record and not the time zone it was given in] → The day and the planned time are always right, and they are what counts. Saving the time zone with each answer would fix it, but it needs a migration and a new field in the account. It can be added later, for answers from then on.
 - [Names of meds are on one more screen] → It opens only on an unlocked phone, as Today does.
