@@ -84,6 +84,8 @@ class ReminderEngine(
 
     fun snooze(length: Duration? = null) = update { state, now, _ -> rules().snooze(state, now, length) }
 
+    fun press(isUp: Boolean) = update { state, now, _ -> rules().press(state, now, isUp) }
+
     /** From when on doses are in the [state]. */
     val keptSince: LocalDateTime @Synchronized get() = loadedSince
 
@@ -119,11 +121,9 @@ class ReminderEngine(
         loadedSince = since
         return store.load(since)
     }
-
-    /** From when doses are kept in mind: a little longer than they are looked for. */
-    private fun since(now: Instant, zone: ZoneId) = now.local(zone).minusDays(RECENT_DAYS)
-
-    companion object {
-        private const val RECENT_DAYS = 33L
-    }
 }
+
+private const val RECENT_DAYS = 33L
+
+/** From when doses are kept in mind: a little longer than they are looked for. */
+private fun since(now: Instant, zone: ZoneId) = now.local(zone).minusDays(RECENT_DAYS)

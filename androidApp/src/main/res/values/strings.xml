@@ -21,7 +21,7 @@
     <string name="snooze_for">Snooze %1$s</string>
     <string name="snoozed_for">Snoozed %1$s</string>
     <string name="snooze_other">Other</string>
-    <string name="snooze_hint">Or press the volume or power button. Each volume press adds 10 minutes.</string>
+    <string name="snooze_hint">Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5.</string>
     <string name="hours">Hours</string>
     <string name="minutes">Minutes</string>
     <string name="short_hours">%1$d h</string>

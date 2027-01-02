@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.previews
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.mikonoma.remindmed.ReminderView
@@ -7,6 +8,7 @@ import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.RingingScreen
+import com.mikonoma.remindmed.ui.SnoozeBar
 import com.mikonoma.remindmed.ui.SnoozeDialog
 import java.time.Duration
 import java.time.Instant
@@ -25,10 +27,18 @@ fun RingingBeforeUnlock() = Ringing(ringing.copy(meds = null, missedReminders = 
 @ScreenshotTest
 @LightAndDark
 @Composable
-fun RingingSnoozed() {
-    // The same local time in every time zone.
-    val until = monday.atTime(evening).plusMinutes(20).atZone(ZoneId.systemDefault()).toInstant()
-    Ringing(ringing.copy(phase = Phase.Snoozed(until, Duration.ofMinutes(20), Instant.EPOCH, ringing.doses)))
+fun RingingSnoozed() = Ringing(ringing.copy(phase = snoozed(20)))
+
+/** Halfway to settling. The screen's own pictures show it settled. */
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun SnoozeBarHalfway() = RemindMedTheme { Surface { SnoozeBar(snoozed(225)) { 0.5f } } }
+
+/** The same local time in every time zone. */
+private fun snoozed(minutes: Long): Phase.Snoozed {
+    val until = monday.atTime(evening).plusMinutes(minutes).atZone(ZoneId.systemDefault()).toInstant()
+    return Phase.Snoozed(until, Duration.ofMinutes(minutes), Instant.EPOCH, ringing.doses)
 }
 
 @ScreenshotTest

@@ -27,9 +27,10 @@ fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnA
             // The meds scroll, so that snooze stays in reach however many there are.
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.displayMedium)
-                ReminderStatus(reminder)
+                ReminderStatus(reminder, showsSnooze = false)
                 DueMeds(reminder, onAnswer)
             }
+            (reminder.phase as? Phase.Snoozed)?.let { SnoozeBar(it) }
             SnoozeButtons(reminder.snoozeStep, onSnooze)
             // During a call the buttons are the call's.
             if (reminder.phase != Phase.Held) {

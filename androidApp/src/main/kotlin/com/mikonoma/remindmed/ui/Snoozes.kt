@@ -30,7 +30,6 @@ import java.time.Duration
 
 private val HALF_HOUR = Duration.ofMinutes(30)
 private val HOUR = Duration.ofHours(1)
-private const val MINUTES_IN_HOUR = 60
 
 typealias OnSnooze = (SnoozeIntent) -> Unit
 
@@ -87,10 +86,13 @@ private fun Numbers(numbers: List<Int>, chosen: Int, describe: (Int) -> String, 
     }
 
 @Composable
-private fun shortText(length: Duration): String {
-    val minutes = length.toMinutes()
-    val isHours = minutes > 0 && minutes % MINUTES_IN_HOUR == 0L
-    return if (isHours) stringResource(R.string.short_hours, length.toHours()) else stringResource(R.string.wait_minutes, minutes)
+fun shortText(length: Duration): String {
+    val hours = length.toHours()
+    val minutes = length.toMinutesPart()
+    return listOfNotNull(
+        if (hours > 0) stringResource(R.string.short_hours, hours) else null,
+        if (minutes > 0 || hours == 0L) stringResource(R.string.wait_minutes, minutes) else null,
+    ).joinToString(" ")
 }
 
 /** Such as "1 hour 30 minutes". */

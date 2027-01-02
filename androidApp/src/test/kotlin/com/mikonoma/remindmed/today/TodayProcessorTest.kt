@@ -84,7 +84,7 @@ class TodayProcessorTest {
         app.isInCall = true
         app.moveTo("08:00")
         assertEquals(Phase.Held, processor.state.reminder.phase)
-        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press(isUp = true)))
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
         processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
         assertTrue(processor.state.reminder.doses.isEmpty())
@@ -95,7 +95,7 @@ class TodayProcessorTest {
         app.add("Iron", "08:00")
         app.add("Zinc", "08:31")
         app.moveTo("08:25")
-        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press(isUp = true)))
         app.moveTo("08:31")
         assertEquals(listOf("Iron", "Zinc"), processor.state.reminder.meds?.map { it.name })
         processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Zinc", "08:31")), Answer.TAKEN))
@@ -108,7 +108,7 @@ class TodayProcessorTest {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
         assertTrue(processor.state.reminder.canSnooze)
-        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press(isUp = true)))
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
     }
 
