@@ -35,15 +35,15 @@ One query gets the doses planned in a month, the other the first planned day. Th
 
 *Alternative:* an index on `planned`. It needs a migration of the database that the alarms depend on. It can come later if this is ever slow, which 3.1 measures.
 
-### 3. The local time of an answer
+### 3. The time zone of an answer
 
-`Dose` gets `answeredLocal`, a local date and time like `planned` and `rings`, which `ReminderRules.answer` sets from the phone's time zone along with `answeredAt`. `answeredAt` stays the moment in UTC, and alone decides which answer counts and how long others wait.
+`Dose` gets `answeredZone`, the name of a time zone such as `Asia/Tokyo`, which `ReminderRules.answer` sets from the phone along with `answeredAt`. Together they give the local date and time. `answeredAt` stays the moment in UTC, and alone decides which answer counts and how long others wait.
 
 - **On the phone:** a new column in `dose`, empty for answers given before. Migration `8.sqm`.
 - **In the account:** a new field of the dose, without a new `schema`. An older app that ignores it does nothing wrong, and it sends only answers of its own, which don't have the field. This follows docs/firebase.md.
-- **Empty:** the history works the time out from `answeredAt` and the phone's present time zone. Nothing old is filled in, as the phone can't know where it was.
+- **Empty, or a name that this phone doesn't know:** the history uses the phone's present time zone. Nothing old is filled in, as the phone can't know where it was.
 
-*Alternative:* saving the time zone's name or its difference from UTC. Nothing needs more than the local time, and the other local times are kept the same way.
+*Alternative:* saving the local date and time. That is enough for this change, but the time zone couldn't be shown later (#61), and could never be added to answers given meanwhile.
 
 ### 4. What a day's mark means
 

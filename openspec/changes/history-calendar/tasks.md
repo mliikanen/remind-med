@@ -1,9 +1,9 @@
 # Tasks
 
-## 1. The local time of an answer
+## 1. The time zone of an answer
 
-- [ ] 1.1 Save the local date and time with each answer, with the migration. Verify with unit tests without Android that it is the answering phone's time and that `answeredAt` alone still decides between answers, and with the migration test that old answers are kept, with the value empty
-- [ ] 1.2 Send it to the account and read it from there. Verify with tests of the documents, with and without the field, and with `scripts/test-firestore.sh`
+- [ ] 1.1 Save the time zone with each answer, with the migration. Verify with unit tests without Android that it is the answering phone's and that `answeredAt` alone still decides between answers, and with the migration test that old answers are kept, with the value empty
+- [ ] 1.2 Send it to the account and read it from there. Verify with tests of the documents, with and without the field and with an unknown name, and with `scripts/test-firestore.sh`
 
 ## 2. The record
 

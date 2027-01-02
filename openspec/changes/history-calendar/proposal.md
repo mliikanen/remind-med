@@ -12,13 +12,14 @@ The calendar is an overview for the user: at a glance it shows how regularly the
 - It shows **one month as a calendar**. Each past day has a mark: everything taken, something skipped, or something missed.
 - **Tapping a day** lists its doses below the calendar: name, amount, and taken, skipped or missed, with the time of the answer.
 - The arrows beside the month go back to the first month with a recorded dose, and forward to the present one.
-- **Times stay as they were.** From now on each answer is saved with the local date and time at which it was given, so that the history looks the same after a journey and on every phone.
+- **Times stay as they were.** From now on each answer is saved with the time zone in which it was given, and shown in its local time, so that the history looks the same after a journey and on every phone.
 - It shows what is on record already, also from before this change, for deleted meds, and from the user's other phones.
 
 **Out of scope**
 
 - The same history as a list of days (#60).
 - Changing an old answer, such as a missed dose that was taken after all. It needs rules of its own for the other phones and for meds taken on their own.
+- Showing the time zone itself (#61). It is saved from now on.
 - Extra and early doses (#13).
 - Statistics, and exporting or printing the history.
 - Coming days. Meds shows when each med is next.
