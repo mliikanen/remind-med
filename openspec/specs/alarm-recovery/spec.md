@@ -31,23 +31,35 @@ Where Android prevents the app from running by itself, such as after a force sto
 - **WHEN** the app was force stopped, a reminder came due, and the user opens the app
 - **THEN** that reminder rings and upcoming reminders are scheduled
 
-### Requirement: Only the most recent unhandled reminder rings
-When several reminders came due while the app could not run, the system SHALL ring only the most recent one that is unhandled, with all its unanswered meds.
+### Requirement: Recent unhandled reminders ring together
+When reminders came due while the app could not run, the system SHALL ring for the most recent unhandled one however old it is, and together with it for every other unhandled one that came due within the last 12 hours. Each med SHALL be asked for only once, for its latest dose.
 
 #### Scenario: Three reminders missed
-- **WHEN** reminders at 08:00, 13:00 and 20:00 came due while the phone was off, and it is turned on at 21:30
-- **THEN** one alarm rings, for the 20:00 reminder
+- **WHEN** reminders for different meds at 08:00, 13:00 and 20:00 came due while the phone was off, and it is turned on at 21:30
+- **THEN** one alarm rings with the meds of 13:00 and 20:00
+
+#### Scenario: Off for days
+- **WHEN** the phone was off for three days and its most recent reminder came due 20 hours ago
+- **THEN** only that reminder rings
+
+#### Scenario: Same med twice
+- **WHEN** a med was planned for 13:00 and 20:00 while the phone was off, and it is turned on at 21:30
+- **THEN** the alarm asks once for it, for 20:00, and the dose of 13:00 is recorded as missed
 
 #### Scenario: Snoozed before the phone was turned off
 - **WHEN** a reminder was snoozed, its snooze ended while the phone was off, and no later reminder came due
 - **THEN** it rings after the restart
 
 ### Requirement: Older unhandled reminders become missed
-The system SHALL record the unanswered doses of older reminders as missed, SHALL NOT ring them again, and SHALL mention on the ringing screen how many reminders were missed.
+The system SHALL record the other unanswered doses from before the last 12 hours as missed and SHALL NOT ring for them again. The ringing screen SHALL mention how many earlier reminders had doses that became missed.
 
 #### Scenario: Older reminders
-- **WHEN** the 20:00 reminder rings after a restart, and those of 08:00 and 13:00 were unhandled
-- **THEN** their doses are recorded as missed and the screen says that 2 earlier reminders were missed
+- **WHEN** the phone is turned on at 21:30, and reminders for different meds at 08:00, 13:00 and 20:00 were unhandled
+- **THEN** the doses of 08:00 are recorded as missed and the screen says that 1 earlier reminder was missed
+
+#### Scenario: Nothing older
+- **WHEN** all unhandled reminders came due within the last 12 hours and have different meds
+- **THEN** nothing is recorded as missed
 
 ### Requirement: Recovery keeps a running snooze
 Recovery SHALL NOT shorten, extend or end a snooze that is still running.
@@ -72,7 +84,7 @@ After a change of time zone or clock, the system SHALL reschedule upcoming remin
 
 #### Scenario: Travel skips planned times
 - **WHEN** reminders are planned for 20:00 and 21:00 and the phone moves to a time zone where it is already past both
-- **THEN** the 21:00 reminder rings at once and the 20:00 one is recorded as missed
+- **THEN** one alarm rings at once with the meds of both
 
 #### Scenario: Travel repeats a planned time
 - **WHEN** the 20:00 dose was answered and the phone moves to a time zone where it is not yet 20:00
