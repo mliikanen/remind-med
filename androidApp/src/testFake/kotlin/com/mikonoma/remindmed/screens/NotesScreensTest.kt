@@ -155,9 +155,9 @@ class NotesScreensTest : ScreenTest() {
         tap("Add a med")
         fillInFrom("1 tabletti 3 kertaa")
         see("Read online.")
-        dontSee(Regex("Sometimes got the days wrong.*"))
         fillInFrom("1 tabletti 3 kertaa offline")
         see("Read on this phone, because there was no connection.")
+        dontSee(Regex("Sometimes got the days wrong.*"))
     }
 
     @Test

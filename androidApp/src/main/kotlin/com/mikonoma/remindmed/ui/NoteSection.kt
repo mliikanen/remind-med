@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.mikonoma.noteparser.Place
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.meds.FillIn
@@ -124,8 +123,8 @@ private fun FillInCard(state: MedFormState, fillIn: FillIn, words: Words, onInte
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (fillIn) {
                     is FillIn.Done -> {
-                        // The flaw of reading online or on the phone is the phone's.
-                        if (fillIn.place != Place.Online) state.service?.let { ModelWarning(it) }
+                        // Where it was read says enough about a way of reading.
+                        if (fillIn.place == null) state.service?.let { ModelWarning(it) }
                         fillIn.place?.let { Text(placeText(it)) }
                         Changes(state.changes.orEmpty(), words, onIntent)
                     }

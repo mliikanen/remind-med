@@ -7,7 +7,7 @@ When the service can read a note either online or on the phone, the system SHALL
 
 #### Scenario: Read on the phone
 - **WHEN** automatic reading is chosen, and a note is read on the phone for lack of a connection
-- **THEN** the form says that it was read on the phone because there was no connection, and asks to check it with extra care
+- **THEN** the form says that it was read on the phone because there was no connection, and asks to check it as it does for every note
 
 ### Requirement: Notes aren't kept or trained on
 A service that passes notes on to other companies SHALL be told not to use ones that keep the note or train on it. Before a service is chosen, the system SHALL say if it keeps notes for a time, such as to find misuse.
