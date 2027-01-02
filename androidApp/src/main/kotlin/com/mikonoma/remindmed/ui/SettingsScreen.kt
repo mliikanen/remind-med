@@ -63,7 +63,7 @@ fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
+internal fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
     Scaffold(
         Modifier.imePadding(),
         topBar = {

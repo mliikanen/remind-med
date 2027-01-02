@@ -81,7 +81,7 @@ fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormIntent) -> Unit) {
+internal fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormIntent) -> Unit) {
     Scaffold(
         Modifier.imePadding(),
         topBar = {

@@ -35,7 +35,8 @@ jobs:
           restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testFakeDebugUnitTest :noteparser:test
-      # With screenshots of the screen tests that failed: open reports/roborazzi/fakeDebug/index.html.
+      # With screenshots of the screen tests that failed, and what differs in the screenshot tests: open
+      # reports/roborazzi/fakeDebug/index.html.
       - name: Keep the report of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

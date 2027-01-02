@@ -36,6 +36,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.mikonoma.remindmed.MainActivity
 import com.mikonoma.remindmed.RemindMedApp
@@ -334,7 +336,8 @@ private class ScreenshotOfFailure : TestWatcher() {
     }
 
     override fun failed(e: Throwable, description: Description) {
-        captureScreenRoboImage(description.picture.path)
+        // There is nothing to compare it with.
+        captureScreenRoboImage(description.picture.path, RoborazziOptions(taskType = RoborazziTaskType.Record))
         println("The screen when it failed: ${description.picture.toURI()}")
     }
 }
