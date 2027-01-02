@@ -6,8 +6,6 @@ credentials = "1.6.0"
 googleid = "1.2.1"
 work = "2.12.0"
 agp = "9.5.3"
-# Android Lint's own version is always that of agp plus 23.
-lint = "32.5.3"
 kotlin = "2.4.21"
 androidx-activity = "1.13.0"
 androidx-core = "1.20.0"
@@ -21,12 +19,13 @@ mlkit-text = "16.0.1"
 sqldelight = "2.4.1"
 composeBom = "2026.12.00"
 ktlintGradle = "14.2.0"
+# Updated by hand (docs/dependency-updates.md).
 ktlint = "1.8.0"
 detekt = "2.0.0-alpha.6"
 robolectric = "4.18.1"
 junit = "4.13.2"
 roborazzi = "1.85.0"
-# The one Roborazzi is built with.
+# The one Roborazzi is built with. Updated by hand (docs/dependency-updates.md).
 composablePreviewScanner = "0.11.0"
 
 android-compileSdk = "37"
@@ -74,8 +73,6 @@ composable-preview-scanner = { module = "io.github.sergio-sastre.ComposablePrevi
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
-lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "lint" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 

@@ -1,0 +1,44 @@
+# Updates proposed in pull requests: docs/dependency-updates.md says what each group needs before it is merged.
+# Dependabot leaves pre-releases out, except for a library that is on one already (detekt).
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    # A library is in the most specific group that matches it.
+    groups:
+      tests-and-checks:
+        patterns:
+          - "junit:junit"
+          - "org.robolectric:*"
+          - "io.github.takahirom.roborazzi*"
+          - "dev.detekt"
+          - "org.jlleitschuh.gradle.ktlint"
+      # Together, as a new AGP often needs a newer Gradle.
+      build:
+        patterns:
+          - "com.android.*"
+          - "org.jetbrains.kotlin:*"
+          - "org.jetbrains.kotlin.*"
+          - "gradle-wrapper"
+      libraries:
+        patterns:
+          - "*"
+    ignore:
+      # Has to be the one Roborazzi is built with. Updated by hand with Roborazzi.
+      - dependency-name: "io.github.sergio-sastre.ComposablePreviewScanner:*"
+      # Only a minimum: the apps have the one that Firebase brings.
+      - dependency-name: "com.google.guava:guava"
+
+  - package-ecosystem: github-actions
+    # "/" is only the workflows.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
