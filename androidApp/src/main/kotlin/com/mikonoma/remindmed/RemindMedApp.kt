@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.work.Configuration
 import com.mikonoma.remindmed.labels.MlKitRecognizer
 import com.mikonoma.remindmed.labels.TextRecognizer
 import com.mikonoma.remindmed.ui.registerScreens
@@ -17,7 +18,12 @@ import java.time.ZoneId
 
 const val REMINDER_CHANNEL = "reminders"
 
-open class RemindMedApp : Application() {
+open class RemindMedApp :
+    Application(),
+    Configuration.Provider {
+    /** WorkManager starts when it is first used, as it can't before the phone is unlocked. */
+    override val workManagerConfiguration get() = Configuration.Builder().build()
+
     /** The only place that reads the clock. Everything else is given this, so that tests can give their own. */
     @SuppressLint("ClockRead")
     protected open fun now(): Instant = Instant.now()
@@ -41,6 +47,7 @@ open class RemindMedApp : Application() {
                 override fun onReceive(context: Context, intent: Intent) {
                     graph.onUnlocked()
                     graph.reminders.edit { cleanUp() }
+                    graph.startSync()
                 }
             }
             registerReceiver(onUnlocked, IntentFilter(Intent.ACTION_USER_UNLOCKED))
@@ -48,6 +55,7 @@ open class RemindMedApp : Application() {
         // However the process was started, the alarms are brought up to date first.
         graph.engine.wake()
         graph.reminders.edit { cleanUp() }
+        graph.startSync()
         registerScreens(graph)
     }
 }

@@ -45,7 +45,7 @@ class RingingProcessorTest {
         val behind =
             Reminders(app.engine, MutableStateFlow(null), {
                 Timing()
-            }, CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())), { Instant.EPOCH }, { ZoneOffset.UTC })
+            }, CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())), { Instant.EPOCH }, { ZoneOffset.UTC }, app.syncStore.newerMeds)
         app.moveTo("08:00")
         assertTrue(behind.reminder.value.doses.isEmpty())
         assertIs<Phase.Ringing>(RingingProcessor(behind) { false }.state.phase)

@@ -15,7 +15,7 @@ class MedsProcessorTest {
     val app = TestApp()
 
     private val iron = MedId("Iron")
-    private val processor by lazy { MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) } }
+    private val processor by lazy { MedsProcessor(app.reminders, app.accounts).apply { dispatch(MedsIntent.Show) } }
 
     @Test
     fun `it is known that there are no meds`() {
@@ -56,7 +56,7 @@ class MedsProcessorTest {
         for (question in listOf(MedQuestion.Pause(iron, "Iron", until = DAY.plusDays(3)), MedQuestion.Pause(iron, "Iron"), MedQuestion.Delete(iron, "Iron"))) {
             processor.dispatch(MedsIntent.Ask(question))
             val saved = Json.encodeToString(MedsState.serializer(), processor.state)
-            val restored = MedsProcessor(app.reminders)
+            val restored = MedsProcessor(app.reminders, app.accounts)
             restored.restoreState(Json.decodeFromString(MedsState.serializer(), saved))
             restored.dispatch(MedsIntent.Show)
             assertEquals(question, restored.state.question)

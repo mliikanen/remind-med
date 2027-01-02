@@ -4,6 +4,7 @@ import com.mikonoma.remindmed.Phone
 import com.mikonoma.remindmed.Reminders
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.meds.Overview
+import com.mikonoma.remindmed.sync.Accounts
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.async
@@ -11,12 +12,13 @@ import org.fuusio.kide.presentation.composite
 import org.fuusio.kide.presentation.reduce
 import org.fuusio.kide.presentation.sideEffect
 
-class TodayProcessor(private val reminders: Reminders, private val phone: Phone) :
-    PresentationProcessor<TodayIntent, TodayState, TodayEffect>(TodayState(reminders.reminder.value)) {
+class TodayProcessor(private val reminders: Reminders, private val phone: Phone, accounts: Accounts) :
+    PresentationProcessor<TodayIntent, TodayState, TodayEffect>(TodayState(reminders.reminder.value, account = accounts.state.value)) {
 
     init {
         observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
         observe("overview", reminders.overview) { overview -> reduce { copy(day = overview.toDay()) } }
+        observe("account", accounts.state) { account -> reduce { copy(account = account) } }
     }
 
     override suspend fun map(intent: TodayIntent): Action<TodayState, TodayEffect>? = when (intent) {
@@ -39,6 +41,8 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone)
         TodayIntent.Snooze -> async { reminders.snooze() }
 
         TodayIntent.AddMed -> sideEffect { TodayEffect.ShowMedForm }
+
+        TodayIntent.OpenAccount -> sideEffect { TodayEffect.ShowAccount }
     }
 
     private fun Overview.toDay() = Day(

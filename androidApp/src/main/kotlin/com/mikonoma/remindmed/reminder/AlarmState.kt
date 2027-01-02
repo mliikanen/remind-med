@@ -44,9 +44,7 @@ data class AlarmState(
     val asked: List<Dose> get() = unanswered.filter { it.id !in waiting.doses }
 
     /** When the wait after the last med taken on its own ends or ended. Nothing rings before that. */
-    val waitEnd: Instant? get() = doses.filter { it.status == DoseStatus.TAKEN && it.waitAfter != null }
-        .mapNotNull { dose -> dose.answeredAt?.plus(dose.waitAfter) }
-        .maxOrNull()
+    val waitEnd: Instant? get() = doses.mapNotNull { it.waitEnd }.maxOrNull()
 }
 
 /** Doses held back, and until when. That is unknown while the med they wait for is unanswered. */

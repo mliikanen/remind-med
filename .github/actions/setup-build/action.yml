@@ -1,10 +1,17 @@
 # The toolchain every CI job builds with, so the jobs can't drift apart. A local action can only be loaded from a checked-out repository, so each job checks out first (full history
 # and tags: versionCode is `git rev-list --count HEAD`, and release notes start at the last dist-v* tag).
 name: Set up the build
-description: JDK, Android SDK licenses, and Gradle with its cache.
+description: JDK, Android SDK licenses, Gradle with its cache, and google-services.json.
+inputs:
+  placeholder-google-services:
+    description: Build the production app with a placeholder google-services.json, which reaches no Firebase project. A release writes the real one.
+    default: "true"
 runs:
   using: composite
   steps:
+    - if: inputs.placeholder-google-services == 'true'
+      shell: bash
+      run: cp .github/ci/google-services.placeholder.json androidApp/src/production/google-services.json
     - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
       with:
         distribution: temurin

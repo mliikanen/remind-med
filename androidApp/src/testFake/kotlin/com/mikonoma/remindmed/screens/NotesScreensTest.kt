@@ -136,7 +136,7 @@ class NotesScreensTest : ScreenTest() {
         }
         openApp()
         tap("Meds")
-        tap("Settings")
+        tap("Account and settings")
         see("Scripted can't be used now")
         see(Regex("Notes are read by Scripted Paid.*"))
         tap("Change model")

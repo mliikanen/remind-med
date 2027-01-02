@@ -16,6 +16,7 @@ import com.mikonoma.remindmed.meds.MedItem
 import com.mikonoma.remindmed.meds.MedsState
 import com.mikonoma.remindmed.meds.Proposal
 import com.mikonoma.remindmed.meds.Scan
+import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.ui.MainBar
 import com.mikonoma.remindmed.ui.MedForm
 import com.mikonoma.remindmed.ui.MedsContent
@@ -60,7 +61,25 @@ fun Meds() = RemindMedTheme {
         empty.copy(id = "d", name = "Vitamin D", times = listOf(DraftTime(evening, "2 drops", id = "d"))),
         empty.copy(id = "z", name = "Zinc", pausedUntil = monday.plusDays(7)),
     )
-    MedsContent(MedsState(monday, meds.map { MedItem(it.toMed(), it.toSchedule(), monday.atTime(evening)) }), {}, { MainBar(isToday = false, onSwitch = {}) })
+    MedsContent(
+        MedsState(
+            monday,
+            meds.map {
+                MedItem(it.toMed(), it.toSchedule(), monday.atTime(evening))
+            },
+            account = AccountState.SignedIn("anna@example.com"),
+        ),
+        {},
+        { MainBar(isToday = false, onSwitch = {}) },
+    )
+}
+
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun MedsNeedsUpdate() = RemindMedTheme {
+    val item = MedItem(filledIn.toMed(), filledIn.toSchedule(), monday.atTime(evening))
+    MedsContent(MedsState(monday, listOf(item.copy(needsUpdate = true))), {}, { MainBar(isToday = false, onSwitch = {}) })
 }
 
 @ScreenshotTest

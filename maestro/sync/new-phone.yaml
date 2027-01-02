@@ -1,0 +1,32 @@
+# A new phone gets the other phone's meds when it signs in, and a med that is added later. Signing out removes them.
+appId: com.mikonoma.remindmed.fake.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      otherPhone: "0: add Zinc; 30: add Magnesium"
+- assertVisible: "No meds yet"
+- tapOn: "Sign in with Google"
+- assertVisible: ".*the app's developer can."
+- tapOn: "Sign in with Google"
+- assertVisible: "Signed in as anna@example.com"
+- tapOn: "Close"
+- assertVisible: "Zinc"
+- extendedWaitUntil:
+    visible: "Magnesium"
+    timeout: 40000
+- tapOn: "Meds"
+- tapOn: "Account and settings"
+- tapOn: "Sign out"
+- assertVisible: "Sign out?"
+- tapOn:
+    text: "Sign out"
+    rightOf: "Cancel"
+- assertVisible: "Sign in with Google"
+- tapOn: "Close"
+- assertNotVisible: "Zinc"
+- tapOn: "Today"
+- assertVisible: "No meds yet"

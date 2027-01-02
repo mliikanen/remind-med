@@ -48,7 +48,7 @@ import org.fuusio.kide.navigation.CollectSideEffects
 import java.time.LocalDateTime
 
 @Composable
-fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: @Composable () -> Unit) {
+fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, onShowAccount: () -> Unit, navigationBar: @Composable () -> Unit) {
     val state by processor.states.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { processor.dispatch(TodayIntent.CheckPhone) }
@@ -57,6 +57,7 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: 
             TodayEffect.AskForNotifications -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             is TodayEffect.ShowSettings -> context.startActivity(effect.problem.settings(context))
             TodayEffect.ShowMedForm -> onAddMed()
+            TodayEffect.ShowAccount -> onShowAccount()
         }
     }
     // Also after coming back from the phone's settings.
@@ -72,19 +73,33 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: 
 @Composable
 internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (reminder, day) = state
-    Scaffold(topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.today)) }) }, bottomBar = navigationBar) { insets ->
+    Scaffold(
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.today)) },
+                actions = { AccountButton(state.account, onClick = { onIntent(TodayIntent.OpenAccount) }) },
+            )
+        },
+        bottomBar = navigationBar,
+    ) { insets ->
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.problems.forEach { ProblemCard(it, onFix = { onIntent(TodayIntent.Fix(it)) }) }
+            if (state.needsUpdate) UpdateCard()
             if (reminder.doses.isNotEmpty()) {
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineMedium)
                 ReminderStatus(reminder)
                 DueMeds(reminder, onAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) })
                 if (reminder.isRinging) SnoozeButton(reminder, onSnooze = { onIntent(TodayIntent.Snooze) })
             } else if (day != null) {
-                if (day.hasMeds) NothingDue(reminder, day) else NoMeds(onAddMed = { onIntent(TodayIntent.AddMed) })
+                if (day.hasMeds) {
+                    NothingDue(reminder, day)
+                } else {
+                    NoMeds(onAddMed = { onIntent(TodayIntent.AddMed) })
+                    if (state.isSignInOffered) SignInOffer(onSignIn = { onIntent(TodayIntent.OpenAccount) })
+                }
             }
             day?.groups?.forEach { Doses(it.rings, it.doses) }
         }
@@ -108,6 +123,12 @@ fun NoMeds(onAddMed: () -> Unit) {
     Text(stringResource(R.string.no_meds), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.no_meds_text), style = MaterialTheme.typography.bodyLarge)
     LargeButton(stringResource(R.string.add_med), onAddMed)
+}
+
+@Composable
+private fun SignInOffer(onSignIn: () -> Unit) {
+    Text(stringResource(R.string.sign_in_offer), style = MaterialTheme.typography.bodyLarge)
+    TextButton(onSignIn) { Text(stringResource(R.string.sign_in)) }
 }
 
 /** Doses of the day that ring together. */
@@ -154,6 +175,11 @@ private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
             TextButton(onFix, Modifier.align(Alignment.End), colors = buttonColors) { Text(stringResource(R.string.fix)) }
         }
     }
+}
+
+@Composable
+private fun UpdateCard() = Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
+    Text(stringResource(R.string.needs_update), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
 }
 
 /** Why notifications are needed, shown before Android asks for them. */

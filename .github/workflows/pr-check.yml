@@ -35,6 +35,12 @@ jobs:
           restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testFakeDebugUnitTest :noteparser:test
+      # Who can read which data in the account's database, and the app's use of it. Downloads Firebase's emulators, and never touches the
+      # real project.
+      - name: Firestore
+        run: scripts/test-firestore.sh
+        env:
+          FIREBASE: npx --yes firebase-tools@15.31.0
       # With screenshots of the screen tests that failed, and what differs in the screenshot tests: open
       # build/reports/roborazzi/fakeDebug/index.html.
       - name: Keep the report of failed tests

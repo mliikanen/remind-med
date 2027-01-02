@@ -32,7 +32,7 @@ class SettingsProcessorTest {
 
     private val careless = Model("careless", "Careless 1", Verdict.NOT_RECOMMENDED, flaw = Flaw.WRONG_DAYS)
 
-    private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting, app.labels).apply {
+    private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting, app.labels, app.accounts).apply {
         dispatch(SettingsIntent.Show)
     }
 

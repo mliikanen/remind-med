@@ -14,6 +14,7 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.firebaseAppDistribution)
+    alias(libs.plugins.googleServices)
 }
 
 // The version comes from git and is never edited by hand: the number of commits, and the commit itself.
@@ -159,6 +160,9 @@ roborazzi {
 }
 
 // Two stores, split by sensitivity (design decision 7).
+// The fake app has no account of its own in Firebase, and no google-services.json.
+tasks.matching { it.name.startsWith("processFake") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }
+
 sqldelight {
     databases {
         create("AlarmDatabase") {
@@ -190,6 +194,14 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.mlkit.text)
+    implementation(libs.androidx.work)
+    "productionImplementation"(platform(libs.firebase.bom))
+    "productionImplementation"(libs.firebase.auth)
+    "productionImplementation"(libs.firebase.firestore)
+    "productionImplementation"(libs.androidx.credentials)
+    "productionImplementation"(libs.androidx.credentials.play)
+    "productionImplementation"(libs.googleid)
+    "productionImplementation"(libs.kotlinx.coroutines.play)
     implementation(libs.sqldelight.android.driver)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
@@ -200,6 +212,7 @@ dependencies {
     testImplementation(libs.roborazzi.previews)
     testImplementation(libs.composable.preview.scanner)
     testImplementation(libs.kide.test)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.sqldelight.sqlite.driver)
 }

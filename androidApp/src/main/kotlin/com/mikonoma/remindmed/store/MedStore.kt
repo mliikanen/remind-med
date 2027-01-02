@@ -33,6 +33,11 @@ class MedStore(driver: SqlDriver) {
         med.amounts.forEach { (time, amount) -> queries.insertAmount(med.id.value, med.revision, time.toString(), amount) }
     }
 
+    /** Keeps what [dose] was called on the phone where it was answered. */
+    fun setDetails(dose: DoseId, details: DoseDetails) {
+        queries.replaceDetails(dose.med.value, dose.planned.toString(), details.name, details.amount)
+    }
+
     /** Deletes everything that the [schedules] don't name. */
     fun deleteOthers(schedules: List<Schedule>) = queries.transaction {
         val revisions = schedules.revisions()
@@ -40,6 +45,12 @@ class MedStore(driver: SqlDriver) {
             queries.deleteMed(it.id.value, it.revision)
             queries.deleteAmounts(it.id.value, it.revision)
         }
+    }
+
+    fun clear() = queries.transaction {
+        queries.deleteAllMeds()
+        queries.deleteAllAmounts()
+        queries.deleteAllDetails()
     }
 
     private fun allRevisions(): List<Med> = queries.transactionWithResult {
@@ -83,9 +94,15 @@ class MedStore(driver: SqlDriver) {
             .executeAsList().toMap()
         val meds = meds(state.schedules).associateBy { it.id }
         val current = state.doses.map { it.id }.filter { it.med in meds }.associateWith { dose ->
-            val med = meds.getValue(dose.med)
-            DoseDetails(med.name, med.amounts[dose.planned.toLocalTime()].orEmpty())
+            meds.getValue(dose.med).detailsAt(dose)
         }
         current + kept
     }
+
+    /** The same for one [dose], however old. Null if it wasn't kept and the med is gone. */
+    fun detailsOf(dose: DoseId, schedules: List<Schedule>): DoseDetails? =
+        queries.selectDetailsOf(dose.med.value, dose.planned.toString(), ::DoseDetails).executeAsOneOrNull()
+            ?: meds(schedules.filter { it.med == dose.med }).singleOrNull()?.detailsAt(dose)
 }
+
+private fun Med.detailsAt(dose: DoseId) = DoseDetails(name, amounts[dose.planned.toLocalTime()].orEmpty())

@@ -18,13 +18,24 @@ import com.mikonoma.remindmed.notes.SavedSetup
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.MedStore
+import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
+import com.mikonoma.remindmed.sync.AccountPhotos
+import com.mikonoma.remindmed.sync.AccountStatus
+import com.mikonoma.remindmed.sync.Accounts
+import com.mikonoma.remindmed.sync.Sync
+import com.mikonoma.remindmed.sync.WorkManagerJobs
+import com.mikonoma.remindmed.sync.account
+import com.mikonoma.remindmed.sync.cloud
+import com.mikonoma.remindmed.sync.fetchPhoto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -36,17 +47,21 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
     /** Null until the phone is first unlocked after a restart. */
     val meds = MutableStateFlow(if (context.getSystemService(UserManager::class.java).isUserUnlocked) openMeds() else null)
 
+    private val alarms = AndroidSqliteDriver(AlarmDatabase.Schema, readableBeforeUnlock, "alarm.db")
+
     val engine = ReminderEngine(
-        AlarmStore(AndroidSqliteDriver(AlarmDatabase.Schema, readableBeforeUnlock, "alarm.db")),
+        AlarmStore(alarms),
         AndroidAlarmDevice(context),
         rules = { ReminderRules(alarmTiming(readableBeforeUnlock)) },
         now = now,
         zone = zone,
     )
 
+    private val syncStore = SyncStore(alarms)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope, now, zone) }
+    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope, now, zone, syncStore.newerMeds) }
 
     private val savedSetup by lazy { SavedSetup(Preferences(context), KeystoreCipher()) }
 
@@ -59,6 +74,36 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
     val connecting by lazy { Connecting(noteEngines, engineSettings, savedSetup, parser, now = now) }
 
     val labels by lazy { LabelReader(File(context.cacheDir, "labels"), recognizer(), MedRegister { context.assets.open("med-register.tsv") }) }
+
+    /** Null until the phone is first unlocked: Firebase and WorkManager can't be used before that. */
+    val accounts: Accounts? get() = if (meds.value == null) null else unlockedAccounts
+
+    /** Screens that need it only open once the phone has been unlocked. */
+    val accountsOnScreen: Accounts get() {
+        // The screen may open before the app is told of it.
+        onUnlocked()
+        return unlockedAccounts
+    }
+
+    private val unlockedAccounts by lazy {
+        val names = checkNotNull(meds.value)
+        val cloud = cloud(context)
+        val sync = Sync(cloud, syncStore, engine, names, now, reminders::editNow)
+        val account = account(context)
+        val status = AccountStatus(account, syncStore, engine, names, sync, AccountPhotos(File(context.cacheDir, "account"), ::fetchPhoto), zone)
+        Accounts(account, cloud, syncStore, engine, sync, status, WorkManagerJobs(context), scope, now, zone)
+    }
+
+    /** Off the main thread, and only after the alarms are up to date. */
+    fun startSync() {
+        scope.launch { accounts?.start() }
+    }
+
+    /** Hears of changes at once while it runs, from when the phone has been unlocked. */
+    suspend fun followAccount() = withContext(Dispatchers.Default) {
+        meds.first { it != null }
+        accounts?.sync?.follow()
+    }
 
     val phone: Phone by lazy { AndroidPhone(context) }
 

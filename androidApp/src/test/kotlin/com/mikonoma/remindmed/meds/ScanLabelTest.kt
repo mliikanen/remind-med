@@ -65,7 +65,7 @@ class ScanLabelTest {
         assertEquals("Testamed 20 mg" to "2 tablettia aamulla", form.draft.name to form.draft.note)
         assertTrue(form.done.isNameFilledIn)
         assertEquals(emptyList(), sent)
-        assertEquals(listOf("Iron"), MedsProcessor(app.reminders).apply { dispatch(MedsIntent.Show) }.state.meds.map { it.med.name })
+        assertEquals(listOf("Iron"), MedsProcessor(app.reminders, app.accounts).apply { dispatch(MedsIntent.Show) }.state.meds.map { it.med.name })
         assertEquals(emptyList(), app.photos.list().orEmpty().toList())
     }
 

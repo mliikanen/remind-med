@@ -66,11 +66,7 @@ internal fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navig
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.meds)) },
-                actions = {
-                    IconButton(onClick = { onIntent(MedsIntent.OpenSettings) }) {
-                        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
-                    }
-                },
+                actions = { AccountButton(state.account, onClick = { onIntent(MedsIntent.OpenSettings) }) },
             )
         },
         bottomBar = navigationBar,
@@ -122,8 +118,9 @@ private fun MedCard(item: MedItem, today: LocalDate, onIntent: (MedsIntent) -> U
                 Text(item.med.name, style = MaterialTheme.typography.titleLarge)
                 Text(words.schedule(item.schedule), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(words.status(item.schedule, item.next), style = MaterialTheme.typography.titleSmall)
+                if (item.needsUpdate) Text(stringResource(R.string.med_needs_update), color = MaterialTheme.colorScheme.error)
             }
-            MedMenu(item, today, onIntent)
+            if (!item.needsUpdate) MedMenu(item, today, onIntent)
         }
     }
 }

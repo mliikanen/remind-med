@@ -39,12 +39,13 @@ fun registerScreens(graph: AppGraph) = listOf(
 class TodayNavKey(private val graph: AppGraph) : ScreenNavKey<TodayProcessor> {
     override val serialKey = "today"
 
-    override fun createProcessor() = TodayProcessor(graph.reminders, graph.phone)
+    override fun createProcessor() = TodayProcessor(graph.reminders, graph.phone, graph.accountsOnScreen)
 
     override val screen: @Composable (ScreenContext<TodayProcessor>) -> Unit = { context ->
         TodayScreen(
             context.processor,
             onAddMed = { ifOnTop(context) { navigateTo(MedFormNavKey(graph, null)) } },
+            onShowAccount = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
             navigationBar = { MainBar(isToday = true) { ifOnTop(context) { navigateTo(MedsNavKey(graph)) } } },
         )
     }
@@ -61,7 +62,7 @@ class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
 
     override val stateSerializer get() = MedsState.serializer()
 
-    override fun createProcessor() = MedsProcessor(graph.reminders)
+    override fun createProcessor() = MedsProcessor(graph.reminders, graph.accountsOnScreen)
 
     override val screen: @Composable (ScreenContext<MedsProcessor>) -> Unit = { context ->
         MedsScreen(
@@ -111,13 +112,14 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
 class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcessor> {
     override val serialKey = "settings"
 
-    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting, graph.labels)
+    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting, graph.labels, graph.accountsOnScreen)
 
     override val screen: @Composable (ScreenContext<SettingsProcessor>) -> Unit = { context ->
         SettingsScreen(
             context.processor,
             onClose = { ifOnTop(context) { onBack() } },
             onShowModels = { ifOnTop(context) { navigateTo(ModelsNavKey(graph)) } },
+            onSignIn = { activity -> graph.accountsOnScreen.signIn(activity) },
         )
     }
 

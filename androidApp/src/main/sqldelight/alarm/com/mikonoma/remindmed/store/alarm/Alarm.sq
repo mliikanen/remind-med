@@ -6,7 +6,8 @@ CREATE TABLE schedule (
     startDay TEXT NOT NULL,
     endDay TEXT,
     pausedUntil TEXT,
-    waitAfter INTEGER
+    waitAfter INTEGER,
+    editedAt INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE doseTime (
@@ -24,6 +25,7 @@ CREATE TABLE dose (
     answeredAt INTEGER,
     rings TEXT,
     waitAfter INTEGER,
+    waitFrom INTEGER,
     PRIMARY KEY (med, planned)
 );
 
@@ -44,7 +46,7 @@ selectTimes:
 SELECT * FROM doseTime ORDER BY time;
 
 replaceSchedule:
-INSERT OR REPLACE INTO schedule(med, revision, days, startDay, endDay, pausedUntil, waitAfter) VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO schedule(med, revision, days, startDay, endDay, pausedUntil, waitAfter, editedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 insertTime:
 INSERT INTO doseTime(id, med, time, effectiveFrom) VALUES (?, ?, ?, ?);
@@ -62,7 +64,7 @@ selectPlannedUntil:
 SELECT planned FROM dose WHERE med = ? AND planned <= :until;
 
 replaceDose:
-INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter) VALUES (?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter, waitFrom) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 deleteDose:
 DELETE FROM dose WHERE med = ? AND planned = ?;

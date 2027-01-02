@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.reminder
 
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -61,6 +62,8 @@ data class Schedule(
     val waitAfter: Duration? = null,
     /** Which saved name and amounts belong to this schedule. They are in another store, so this is what ties them together. */
     val revision: String = "",
+    /** When the user last changed it, or the med it belongs to. Between phones, the later edit counts. */
+    val editedAt: Instant = Instant.EPOCH,
 ) {
     fun isPaused(today: LocalDate) = pausedUntil != null && pausedUntil > today
 
@@ -80,7 +83,7 @@ data class Schedule(
     fun replacing(old: Schedule?, doses: List<Dose>, now: LocalDateTime): Schedule {
         val today = now.toLocalDate()
         val known = doses.mapTo(mutableSetOf()) { it.id }
-        val isOnSameDays = old != null && copy(times = old.times, revision = old.revision) == old
+        val isOnSameDays = old != null && copy(times = old.times, revision = old.revision, editedAt = old.editedAt) == old
         return copy(
             times = times.map { time ->
                 val before = old?.times?.find { it.id == time.id }
@@ -97,7 +100,13 @@ data class Schedule(
         )
     }
 
+    /** Edited at [now], or right after the change [before] if that came from a phone whose clock is ahead. */
+    fun editedAt(now: Instant, before: Instant?) = copy(editedAt = maxOf(now, before?.plusMillis(1) ?: now))
+
     fun resumed(now: LocalDateTime) = copy(pausedUntil = null, times = times.map { it.copy(effectiveFrom = maxOf(now, it.effectiveFrom)) })
+
+    /** Without the doses planned before [moment]. */
+    fun notBefore(moment: LocalDateTime) = copy(times = times.map { it.copy(effectiveFrom = maxOf(moment, it.effectiveFrom)) })
 
     /** Brings back to [now] what was set while the clock was ahead. */
     fun corrected(now: LocalDateTime) =

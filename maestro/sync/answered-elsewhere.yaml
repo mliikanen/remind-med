@@ -1,0 +1,31 @@
+# The phone rings, and goes quiet when the dose is taken on another phone. Maestro counts a timeout from the last tap or key.
+appId: com.mikonoma.remindmed.fake.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+    arguments:
+      reminders: "25: Iron"
+      otherPhone: "34: take Iron"
+- tapOn: "Meds"
+- tapOn: "Account and settings"
+- tapOn: "Sign in with Google"
+- assertVisible: "Signed in as anna@example.com"
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Or press the volume.*"
+    timeout: 35000
+- assertVisible: "Iron"
+- extendedWaitUntil:
+    notVisible: "Or press the volume.*"
+    timeout: 50000
+- launchApp:
+    stopApp: false
+    permissions:
+      all: unset
+      notifications: allow
+- assertVisible: "Today"
+- assertVisible: "Nothing due"
+- assertVisible: "Taken"

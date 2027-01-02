@@ -93,7 +93,7 @@ internal fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInte
                 navigationIcon = {
                     IconButton(onClick = { onIntent(MedFormIntent.Leave) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
                 },
-                actions = { TextButton(onClick = { onIntent(MedFormIntent.Save) }) { Text(stringResource(R.string.save)) } },
+                actions = { TextButton(onClick = { onIntent(MedFormIntent.Save) }, enabled = !state.needsUpdate) { Text(stringResource(R.string.save)) } },
             )
         },
     ) { insets ->
@@ -106,6 +106,7 @@ internal fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormInte
                 .padding(bottom = insets.calculateBottomPadding()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            if (state.needsUpdate) Text(stringResource(R.string.med_needs_update), color = MaterialTheme.colorScheme.error)
             LabelSection(state, onIntent)
             NameField(draft.name, highlights.of(Field.NAME), isMissing = DraftProblem.NO_NAME in state.problems) { onChange(draft.copy(name = it)) }
             NoteSection(draft, state, rememberWords(today), onChange, onIntent)

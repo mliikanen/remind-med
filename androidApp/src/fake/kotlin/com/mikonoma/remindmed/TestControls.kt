@@ -9,6 +9,11 @@ import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.reminder.Timing
 import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.Med
+import com.mikonoma.remindmed.sync.OtherPhone
+import com.mikonoma.remindmed.sync.scriptedAccounts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -26,6 +31,7 @@ private val LENGTHS = listOf("ringSeconds", "pauseSeconds", "snoozeSeconds", "la
  * - `reminders`: adds meds due once, in seconds from now, which may be in the past: `"-600: Iron; 8: Vitamin D, Magnesium"`. A med with
  *   a number, as in `"8: Thyroxine/20"`, is taken on its own, and others wait that many seconds after it. Meds due at different seconds
  *   are only grouped if `groupSeconds` is given too.
+ * - `otherPhone`: what another phone with the scripted account does, in seconds from now: `"5: add Zinc; 30: take Iron"`.
  */
 fun applyTestControls(context: Context, graph: AppGraph, intent: Intent) {
     val reminders = intent.getStringExtra("reminders")
@@ -33,6 +39,9 @@ fun applyTestControls(context: Context, graph: AppGraph, intent: Intent) {
     preferences.edit(commit = true) {
         if (reminders != null) putInt(GROUP, 0)
         LENGTHS.filter(intent::hasExtra).forEach { putInt(it, intent.getIntExtra(it, 0)) }
+    }
+    intent.getStringExtra("otherPhone")?.let { script ->
+        CoroutineScope(Dispatchers.Default).launch { OtherPhone(scriptedAccounts, graph.now, graph.zone).act(script) }
     }
     val now = graph.now().local(graph.zone()).truncatedTo(ChronoUnit.SECONDS)
     // In turn with the app's own changes.

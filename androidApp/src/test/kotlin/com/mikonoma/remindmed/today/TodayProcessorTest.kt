@@ -39,7 +39,7 @@ class TodayProcessorTest {
             isAhead = false
         }
     }
-    private val processor by lazy { TodayProcessor(app.reminders, phone) }
+    private val processor by lazy { TodayProcessor(app.reminders, phone, app.accounts) }
 
     private fun states() = processor.state.day?.groups.orEmpty().flatMap { it.doses }.associate { it.name to it.state }
 
@@ -107,7 +107,7 @@ class TodayProcessorTest {
     fun `pausing a med that rings ends the alarm, and the dose is skipped`() {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
-        MedsProcessor(app.reminders).apply {
+        MedsProcessor(app.reminders, app.accounts).apply {
             dispatch(MedsIntent.Show)
             dispatch(MedsIntent.Ask(MedQuestion.Pause(MedId("Iron"), "Iron")))
             dispatch(MedsIntent.Confirm)

@@ -5,6 +5,7 @@ import com.mikonoma.remindmed.meds.Overview
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Timing
 import com.mikonoma.remindmed.store.MedStore
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -38,6 +40,8 @@ class Reminders(
     private val scope: CoroutineScope,
     private val now: () -> Instant,
     private val zone: () -> ZoneId,
+    /** Those that can only be changed with a newer version of the app. */
+    private val newerMeds: StateFlow<Set<MedId>>,
     /** Runs one thing at a time. */
     private val edits: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
 ) {
@@ -54,7 +58,9 @@ class Reminders(
     val reminder: StateFlow<ReminderView> = combine(engine.state, meds, ::view)
         .stateIn(scope, SharingStarted.Eagerly, view(engine.state.value, meds.value))
 
-    private val latestOverview = combine(engine.state, meds, edited, minutes()) { state, meds, _, _ -> meds?.let { overview(state, it) } }
+    private val latestOverview = combine(engine.state, meds, newerMeds, edited, minutes()) { state, meds, newer, _, _ ->
+        meds?.let { overview(state, it, newer) }
+    }
         .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     /** What the day and the meds look like, from when that is known, kept up to date. */
@@ -72,11 +78,19 @@ class Reminders(
         }
     }
 
+    /** The same, and waits until it is done. */
+    suspend fun editNow(change: MedEditor.() -> Unit) {
+        withContext(edits) {
+            MedEditor(engine, meds.value ?: return@withContext).change()
+            edited.update { it + 1 }
+        }
+    }
+
     private fun view(state: AlarmState, meds: MedStore?) = state.toView(meds?.detailsOf(state), timing().snoozeStep)
 
-    private fun overview(state: AlarmState, meds: MedStore): Overview {
+    private fun overview(state: AlarmState, meds: MedStore, newer: Set<MedId>): Overview {
         val details = meds.detailsOf(state)
-        return Overview(state, meds.meds(state.schedules), details, timing().group, now(), zone())
+        return Overview(state, meds.meds(state.schedules), details, timing().group, now(), zone(), newer)
     }
 
     /** Now, and at the start of each minute, so that a screen left open follows the clock into the next day. */

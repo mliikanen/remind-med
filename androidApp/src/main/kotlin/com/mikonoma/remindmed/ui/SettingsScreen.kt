@@ -1,5 +1,7 @@
 package com.mikonoma.remindmed.ui
 
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,22 +46,27 @@ import com.mikonoma.remindmed.settings.SettingsEffect
 import com.mikonoma.remindmed.settings.SettingsIntent
 import com.mikonoma.remindmed.settings.SettingsProcessor
 import com.mikonoma.remindmed.settings.SettingsState
+import com.mikonoma.remindmed.sync.AccountState
 import org.fuusio.kide.navigation.CollectSideEffects
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowModels: () -> Unit) {
+fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowModels: () -> Unit, onSignIn: (Activity) -> Unit) {
+    val activity = LocalActivity.current
     val context = LocalContext.current
     val state by processor.states.collectAsStateWithLifecycle()
     CollectSideEffects(processor) { effect ->
         when (effect) {
             SettingsEffect.Close -> onClose()
             SettingsEffect.ShowModels -> onShowModels()
+            SettingsEffect.AskGoogle -> activity?.let(onSignIn)
             is SettingsEffect.OpenPage -> context.openPage(effect.url)
         }
     }
     LaunchedEffect(processor) { processor.dispatch(SettingsIntent.Show) }
     Settings(state, processor::dispatch)
+    val losesChanges = (state.account as? AccountState.SignedIn)?.wouldLoseChanges == true
+    if (state.isSigningOut || losesChanges) SignOutDialog(losesChanges, processor::dispatch)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +88,7 @@ internal fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) 
             Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            state.account?.let { AccountSection(it, onIntent) }
             Services(choice, onIntent)
             choice.current?.let { Service(it, state.connecting, onIntent) }
             Scanning(state.registerDate)

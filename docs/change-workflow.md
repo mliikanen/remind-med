@@ -4,7 +4,8 @@
 
 1. Branch from an up-to-date `main`: `change/<name>`, where `<name>` is the OpenSpec change when there is one.
 2. Propose the change there (`/opsx:propose`), then push and open a **draft** pull request.
-3. Implement it (`/opsx:apply`). Before marking it ready, run the checks below and the Maestro areas it touches.
+3. Implement it (`/opsx:apply`). Before marking it ready, run the checks below. Run the Maestro areas it affects if the
+   change calls for it (`test-strategy.md`, "When to run Maestro").
    If it changes how the app looks, the screenshot tests fail. Look at the differences, take new pictures
    (`./gradlew :androidApp:recordRoborazziFakeDebug`), commit and push them, and put the table that
    `scripts/screenshot-table.sh` prints in the description: before and after, for every picture that changed. For a look
@@ -37,7 +38,7 @@ released is described in `docs/`.
 | `change-archived` | No change is left unarchived (`scripts/ci/change-archived.sh`). Passes on a draft | Yes |
 | `release-notes` | Shows in its summary what merging would publish | No |
 
-Maestro isn't run in CI. Run it locally.
+Maestro isn't run in CI. Run it locally when a change calls for it.
 
 ## GitHub settings
 
