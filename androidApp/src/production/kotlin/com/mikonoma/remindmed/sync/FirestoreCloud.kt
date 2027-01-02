@@ -59,25 +59,28 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
     }
 
     override suspend fun send(user: String, med: SharedMed) =
-        meds(user).document(med.id.value).replaceIf(med.toDocument()) { saved -> (saved.getLong("editedAt") ?: 0) < med.editedAt.toEpochMilli() }
+        meds(user).document(med.id.value).replaceIf(med.toDocument(), { it.toMed() }) { saved -> saved.editedAt < med.editedAt }
 
-    override suspend fun send(user: String, dose: SharedDose) {
+    override suspend fun send(user: String, dose: SharedDose): Boolean {
         val id = "${dose.dose.id.med.value}_${dose.dose.id.planned}"
-        doses(user).document(id).replaceIf(dose.toDocument()) { saved ->
-            val answeredAt = dose.dose.answeredAt?.toEpochMilli()
-            answeredAt != null && (saved.getLong("answeredAt") ?: -1) < answeredAt
+        return doses(user).document(id).replaceIf(dose.toDocument(), { it.toDose() }) { saved ->
+            val (answeredAt, before) = dose.dose.answeredAt to saved.dose.answeredAt
+            answeredAt != null && (before == null || before < answeredAt)
         }
     }
 
-    private suspend fun DocumentReference.replaceIf(document: Map<String, Any?>, isLater: (DocumentSnapshot) -> Boolean) {
+    /** False if what is there can't be read. */
+    private suspend fun <T : Any> DocumentReference.replaceIf(document: Map<String, Any?>, read: (DocumentSnapshot) -> T?, isLater: (T) -> Boolean): Boolean =
         telling {
             database.runTransaction { transaction ->
-                val saved = transaction.get(this)
-                if (!saved.exists() || isLater(saved)) transaction.set(this, document + (CHANGED_AT to FieldValue.serverTimestamp()))
-                null
+                val there = transaction.get(this)
+                val saved = if (there.exists()) read(there) else null
+                if (!there.exists() || (saved != null && isLater(saved))) {
+                    transaction.set(this, document + (CHANGED_AT to FieldValue.serverTimestamp()))
+                }
+                !there.exists() || saved != null
             }.await()
         }
-    }
 
     private fun meds(user: String) = database.collection("users").document(user).collection("meds")
 
@@ -88,9 +91,13 @@ private fun CollectionReference.changedAfter(since: Instant?): Query = if (since
 
 private class Read<T>(val items: List<T>, val hasUnreadable: Boolean, val until: Instant?)
 
-private fun QuerySnapshot.toMeds() = read { it.data.orEmpty().toSharedMed(it.id) }
+private fun DocumentSnapshot.toMed() = data.orEmpty().toSharedMed(id)
 
-private fun QuerySnapshot.toDoses() = read { it.data.orEmpty().toSharedDose() }
+private fun DocumentSnapshot.toDose() = data.orEmpty().toSharedDose()
+
+private fun QuerySnapshot.toMeds() = read { it.toMed() }
+
+private fun QuerySnapshot.toDoses() = read { it.toDose() }
 
 private fun <T : Any> QuerySnapshot.read(item: (DocumentSnapshot) -> T?): Read<T> {
     val items = documents.mapNotNull(item)

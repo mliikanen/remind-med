@@ -42,8 +42,9 @@ class Sync(
         val changes = cloud.changes(member.user, member.seen)
         needsUpdate = changes.hasUnreadable
         takeIn(member.user, changes)
-        send(member.user)
-        if (!changes.hasUnreadable) onUpToDate(member.user)
+        val isAllSent = send(member.user)
+        if (!isAllSent) needsUpdate = true
+        if (isAllSent && !changes.hasUnreadable) onUpToDate(member.user)
     }
 
     /**
@@ -108,19 +109,22 @@ class Sync(
         isCleared
     }
 
-    private suspend fun send(user: String) {
+    /** False if something has to wait here until the app is updated, as it would replace what this version can't read. */
+    private suspend fun send(user: String): Boolean {
         var last = 0L
+        var isAllSent = true
         while (true) {
             // Looked up one by one: signing out meanwhile ends this, and never looks like deleted meds.
             val next = storing.withLock {
-                if (member()?.user != user) return
+                if (member()?.user != user) return isAllSent
                 store.unsentAfter(last)?.let { Triple(it, med(it), dose(it)) }
-            } ?: return
+            } ?: return isAllSent
             val (unsent, med, dose) = next
             last = unsent.entry
-            if (med != null) cloud.send(user, med)
-            if (dose != null) cloud.send(user, dose)
+            val isSent = (med == null || cloud.send(user, med)) && (dose == null || cloud.send(user, dose))
+            isAllSent = isAllSent && isSent
             // A med that is being edited right now is listed again by the edit.
+            if (!isSent) continue
             if (med != null || unsent.planned != null) store.remove(unsent)
         }
     }

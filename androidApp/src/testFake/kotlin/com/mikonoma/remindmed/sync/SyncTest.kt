@@ -343,6 +343,25 @@ class SyncTest {
     }
 
     @Test
+    fun `an edit waits here while the account has a newer version's med, and the rest is sent`() {
+        bothHaveIron()
+        a.cloud.newer += IRON
+        a.save(IRON, "20:00")
+        a.save(ZINC, "12:00")
+        a.sync()
+        assertTrue(a.sync.needsUpdate)
+        assertEquals(listOf(IRON), a.store.unsent().map { it.med })
+        b.sync()
+        assertEquals(listOf("08:00"), b.times(IRON))
+        assertEquals(listOf("12:00"), b.times(ZINC))
+        a.cloud.newer.clear()
+        syncAll()
+        assertFalse(a.sync.needsUpdate)
+        assertFalse(a.store.hasUnsent)
+        assertEquals(listOf("20:00"), b.times(IRON))
+    }
+
+    @Test
     fun `saving a form after a deletion from a phone whose clock is ahead brings the med back`() {
         bothHaveIron()
         now = at("07:30")

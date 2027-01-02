@@ -46,9 +46,12 @@ interface Cloud {
     /** The same, and then each change as it comes. */
     fun follow(user: String, since: Seen = Seen()): Flow<Changes>
 
-    /** Saves [med], unless the account has an edit that is as late or later. */
-    suspend fun send(user: String, med: SharedMed)
+    /**
+     * Saves [med], unless the account has an edit that is as late or later. False if what is there can be read only by a newer version of
+     * the app, which is never replaced.
+     */
+    suspend fun send(user: String, med: SharedMed): Boolean
 
-    /** Saves [dose], unless the account has an answer that is as late or later. One that was missed never replaces anything. */
-    suspend fun send(user: String, dose: SharedDose)
+    /** Saves [dose], unless the account has an answer that is as late or later. One that was missed never replaces anything. False as for a med. */
+    suspend fun send(user: String, dose: SharedDose): Boolean
 }

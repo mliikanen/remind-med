@@ -67,6 +67,16 @@ class FirestoreCloudTest : CloudTest() {
     }
 
     @Test
+    fun `what can't be read is never replaced`() {
+        runBlocking {
+            val newer = FirebaseFirestore.getInstance(app).document("users/$user/meds/${med().id.value}")
+            newer.set(mapOf("editedAt" to 1L, "changedAt" to Timestamp.now(), "new" to "kept")).await()
+            assertEquals(false, cloud.send(user, med()))
+            assertEquals("kept", newer.get().await().getString("new"))
+        }
+    }
+
+    @Test
     fun `who follows from before it is online gets what the cache had, once the server confirms it`() = runBlocking {
         val database = FirebaseFirestore.getInstance(app)
         cloud.send(user, med())

@@ -54,6 +54,13 @@ The system SHALL send each change as soon as there is a connection, also if the 
 - **WHEN** the user answers a reminder offline, closes the app, and the phone gets a connection
 - **THEN** the answer reaches the account without the app being opened
 
+### Requirement: Newer data is never replaced
+The system SHALL NOT replace anything in the account that only a newer version of the app can read. A change to it SHALL wait on the phone until the app is updated, while other changes are sent, and the system SHALL ask to update the app.
+
+#### Scenario: Edit on an older version
+- **WHEN** the account has a med that a newer version has saved, and the user edits that med on a phone with an older version
+- **THEN** the account's med stays as it is, the edit counts on that phone, and the system asks to update the app
+
 ### Requirement: Phones check for changes by themselves
 A signed-in phone SHALL get changes while its app is open or it is ringing, and otherwise about once an hour when Android allows it and there is a connection.
 

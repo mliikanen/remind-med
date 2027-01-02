@@ -48,6 +48,9 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     /** Whether the account has something from a newer version of the app. */
     var hasUnreadable = false
 
+    /** The IDs of those meds and doses that a newer version has saved. */
+    val newer = mutableSetOf<Any>()
+
     /** Runs before each send, such as a wait for a slow connection. */
     var onSend: suspend () -> Unit = {}
 
@@ -60,16 +63,20 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     override fun follow(user: String, since: Seen): Flow<Changes> = combine(accounts.time, connection) { _, problem -> problem }
         .filter { it != CloudException.Problem.UNREACHABLE }.map { changes(user, since) }
 
-    override suspend fun send(user: String, med: SharedMed) {
+    override suspend fun send(user: String, med: SharedMed): Boolean {
         onSend()
         check()
+        if (med.id in newer) return false
         accounts.save(accounts.meds, user to med.id, med) { saved -> med.editedAt > saved.editedAt }
+        return true
     }
 
-    override suspend fun send(user: String, dose: SharedDose) {
+    override suspend fun send(user: String, dose: SharedDose): Boolean {
         onSend()
         check()
+        if (dose.dose.id in newer) return false
         accounts.save(accounts.doses, user to dose.dose.id, dose) { saved -> isLater(dose.dose.answeredAt, saved.dose.answeredAt) }
+        return true
     }
 
     private fun isLater(answer: Instant?, saved: Instant?) = answer != null && (saved == null || answer > saved)
