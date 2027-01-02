@@ -4,6 +4,8 @@
 
 The app records every dose as taken, skipped or missed and keeps it, but shows only today's. There is no way to see whether yesterday's evening dose was taken, or how the last weeks went (#11).
 
+The calendar is an overview for the user: at a glance it shows how regularly the meds have been taken, which helps to keep that up. Going through the days with somebody else, such as a caretaker, is easier from a list, which is a change of its own (#60).
+
 ## What Changes
 
 - A third main screen, **History**, beside Today and Meds.
@@ -14,6 +16,7 @@ The app records every dose as taken, skipped or missed and keeps it, but shows o
 
 **Out of scope**
 
+- The same history as a list of days (#60).
 - Changing an old answer, such as a missed dose that was taken after all. It needs rules of its own for the other phones and for meds taken on their own.
 - Extra and early doses (#13).
 - Statistics, and exporting or printing the history.

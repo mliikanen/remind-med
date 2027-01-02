@@ -23,7 +23,7 @@ After the app couldn't run, missed doses are recorded for the last 31 days at mo
 
 ### 1. A repository of its own
 
-`History` gives the screen what it needs: `month(month): Flow<MonthRecord>`, with the doses by day and the first month on record. It gets the engine, the meds and a signal that something changed. `Reminders` is about the present and has as many functions as detekt allows.
+`History` gives the screen what it needs: `month(month): Flow<MonthRecord>`, with the doses by day and the first month on record. The list of days (#60) can use the same. It gets the engine, the meds and a signal that something changed. `Reminders` is about the present and has as many functions as detekt allows.
 
 The signal is the engine's state together with the counter that `Reminders` raises after each edit. The state alone isn't enough: old doses from another phone are saved without changing it.
 
@@ -38,6 +38,8 @@ One query gets the doses planned in a month, the other the first planned day. Th
 ### 3. What a day's mark means
 
 The worst of the day counts: missed, then skipped, then taken. Today has no mark, as it isn't over, and Today shows how it is going. The day is the one that the dose was planned for, as on Today, and not the day it was answered.
+
+Days on which everything was taken have to stand out as a row of the same mark, as that is what the overview is for. The screen doesn't count them or comment on them.
 
 A plain function without Android works out the marks from the doses.
 
