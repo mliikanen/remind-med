@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.mikonoma.remindmed.HistoryMonth
 import com.mikonoma.remindmed.history.HistoryState
+import com.mikonoma.remindmed.history.entries
 import com.mikonoma.remindmed.meds.DoseGroup
 import com.mikonoma.remindmed.meds.DoseItem
 import com.mikonoma.remindmed.meds.DoseState
@@ -83,17 +84,20 @@ fun HistoryLargeText() = History(HistoryState(shown = shown))
 @ScreenshotTest
 @LongLightAndDark
 @Composable
-fun HistoryList() = History(HistoryState(isList = true, shown = shown.copy(days = shown.days.filterKeys { it.dayOfMonth !in 3..4 && it.dayOfMonth != 9 })))
+fun HistoryList() = HistoryList(shown.copy(days = shown.days.filterKeys { it.dayOfMonth !in 3..4 && it.dayOfMonth != 9 }))
 
 @ScreenshotTest
 @Preview(name = "large text", heightDp = LONG, fontScale = 2f)
 @Composable
-fun HistoryListLargeText() = History(HistoryState(isList = true, shown = shown))
+fun HistoryListLargeText() = HistoryList(shown)
 
 @ScreenshotTest
 @LightAndDark
 @Composable
 fun HistoryWithoutDoses() = History(HistoryState(shown = shown.copy(days = emptyMap(), hasDoses = false)))
+
+@Composable
+private fun HistoryList(month: HistoryMonth) = History(HistoryState(isList = true, shown = month, entries = month.entries()))
 
 @Composable
 private fun History(state: HistoryState) = RemindMedTheme { HistoryContent(state, {}, { MainBar(MainScreen.HISTORY, onShow = {}) }) }

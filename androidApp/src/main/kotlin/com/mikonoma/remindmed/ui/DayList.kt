@@ -24,14 +24,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.mikonoma.remindmed.HistoryMonth
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.history.HistoryEntry
 import com.mikonoma.remindmed.history.MedTimes
 import com.mikonoma.remindmed.history.Outcome
-import com.mikonoma.remindmed.history.entries
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.meds.Words
+import java.time.LocalDate
 
 /** The two ways to look at a month. */
 @Composable
@@ -46,13 +45,12 @@ fun CalendarOrList(isList: Boolean, onShow: (isList: Boolean) -> Unit) = SingleC
 
 /** The days of a month to read from top to bottom. */
 @Composable
-fun DayList(shown: HistoryMonth) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val entries = shown.entries()
-    val words = rememberWords(shown.today)
+fun DayList(entries: List<HistoryEntry>, today: LocalDate) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val words = rememberWords(today)
     if (entries.isEmpty()) Text(stringResource(R.string.no_doses_recorded), style = MaterialTheme.typography.bodyLarge)
     entries.forEach { entry ->
         when (entry) {
-            is HistoryEntry.Day -> DayCard(entry, isToday = entry.date == shown.today, words)
+            is HistoryEntry.Day -> DayCard(entry, isToday = entry.date == today, words)
 
             is HistoryEntry.Gap -> Text(
                 stringResource(R.string.no_doses_on, datesText(entry.first, entry.last)),

@@ -25,6 +25,8 @@ data class HistoryState(
     val isList: Boolean = false,
     /** Null until it is known. While another month is read, it is still the one before. */
     @Transient val shown: HistoryMonth? = null,
+    /** The same month as a list of days. */
+    @Transient val entries: List<HistoryEntry> = emptyList(),
     @Transient val account: AccountState = AccountState.SignedOut(),
 ) : ViewState
 

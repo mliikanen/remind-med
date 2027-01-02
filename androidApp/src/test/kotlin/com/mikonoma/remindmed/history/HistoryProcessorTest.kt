@@ -144,6 +144,7 @@ class HistoryProcessorTest {
         processor.dispatch(HistoryIntent.ShowEarlier)
         processor.dispatch(HistoryIntent.ShowAs(isList = true))
         assertEquals(YearMonth.of(2026, 12), shown.month)
+        assertEquals(shown.entries(), processor.state.entries)
         processor.dispatch(HistoryIntent.ShowEarlier)
         processor.dispatch(HistoryIntent.ShowAs(isList = false))
         assertEquals(YearMonth.of(2026, 11), shown.month)

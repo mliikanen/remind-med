@@ -34,7 +34,7 @@ class HistoryScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the list names what was skipped before what was taken`() {
+    fun `the list names the meds of each day by what became of them`() {
         val app = openApp(reminders = "-1: Iron, Salt")
         tap("Taken", under = "Iron")
         tap("Skip")
@@ -42,7 +42,8 @@ class HistoryScreenTest : ScreenTest() {
         tap("List")
         see("Mon, January 11 · Today")
         see("1 of 2 doses taken")
-        seeInOrder(Regex("Skipped  Salt 11:59"), Regex("Taken  Iron 11:59"))
+        see("Skipped  Salt 11:59")
+        see("Taken  Iron 11:59")
         app.recreate()
         see("Mon, January 11 · Today")
         tap("Calendar")

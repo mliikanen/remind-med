@@ -55,6 +55,7 @@ class HistoryProcessor(private val history: History, private val accounts: Accou
 
     private fun HistoryState.showing(month: HistoryMonth) = copy(
         shown = month,
+        entries = month.entries(),
         chosen = when {
             chosen != null && YearMonth.from(chosen) == month.month -> chosen
 

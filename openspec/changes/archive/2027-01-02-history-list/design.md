@@ -37,7 +37,7 @@ Amounts and the times of the answers are left out: with them a day with five med
 
 ### 4. State and intents
 
-- `HistoryState` gets `isList`, which survives a rotation and a restart of the process like the month does.
+- `HistoryState` gets the entries, which the processor works out along with each month, and `isList`, which survives a rotation and a restart of the process like the month does.
 - `ShowAs(isList)` switches, and keeps the month and the chosen day.
 
 History opens on the calendar each time, as that is the user's own everyday view and the list is for now and then. Remembering it would need a saved setting. It can be added if the switch turns out to be a nuisance.

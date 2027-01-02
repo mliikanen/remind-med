@@ -62,7 +62,7 @@ internal fun HistoryContent(state: HistoryState, onIntent: (HistoryIntent) -> Un
             CalendarOrList(state.isList, onShow = { onIntent(HistoryIntent.ShowAs(it)) })
             MonthSwitcher(shown, onEarlier = { onIntent(HistoryIntent.ShowEarlier) }, onLater = { onIntent(HistoryIntent.ShowLater) })
             if (state.isList) {
-                DayList(shown)
+                DayList(state.entries, shown.today)
             } else {
                 val chosen = state.chosen ?: shown.today
                 MonthCalendar(shown, chosen, firstDayOfWeek(), onChoose = { onIntent(HistoryIntent.Choose(it)) })
