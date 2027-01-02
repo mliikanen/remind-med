@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Firebase project
+
+- [ ] 1.1 Set up AI Logic in `remind-med-e8889` with the Gemini Developer API on the free plan, and allow only signed-in users. Verify: a request without a sign-in is refused
+- [ ] 1.2 Register both apps for App Check: Play Integrity without demanding Google Play for the release app, and a debug token for the debug app. Verify: a release-signed trial build gets a token on the Pixel. If that needs a Play Console account, stop and ask the user
+
+## 2. Engines that aren't HTTP
+
+- [ ] 2.1 Split `Engine` into `HttpEngine` and `DirectEngine`, add `Connection.AppAccount`, and let a reading tell where it was made. Verify: existing `noteparser` tests pass, and the saved results aren't outdated
+- [ ] 2.2 Keep the earlier service chosen when there are several. Verify: `EngineSettingsTest` for a phone with a key for OpenRouter and nothing saved as chosen, and for one without any
+- [ ] 2.3 Update `docs/adding-an-engine.md` for the new kind, and with the terms of Gemini and what must change before others use the app
+
+## 3. The Gemini engine
+
+- [ ] 3.1 Add `GeminiEngine` with `OnlineModel` and `PhoneModel`. Verify: unit tests without Android for signed in, signed out, offline, busy, timed out, refused answer, only on the phone, and no model on the phone, each also checking that nothing was sent when it mustn't be
+- [ ] 3.2 Add the Firebase `OnlineModel` with App Check, and map its errors to `FailureKind`. Verify: unit tests of the mapping, and a made-up note read on the Pixel
+- [ ] 3.3 Add the ML Kit `PhoneModel` with its status and download. Verify: unit tests of the states, and a made-up note read on the Pixel in flight mode
+- [ ] 3.4 Keep the debug provider out of release builds. Verify: `checkProductionReleaseContents` looks for it
+
+## 4. Evals
+
+- [ ] 4.1 Add the debug-only command that reads the cases on a phone, and score its results with `noteparser:eval`. Verify: the scripted engine's results are scored on the emulator
+- [ ] 4.2 Ask the user for the phone, run the evals for both ways with the made-up notes, save the results and set the verdicts by them. Verify: the test that compares verdicts with results
+
+## 5. Screens
+
+- [ ] 5.1 Settings: choosing between the services, stop using, the sign-in for automatic reading, and the download. Verify: `SettingsProcessor` unit tests without Android, and screen tests
+- [ ] 5.2 Models: the two ways with what they mean, the flaw and the confirmation, and a way that isn't possible. Verify: `ModelsProcessor` unit tests without Android, and screen tests
+- [ ] 5.3 Med form: what is sent and to whom before the first note, and where a note was read. Verify: `MedFormProcessor` unit tests without Android, and a screen test
+- [ ] 5.4 Add previews for the new states. Verify: their screenshots, which also go in the PR
+
+## 6. The whole
+
+- [ ] 6.1 Run the gate, the release build with its contents check, and compare the APK's size with `main`
+- [ ] 6.2 Run Maestro's `notes` area, as the flow for choosing a service changes, and fix its flows for two services
+- [ ] 6.3 On the Pixel with Remind Med Debug: read a made-up note online, in flight mode, signed out, and with only the phone chosen
