@@ -351,6 +351,6 @@ class RingingScreenTest : ScreenTest() {
     private companion object {
         const val SMALL = "w360dp-h640dp"
         val MANY = listOf("Vitamin D", "Magnesium", "Iron", "Zinc", "Calcium", "Folic acid")
-        const val HINT = "Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
+        const val HINT = "The volume and power buttons snooze for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
     }
 }

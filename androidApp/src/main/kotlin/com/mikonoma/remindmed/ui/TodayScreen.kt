@@ -95,7 +95,12 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                 val onAnswer: OnAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) }
                 DueMeds(reminder, onAnswer)
                 AnswersForAll(reminder, onAnswer)
-                if (reminder.canSnooze) SnoozeButtons(reminder.snoozeStep, onSnooze = { onIntent(TodayIntent.Snooze(it)) })
+                if (reminder.canSnooze) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.snooze), style = MaterialTheme.typography.titleMedium)
+                        SnoozeButtons(reminder.snoozeStep, onSnooze = { onIntent(TodayIntent.Snooze(it)) })
+                    }
+                }
             } else if (day != null) {
                 if (day.hasMeds) {
                     NothingDue(reminder, day)

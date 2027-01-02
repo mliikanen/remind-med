@@ -40,7 +40,7 @@ fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnA
                 .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + PANEL_CORNER),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.displayMedium)
             ReminderStatus(reminder, showsSnooze = false)
             DueMeds(reminder, onAnswer)
             // During a call the buttons are the call's.
@@ -70,6 +70,7 @@ private fun Panel(reminder: ReminderView, onAnswer: OnAnswer, onSnooze: OnSnooze
     ) {
         (reminder.phase as? Phase.Snoozed)?.let { SnoozeBar(it) }
         AnswersForAll(reminder, onAnswer)
-        SnoozeButtons(reminder.snoozeStep, onSnooze)
+        // Further from "Take all" than the rest, as they do something else.
+        SnoozeButtons(reminder.snoozeStep, onSnooze, Modifier.padding(top = 8.dp))
     }
 }

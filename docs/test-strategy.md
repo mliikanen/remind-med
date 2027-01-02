@@ -89,7 +89,7 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
 - Start from an unlocked phone. If it is locked, the app opens behind the lock screen and nothing is found.
 - Every `launchApp` has `permissions: { all: unset }`, followed by the permissions the flow needs. Otherwise Maestro
   grants all of them, and a missing request goes unnoticed.
-- To check that the ringing screen closed, look for its hint "Or press the volume...". The home screen behind it has the
+- To check that the ringing screen closed, look for its hint "The volume and power buttons...". The home screen behind it has the
   same title.
 - `reminders` adds real meds that are due once. They appear in Today and Meds like any other, also after they are answered.
 - The `fake` app's only engine is Scripted, which answers a few notes without a network (`NoteEngines.kt`). `ScriptedApproval` stands in

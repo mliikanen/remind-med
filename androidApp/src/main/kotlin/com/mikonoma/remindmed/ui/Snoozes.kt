@@ -39,13 +39,12 @@ typealias OnSnooze = (SnoozeIntent) -> Unit
 
 /** The common snoozes with one tap, and a way to the others. [step] is the shortest of them. */
 @Composable
-fun SnoozeButtons(step: Duration, onSnooze: OnSnooze) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.snooze), style = MaterialTheme.typography.titleMedium)
+fun SnoozeButtons(step: Duration, onSnooze: OnSnooze, modifier: Modifier = Modifier) {
     // Grows with the text, so that the buttons go to more rows instead of breaking their words. The size of the text itself is
     // used, as Android enlarges longer measures less.
     val letter = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.fontSize.toDp() }
     val button = Modifier.sizeIn(minWidth = letter * BUTTON_LETTERS, minHeight = 64.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(step, HALF_HOUR, HOUR).forEach { length ->
             val description = stringResource(R.string.snooze_for, LocalResources.current.lengthText(length))
             FilledTonalButton(
@@ -61,7 +60,8 @@ fun SnoozeButtons(step: Duration, onSnooze: OnSnooze) = Column(verticalArrangeme
             button.weight(1f),
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            Text(stringResource(R.string.snooze_other), style = MaterialTheme.typography.titleMedium)
+            val description = stringResource(R.string.snooze_other_description)
+            Text(stringResource(R.string.snooze_other), Modifier.semantics { contentDescription = description }, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

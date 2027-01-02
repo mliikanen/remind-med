@@ -39,7 +39,6 @@ The bar is the first thing on the panel, which grows upwards. So nothing below i
 
 | | Now | After |
 |---|---|---|
-| Title | display, two lines | headline, one line |
 | Med | name, amount and time on three lines | name, then amount and time on one |
 | Space in and between cards | 16 and 12 dp | 12 and 8 dp |
 | Snoozes | a row of three, and "Other" below | a row of four |
@@ -47,7 +46,7 @@ The bar is the first thing on the panel, which grows upwards. So nothing below i
 
 The buttons of a med keep the 48 dp that Android recommends, and "Take all" and the snoozes their 64 dp. Long amounts and large text wrap to more lines, and the snoozes flow to as many rows as they need: the least width of a button grows with the text. That may look uneven, but every button stays whole. A time such as "8:00 PM" stays on one line.
 
-The hint is something to learn once, not to read at each alarm, so it can scroll away. During a call it is left out, as now.
+The hint is something to learn once, not to read at each alarm, so it can scroll away. It says that the buttons of the phone snooze, as the panel has no heading for that. Screen readers say "Snooze 10 minutes" for each length. Today keeps the heading, as the lengths are in the middle of a page there. During a call it is left out, as now.
 
 ### 5. State and intents
 
@@ -60,5 +59,5 @@ Screen tests on a small screen check the three scenarios. New pictures: six meds
 ## Risks / Trade-offs
 
 - [On a small screen with large text and the snooze bar, little room is left for the meds] → They scroll, and the bar is there only while a snooze runs. A picture shows that case.
-- ["Take all" is nearer the snoozes, and could be hit by mistake] → It is the only filled button, and has the "Snooze" heading between it and them. On a locked phone it also asks for unlocking.
+- ["Take all" is nearer the snoozes, and could be hit by mistake] → It is the only filled button, and there is more space between it and them. On a locked phone it also asks for unlocking.
 - [A new user doesn't see the hint with many meds] → It shows with few meds, and the snooze buttons are always there.
