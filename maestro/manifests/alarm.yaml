@@ -6,3 +6,4 @@ executionOrder:
   flowsOrder:
     - take-all
     - returns
+    - overlap

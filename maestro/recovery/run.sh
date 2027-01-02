@@ -37,7 +37,7 @@ restart_locked() {
   within 20 sent || fail "the answer wasn't sent after the unlock"
   ! adb logcat -d -b crash | grep -q "$APP" || fail "the app crashed: see adb logcat -b crash"
   clean_up
-  ok "the phone is still signed in after the restart, and syncs"
+  ok "the phone is still signed in after the restart, with nothing left to send"
 }
 
 # A running snooze is neither shortened nor lost.
