@@ -10,7 +10,7 @@
 ## 2. Combining phones
 
 - [ ] 2.1 Add `editedAt`, the unsent list and the account's state to `alarm.db`, with a migration. Unit tests: migrating keeps everything, a change and its entry are saved together, and nothing is listed without an account.
-- [ ] 2.2 Add `takeIn` to `ReminderRules`, with unit tests for answers to doses that ring, wait, are missed, are skipped, and aren't due yet.
+- [ ] 2.2 Add `takeIn` to `ReminderRules`, with unit tests for answers to doses that ring, wait, are missed, and aren't due yet, and for earlier, later and simultaneous answers.
 - [ ] 2.3 Take meds in through `MedEditor`, with unit tests for a new, changed, paused and deleted med, an older change, and one that can't be read.
 - [ ] 2.4 Add `Cloud` with `FakeCloud`, and `Sync`, which sends and takes in. Cover each scenario of `sync` that doesn't need Android with tests of two phones, including lost connections and a process that ends halfway.
 

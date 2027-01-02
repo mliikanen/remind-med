@@ -72,12 +72,20 @@ When the same med is changed on several phones, the change made last SHALL count
 - **WHEN** a med changes on another phone while the user is editing it on this one
 - **THEN** what the user has typed stays, and saving it makes it the latest change
 
-### Requirement: A taken dose stays taken
-When phones have different answers for the same dose, taken SHALL count over skipped, and either over missed.
+### Requirement: The most recent answer counts
+When phones have different answers for the same dose, the one given last SHALL count on all of them, by the UTC time at which the user gave it and whichever arrives first. Of answers given in the same millisecond either may count, but the same one on every phone. Any answer SHALL count over missed.
 
-#### Scenario: Skipped because it was already taken
-- **WHEN** a dose is taken on one phone, and an offline phone that still rings is answered with skip
-- **THEN** once both have been online, the dose is taken on both
+#### Scenario: Older answer arrives later
+- **WHEN** a dose is skipped on an offline phone at 20:05 and taken on another at 20:10, and the first phone then gets a connection
+- **THEN** the dose is taken on both
+
+#### Scenario: Skipped last
+- **WHEN** a dose is taken on one phone at 20:05, and skipped at 20:10 on an offline phone that still rings
+- **THEN** once both have been online, the dose is skipped on both
+
+#### Scenario: Phones in different time zones
+- **WHEN** two offline phones in different time zones answer the same dose
+- **THEN** the answer that was given later in real time counts, whatever the local times were
 
 #### Scenario: Old phone in a drawer
 - **WHEN** a phone without a connection records a dose as missed that was taken on another

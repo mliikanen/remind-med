@@ -31,7 +31,7 @@ Screens and alarms read only the phone's databases, as now. `Sync` sends what ch
 
 `users/{uid}/meds/{med}`: name, note, amounts, times, days, start, end, pause, wait, revision, `editedAt`, `changedAt`. A deleted med keeps only `deleted`, `editedAt` and `changedAt`, so that phones that were offline learn of it.
 
-`users/{uid}/doses/{med}_{planned}`: name and amount as they were, when it rang, wait, `takenAt`, `skippedAt`, `changedAt`. A missed dose has neither time. It is sent for the calendar (#11).
+`users/{uid}/doses/{med}_{planned}`: name and amount as they were, when it rang, wait, `answer`, `answeredAt` (UTC, in milliseconds), `changedAt`. A missed dose has no answer. It is sent for the calendar (#11).
 
 `changedAt` is the server's time. Each phone remembers the newest it has seen and asks only for later ones, with a minute of overlap. An hourly check of everything could use up the free plan's 50,000 reads a day with two phones and many meds.
 
@@ -40,10 +40,10 @@ Screens and alarms read only the phone's databases, as now. `Sync` sends what ch
 ### 3. Combining needs no questions
 
 - **Meds:** the whole med with the later `editedAt` counts. Sending is a Firestore transaction that writes only if the account's `editedAt` is earlier. A new edit gets a time later than the version it replaces, so a phone whose clock is ahead can't block the others.
-- **Doses:** `takenAt` and `skippedAt` are separate fields, and each phone writes only the one it has, merged into the document. So no answer overwrites another, whatever the order. If both are there, the dose is taken.
+- **Doses:** the answer with the later `answeredAt` counts, as the user decided. It is the moment the user answered, not when it was sent. Sending is a transaction like that of meds. When the times are equal, the account's answer stays and every phone takes it, so they all end up with the same one.
 - **Missed** is only each phone's own conclusion. It never ends a ringing dose on another phone.
 
-`ReminderRules` gets one addition, `takeIn(answers)`: it sets answers also on doses that are missed, skipped or not yet due here. A phone in another time zone may have taken them already. Meds are taken in like an edit on this phone, except that they keep their revision and `editedAt`. If the med was deleted or paused, its ringing dose ends as it does here.
+`ReminderRules` gets one addition, `takeIn(answers)`: it sets answers also on doses that are missed, answered earlier or not yet due here. A phone in another time zone may have taken them already. Meds are taken in like an edit on this phone, except that they keep their revision and `editedAt`. If the med was deleted or paused, its ringing dose ends as it does here.
 
 Each round takes in doses before meds, in one change of the state. Otherwise a dose that was taken elsewhere could ring for a moment.
 
@@ -120,7 +120,8 @@ The project's owner can read everything in the console. The app says so before s
 - [Two phones ring at the same time for a dose, until one is answered] → Intended: neither can know whether the other is heard.
 - [A phone that was asleep rings for a dose that was taken elsewhere minutes ago] → It stops within seconds of getting a connection. Accepted by the user as best effort.
 - [Android delays the hourly check of an app that is rarely opened] → The reminders known so far ring anyway. The settings show when the phone was last up to date.
-- [A phone's clock is wrong, so an older edit counts] → Only if the same med was edited on two phones between syncs.
+- [A phone's clock is wrong, so an older edit or answer counts] → Only if the same med was edited, or the same dose answered, on two phones between syncs.
+- [A dose was taken on one phone, and then skipped on an offline one because it was already taken] → It counts as skipped. Accepted by the user: the most recent answer counts.
 - [A newer app version saves something an older one can't read] → The older one leaves that med as it is, and the settings ask to update the app.
 - [The free plan's daily limit is reached, by many users or by misuse of the public key] → Sync stops until the next day, reminders go on, and nothing is charged, as no billing is connected.
 - [Health data on a server] → Rules with tests, no analytics, location in Finland, and a clear text before signing in.

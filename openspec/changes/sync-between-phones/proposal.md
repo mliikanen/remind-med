@@ -8,7 +8,7 @@ Meds and answers are only on one phone: a new phone starts empty, and a second o
 
 - **Signing in is optional.** Settings get an account section with "Sign in with Google", and the empty start screen offers it too. Without an account the app works as now, and nothing is sent.
 - **Signing in takes along what is on the phone:** its meds, schedules and answers. If both the phone and the account already have meds, the app asks whether to keep both or only the account's, so that a med entered on two phones doesn't ring twice.
-- **Every signed-in phone has the same meds**, notes included, and the same answers. If a med was changed on two phones, the later change counts.
+- **Every signed-in phone has the same meds**, notes included, and the same answers. If a med was changed or a dose answered on two phones, the later one counts.
 - **An answer on one phone ends the alarm on the others.** A phone that rings or has the app open hears of it within seconds. Otherwise it finds out at the next check, about once an hour, or when it rings next.
 - **Reminders never wait for the network.** Each phone rings from its own copy, and sends its changes when it is online again.
 - **Signing out** stops the reminders on that phone and removes its meds and answers. They stay in the account.
