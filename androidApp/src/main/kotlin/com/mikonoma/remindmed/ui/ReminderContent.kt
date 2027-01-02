@@ -75,11 +75,11 @@ private fun MedCard(med: DueMed, due: String, onAnswer: (Answer) -> Unit) {
 
 /** When the reminder was due if the meds can't say so, when it rings again if it is quiet, and what was missed before it. */
 @Composable
-fun ReminderStatus(reminder: ReminderView) {
+fun ReminderStatus(reminder: ReminderView, showsSnooze: Boolean = true) {
     val lines = buildList {
         if (reminder.meds == null) reminder.dueAt?.let { add(dueText(it, reminder.today)) }
         when (val phase = reminder.phase) {
-            is Phase.Snoozed -> {
+            is Phase.Snoozed -> if (showsSnooze) {
                 add(stringResource(R.string.snoozed_for, LocalResources.current.lengthText(phase.length)))
                 add(stringResource(R.string.rings_again_at, timeText(phase.until)))
             }

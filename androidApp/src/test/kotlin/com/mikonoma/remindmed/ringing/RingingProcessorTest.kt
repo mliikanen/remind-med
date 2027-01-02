@@ -56,9 +56,9 @@ class RingingProcessorTest {
     }
 
     @Test
-    fun `every press adds to the snooze`() {
-        repeat(3) { snooze(SnoozeIntent.Press) }
-        assertEquals(Duration.ofMinutes(30), assertIs<Phase.Snoozed>(processor.state.phase).length)
+    fun `further presses make the snooze longer or shorter`() {
+        listOf(false, true, true, true, false).forEach { snooze(SnoozeIntent.Press(isUp = it)) }
+        assertEquals(Duration.ofMinutes(20), assertIs<Phase.Snoozed>(processor.state.phase).length)
     }
 
     @Test
@@ -83,7 +83,7 @@ class RingingProcessorTest {
 
     @Test
     fun `snoozed it returns`() {
-        snooze(SnoozeIntent.Press)
+        snooze(SnoozeIntent.Press(isUp = true))
         app.moveTo(assertIs<Phase.Snoozed>(processor.state.phase).until)
         assertIs<Phase.Ringing>(processor.state.phase)
     }
@@ -170,7 +170,7 @@ class RingingProcessorTest {
     fun `snoozing needs no unlocking`() {
         isLocked = true
         val effects = app.effectsOf(processor)
-        snooze(SnoozeIntent.Press)
+        snooze(SnoozeIntent.Press(isUp = true))
         assertIs<Phase.Snoozed>(processor.state.phase)
         assertEquals(emptyList(), effects)
     }

@@ -19,7 +19,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mikonoma.remindmed.SnoozeIntent
 import com.mikonoma.remindmed.graph
+import com.mikonoma.remindmed.reminder.LONGEST_SNOOZE
 import com.mikonoma.remindmed.reminder.Phase
+import com.mikonoma.remindmed.reminder.SHORTEST_SNOOZE
 import com.mikonoma.remindmed.reminder.SNOOZE_WINDOW
 import com.mikonoma.remindmed.ringing.RingingEffect
 import com.mikonoma.remindmed.ringing.RingingIntent
@@ -35,8 +37,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.fuusio.kide.navigation.CollectSideEffects
+import java.time.Duration
 
-/** Shown over the lock screen while a reminder rings, and for a moment after a snooze so that more presses can add to it. */
+/** Shown over the lock screen while a reminder rings, and for a moment after a snooze so that more presses can change it. */
 class RingingActivity : ComponentActivity() {
     private val scope = MainScope()
     private val processor by lazy { kept.processor }
@@ -50,6 +53,9 @@ class RingingActivity : ComponentActivity() {
     /** Android tells only the activity that asked, so a new one asks again. */
     private var mustAskAgain = false
 
+    /** The length that the last vibration was for. */
+    private var confirmed: Duration? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -60,7 +66,7 @@ class RingingActivity : ComponentActivity() {
                 if (isChoosing) return@collectLatest
                 when (phase) {
                     is Phase.Ringing, Phase.Held -> return@collectLatest
-                    is Phase.Snoozed -> confirmSnooze()
+                    is Phase.Snoozed -> confirmSnooze(phase)
                     Phase.Idle, is Phase.Paused -> Unit
                 }
                 // An answer that waits for the PIN is still to be recorded.
@@ -127,7 +133,7 @@ class RingingActivity : ComponentActivity() {
     // During a call they change its volume.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (!snoozes(keyCode)) return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) processor.dispatch(RingingIntent.Snooze(SnoozeIntent.Press))
+        if (event.repeatCount == 0) processor.dispatch(RingingIntent.Snooze(SnoozeIntent.Press(isUp = keyCode == KeyEvent.KEYCODE_VOLUME_UP)))
         return true
     }
 
@@ -136,12 +142,21 @@ class RingingActivity : ComponentActivity() {
     private fun snoozes(keyCode: Int) =
         (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && processor.states.value.phase != Phase.Held
 
-    /** Vibrates once per press, then waits for more. Each new press starts this again. */
-    private suspend fun confirmSnooze() {
+    /** Vibrates once per press, or twice if it couldn't change the length, then waits for more. Each new press starts this again. */
+    private suspend fun confirmSnooze(snooze: Phase.Snoozed) {
+        val isAtLimit = snooze.length == confirmed && (confirmed == SHORTEST_SNOOZE || confirmed == LONGEST_SNOOZE)
+        confirmed = snooze.length
         // The service ends the alarm's vibration at the same time, which would end this one too.
         delay(CONFIRM_DELAY_MS)
         getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(
-            VibrationEffect.createOneShot(CONFIRM_MS, VibrationEffect.DEFAULT_AMPLITUDE),
+            if (isAtLimit) {
+                VibrationEffect.createWaveform(
+                    TWICE_MS,
+                    NO_REPEAT,
+                )
+            } else {
+                VibrationEffect.createOneShot(CONFIRM_MS, VibrationEffect.DEFAULT_AMPLITUDE)
+            },
             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
         )
         delay(SNOOZE_WINDOW.toMillis() - CONFIRM_DELAY_MS)
@@ -155,5 +170,7 @@ class RingingActivity : ComponentActivity() {
 
         private const val CONFIRM_DELAY_MS = 150L
         private const val CONFIRM_MS = 80L
+        private val TWICE_MS = longArrayOf(0, CONFIRM_MS, CONFIRM_MS, CONFIRM_MS)
+        private const val NO_REPEAT = -1
     }
 }

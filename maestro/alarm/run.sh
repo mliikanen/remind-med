@@ -25,7 +25,7 @@ due_in_call() {
   adb shell input keyevent KEYCODE_SLEEP
   hang_up
   within 10 sounding || fail "the alarm doesn't sound after the call"
-  within 10 shows "Or press the volume or power button. Each volume press adds 10 minutes." || fail "the ringing screen doesn't show"
+  within 10 shows "Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5." || fail "the ringing screen doesn't show"
   tap "Taken"
   within 5 silent || fail "still sounding after the answer"
   ok "a reminder that comes due during a call rings after it"

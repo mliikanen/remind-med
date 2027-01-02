@@ -5,11 +5,11 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** How soon another press must follow to add to the snooze. */
-val SNOOZE_WINDOW: Duration = Duration.ofSeconds(3)
+/** How soon another press must follow to change the snooze. After that its length is settled. */
+val SNOOZE_WINDOW: Duration = Duration.ofSeconds(2)
 
-/** How far presses can add up. */
-val LONGEST_BY_PRESSES: Duration = Duration.ofHours(1)
+/** What a further press of a volume key adds or takes off. */
+val PRESS_STEP: Duration = Duration.ofMinutes(5)
 
 val SHORTEST_SNOOZE: Duration = Duration.ofMinutes(5)
 val LONGEST_SNOOZE: Duration = Duration.ofHours(4)
@@ -70,22 +70,19 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return if (phase is Phase.Snoozed || changed.asked.all { it.id in before }) changed else changed.copy(phase = Phase.Idle)
     }
 
-    /** Snoozes for the [length] chosen on a screen, or without one as a press of a key does. Call [reconcile] afterwards. */
+    /** Snoozes for [length], whatever was set before. Without one it is the usual length, and a running snooze stays. Call [reconcile] afterwards. */
     fun snooze(state: AlarmState, now: Instant, length: Duration? = null): AlarmState {
-        if (state.phase == Phase.Idle) return state
         val running = state.phase as? Phase.Snoozed
-        val step = timing.snoozeStep
-        val total = when {
-            // Only the fake app has a step shorter than the shortest snooze.
-            length != null -> length.coerceIn(minOf(step, SHORTEST_SNOOZE), LONGEST_SNOOZE)
-
-            running == null -> step
-
-            running.acceptsPress(now) -> maxOf(running.length, minOf(running.length + step, LONGEST_BY_PRESSES))
-
-            else -> return state
-        }
+        if (state.phase == Phase.Idle || (running != null && length == null)) return state
+        // Only the fake app has a usual length shorter than the shortest snooze.
+        val total = (length ?: timing.snoozeStep).coerceIn(minOf(timing.snoozeStep, SHORTEST_SNOOZE), LONGEST_SNOOZE)
         return state.copy(phase = Phase.Snoozed(now + total, total, now, running?.doses.orEmpty() + state.asked.map { it.id }))
+    }
+
+    /** A press of volume up or down: the first snoozes, and those that follow soon make it longer or shorter. Call [reconcile] afterwards. */
+    fun press(state: AlarmState, now: Instant, isUp: Boolean): AlarmState {
+        val running = state.phase as? Phase.Snoozed ?: return snooze(state, now)
+        return if (running.acceptsPress(now)) snooze(state, now, if (isUp) running.length + PRESS_STEP else running.length - PRESS_STEP) else state
     }
 
     /**
@@ -132,16 +129,6 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return copy(waiting = if (held.isEmpty()) Waiting() else Waiting(held.mapTo(mutableSetOf()) { it.id }, until))
     }
 
-    /**
-     * Whether the dose came due only because the clock was ahead. One that was missed then must still ring at its time. One that is being
-     * asked for stays, unless it is days away: travel to the west also makes a due dose lie ahead.
-     */
-    private fun Dose.isFromWrongClock(now: Instant, zone: ZoneId) = when (status) {
-        DoseStatus.MISSED -> rings.at(zone) > now
-        DoseStatus.UNANSWERED -> rings.at(zone) > now + FARTHEST_TRAVEL
-        DoseStatus.TAKEN, DoseStatus.SKIPPED -> false
-    }
-
     /** Moves the phase on to [now]. The limits matter after the clock was moved back. */
     private fun Phase.at(now: Instant): Phase = when (this) {
         Phase.Idle, Phase.Held -> Phase.Ringing(now)
@@ -171,10 +158,6 @@ class ReminderRules(private val timing: Timing = Timing()) {
         is Phase.Snoozed -> phase.until
         Phase.Held -> minOf((heldSince ?: now) + timing.longestHold, now + timing.watchdog)
     }
-
-    private companion object {
-        val FARTHEST_TRAVEL: Duration = Duration.ofHours(26)
-    }
 }
 
 /** The snooze that still keeps the reminder quiet, with those of its doses that are unanswered. */
@@ -192,7 +175,7 @@ private fun AlarmState.joinedBy(new: Set<DoseId>, snooze: Phase.Snoozed?, now: I
     return copy(phase = snooze.copy(doses = snooze.doses + new.filter { it.med in meds }))
 }
 
-/** Whether another press still adds to this snooze. */
+/** Whether another press still changes this snooze. */
 fun Phase.Snoozed.acceptsPress(now: Instant): Boolean = now in lastPress..lastPress + SNOOZE_WINDOW
 
 /**
@@ -226,4 +209,16 @@ private fun AlarmState.wasSilenced(isInCall: Boolean, timing: Timing, now: Insta
     is Phase.Paused -> phase.until + timing.late < now
     is Phase.Snoozed -> phase.until <= now
     Phase.Held -> !isInCall || (heldSince ?: now) + timing.longestHold <= now
+}
+
+private val FARTHEST_TRAVEL: Duration = Duration.ofHours(26)
+
+/**
+ * Whether the dose came due only because the clock was ahead. One that was missed then must still ring at its time. One that is being
+ * asked for stays, unless it is days away: travel to the west also makes a due dose lie ahead.
+ */
+private fun Dose.isFromWrongClock(now: Instant, zone: ZoneId) = when (status) {
+    DoseStatus.MISSED -> rings.at(zone) > now
+    DoseStatus.UNANSWERED -> rings.at(zone) > now + FARTHEST_TRAVEL
+    DoseStatus.TAKEN, DoseStatus.SKIPPED -> false
 }

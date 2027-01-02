@@ -44,7 +44,7 @@ the app away from recent apps and lock the phone. For check 2, give it a time in
 | 1 | Audible with the app closed, on Android 17 | |
 | 2 | Rings on time after a night idle | |
 | 3 | Rings after a restart, before the first unlock | |
-| 4 | Three volume presses snooze for 30 minutes | |
+| 4 | Three presses of volume up snooze for 20 minutes, and one of volume down after them makes it 15 | |
 | 5 | Power snoozes for 10 minutes, and the screen stays off | |
 | 6 | Holding a volume key counts as one press | |
 
