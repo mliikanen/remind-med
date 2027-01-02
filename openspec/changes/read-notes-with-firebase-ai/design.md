@@ -44,7 +44,7 @@ If nothing is saved as chosen, the only service with a key counts as chosen. So 
 
 ### Who may use it online
 
-- App Check with Play Integrity, set not to demand that the app comes from Google Play, and with device integrity. Debug builds use the debug provider, whose token is registered in the Firebase console and kept out of the repository. It is a debug-only dependency, as Kide's tools are.
+- App Check with Play Integrity, set not to demand that the app comes from Google Play, and with device integrity. Debug builds use the debug provider, whose token is registered in the Firebase console and kept out of the repository. It is a debug-only dependency, as Kide's tools are. The emulator can't pass Play Integrity, so its debug build works the same way, with a token of its own. Tests and the `fake` app use scripted models and need none.
 - Firebase's setting for only signed-in users. So "needs the sign-in" holds on the server too.
 - The free plan has no bill to run up. Misuse could only use up the day's requests, and the phone reads notes then.
 
@@ -64,7 +64,7 @@ Online has to pass for the service to be offered. The phone's model may fail, wi
 
 ## Risks / Trade-offs
 
-- [Play Integrity may not work without a Google Play Console account] → It probably does. Firebase supports it for apps only outside Google Play, where it checks the phone and the app's signing certificate, and the API can be [turned on in the Google Cloud console](https://developer.android.com/google/play/integrity/setup). But Firebase's guide goes through the Play Console without saying if that can be skipped. So it is tried first, with a release-signed build installed from a file. If it fails: a Play Console account without publishing the app, or reCAPTCHA Enterprise, which is in preview. The user decides.
+- [Play Integrity may not work without a Google Play Console account] → It probably does. Firebase supports it for apps only outside Google Play, where it checks the phone and the app's signing certificate, and the API can be [turned on in the Google Cloud console](https://developer.android.com/google/play/integrity/setup). But Firebase's guide goes through the Play Console without saying if that can be skipped. So it is tried first, with a release-signed build installed from a file. The user has decided to go ahead without a Play Console account (2027-01-02). If it fails, the alternative is reCAPTCHA Enterprise, which is in preview.
 - [App Check stops working later] → Only reading notes online stops, and automatic reading uses the phone. Installing from App Distribution, sign-in, sync and reminders don't use App Check.
 - [Nano's mistakes look right] → A confirmation before choosing, the checks, the highlights, and saying that the phone read it.
 - [The terms of the free plan: only paid services for apps offered to users in the EEA, and none for consumer use or medical advice] → Only the developer uses the app. It copies what the label says and the user checks it. Written down in `docs/adding-an-engine.md`, with what must change before others get the app.

@@ -3,7 +3,7 @@
 ## 1. Firebase project
 
 - [ ] 1.1 Set up AI Logic in `remind-med-e8889` with the Gemini Developer API on the free plan, and allow only signed-in users. Verify: a request without a sign-in is refused
-- [ ] 1.2 Register both apps for App Check: Play Integrity without demanding Google Play for the release app, and a debug token for the debug app. Verify: a release-signed trial build gets a token on the Pixel. If that needs a Play Console account, stop and ask the user
+- [ ] 1.2 Register both apps for App Check: Play Integrity without demanding Google Play for the release app, and a debug token for the debug app. Verify: a release-signed trial build gets a token on the Pixel. If it gets none without a Play Console account, stop and ask the user about reCAPTCHA Enterprise
 
 ## 2. Engines that aren't HTTP
 
