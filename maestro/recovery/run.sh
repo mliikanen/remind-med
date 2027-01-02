@@ -15,6 +15,7 @@ trap clean_up EXIT
 restart_locked() {
   adb shell locksettings set-pin 1234 >/dev/null
   start "--ei lateSeconds 1 --es reminders '12: Iron; 15: Vitamin D, Magnesium'"
+  within 10 scheduled || fail "nothing scheduled before the restart"
   reboot
   within 30 sounding || fail "not ringing after the restart"
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
@@ -37,7 +38,6 @@ restart_snoozed() {
   within 5 silent || fail "the snooze didn't silence it"
   local due; due="$(next_alarm)"
   reboot
-  scheduled() { [ -n "$(next_alarm)" ]; }
   within 20 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the snooze moved from $due to $(next_alarm)"
   silent || fail "rings during the snooze"
@@ -54,7 +54,6 @@ restart_waiting() {
   within 5 silent || fail "the others ring during the wait"
   local due; due="$(next_alarm)"
   reboot
-  scheduled() { [ -n "$(next_alarm)" ]; }
   within 20 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the end of the wait moved from $due to $(next_alarm)"
   silent || fail "rings during the wait"
