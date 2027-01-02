@@ -1,4 +1,5 @@
-# The real app as R8 makes it: that it starts, and that Google's, Firebase's and ML Kit's code is all there. It signs in nowhere.
+# The real app as R8 makes it: that it starts, and that what the fake app doesn't have is there and works together. The camera shows
+# real/label.jpg. It opens Google's and OpenRouter's sign-in, and signs in to neither.
 appId: com.mikonoma.remindmed.debug
 ---
 - launchApp:
@@ -6,19 +7,27 @@ appId: com.mikonoma.remindmed.debug
     permissions:
       all: unset
       notifications: allow
-- assertVisible: "No meds yet"
 - tapOn: "Add a med"
-- tapOn: "Name"
-- inputText: "Kefalex"
-- hideKeyboard
+# The phone's camera app, whose first use asks about locations.
+- tapOn: "Scan label"
+- runFlow:
+    when:
+      visible: "Remember photo locations?"
+    commands:
+      - tapOn: "NEXT"
+      - tapOn: "Don’t allow"
+- tapOn: "Shutter"
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "Name: Kefalex 500 mg"
+    timeout: 20000
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan.*"
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: "Next reminder: .*"
     timeout: 5000
-# Google's own window opens, or the app says that it didn't.
 - tapOn: "Account and settings"
 - tapOn: "Sign in with Google"
 - extendedWaitUntil:
-    notVisible: "Account and settings"
+    notVisible: "Sign in with Google"
     timeout: 10000
-- takeScreenshot: /tmp/claude-1000/s/089029758718/scratchpad/signin

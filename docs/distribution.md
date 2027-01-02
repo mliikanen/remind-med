@@ -28,8 +28,10 @@ keep.
 
 - Unit tests run on code that R8 hasn't touched. Maestro's flows run on the `fake` release, which R8 makes in the same way, so run the
   flows of what a library does when it is added or updated. CI only checks that this release builds.
-- The `fake` app has no Firebase, Google sign-in or Gemini. `-PshrinkDebug` shrinks Remind Med Debug, to try those on a phone
-  ([pixel-checklist.md](pixel-checklist.md)).
+- The `fake` app has no Firebase, Google sign-in or Gemini. `-PshrinkDebug` shrinks Remind Med Debug in the same way. `maestro/run.sh real`
+  tries it on an emulator, and [pixel-checklist.md](pixel-checklist.md) what needs an account or a phone.
+- All apps and their unit tests have the released app's versions of the libraries they share, and `checkSameVersions` in `codeQuality`
+  fails if they don't.
 - Something that R8 broke may only be logged, without a crash: look for `ComponentDiscovery` and `NoSuchMethodException` in logcat.
 - To read a crash report, take `mapping` from the release's run in GitHub, which keeps it for 90 days, or build the `dist-v*` tag again. Then:
   `~/Android/Sdk/cmdline-tools/latest/bin/retrace mapping.txt crash.txt`
