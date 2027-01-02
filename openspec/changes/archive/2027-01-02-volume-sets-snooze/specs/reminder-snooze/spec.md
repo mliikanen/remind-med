@@ -17,14 +17,14 @@ While the ringing screen is showing, pressing the power button SHALL snooze the 
 - **THEN** the reminder rings again 20 minutes after the third volume press
 
 ### Requirement: Further presses set the length
-After the first press, each volume up press within 1 second of the previous press SHALL add 5 minutes to the snooze, and each volume down press SHALL take off 5 minutes. The snooze SHALL stay between 5 minutes and 4 hours, and SHALL be counted from the latest press. A press SHALL NOT bring the sound back or end the snooze.
+After the first press, each volume up press within 2 seconds of the previous press SHALL add 5 minutes to the snooze, and each volume down press SHALL take off 5 minutes. The snooze SHALL stay between 5 minutes and 4 hours, and SHALL be counted from the latest press. A press SHALL NOT bring the sound back or end the snooze.
 
 #### Scenario: Three presses
-- **WHEN** the user presses volume up three times, each within 1 second of the previous one
+- **WHEN** the user presses volume up three times, each within 2 seconds of the previous one
 - **THEN** the reminder rings again 20 minutes after the third press
 
 #### Scenario: Up and down
-- **WHEN** the user presses volume up four times and then volume down once, each within 1 second of the previous one
+- **WHEN** the user presses volume up four times and then volume down once, each within 2 seconds of the previous one
 - **THEN** the snooze is 20 minutes
 
 #### Scenario: Shortest
@@ -36,7 +36,7 @@ After the first press, each volume up press within 1 second of the previous pres
 - **THEN** it stays 4 hours
 
 #### Scenario: Length settled
-- **WHEN** the user presses volume up once and doesn't press again within 1 second
+- **WHEN** the user presses volume up once and doesn't press again within 2 seconds
 - **THEN** the snooze of 10 minutes is settled and the ringing screen closes
 
 ### Requirement: The snooze is confirmed

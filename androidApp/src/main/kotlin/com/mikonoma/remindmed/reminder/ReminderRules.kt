@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** How soon another press must follow to change the snooze. After that its length is settled. */
-val SNOOZE_WINDOW: Duration = Duration.ofSeconds(1)
+val SNOOZE_WINDOW: Duration = Duration.ofSeconds(2)
 
 /** What a further press of a volume key adds or takes off. */
 val PRESS_STEP: Duration = Duration.ofMinutes(5)
