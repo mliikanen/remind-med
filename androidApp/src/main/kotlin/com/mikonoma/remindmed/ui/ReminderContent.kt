@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,8 +80,7 @@ fun ReminderStatus(reminder: ReminderView) {
         if (reminder.meds == null) reminder.dueAt?.let { add(dueText(it, reminder.today)) }
         when (val phase = reminder.phase) {
             is Phase.Snoozed -> {
-                val minutes = reminder.snoozeStep.multipliedBy(phase.presses.toLong()).toMinutes().toInt()
-                add(pluralStringResource(R.plurals.snoozed, minutes, minutes))
+                add(stringResource(R.string.snoozed_for, LocalResources.current.lengthText(phase.length)))
                 add(stringResource(R.string.rings_again_at, timeText(phase.until)))
             }
 
@@ -117,14 +117,6 @@ fun waitingText(reminder: ReminderView): String? {
         count == 0 -> null
         until == null -> pluralStringResource(R.plurals.waiting_for_answer, count, count)
         else -> pluralStringResource(R.plurals.waiting_until, count, count, timeText(until))
-    }
-}
-
-@Composable
-fun SnoozeButton(reminder: ReminderView, onSnooze: () -> Unit) {
-    val minutes = reminder.snoozeStep.toMinutes().toInt()
-    FilledTonalButton(onClick = onSnooze, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-        Text(pluralStringResource(R.plurals.snooze, minutes, minutes), style = MaterialTheme.typography.titleMedium)
     }
 }
 

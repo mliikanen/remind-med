@@ -121,6 +121,34 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `another length is chosen on a locked phone, and turning it keeps the choice`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Other")
+        seeAlarmAt("12:10")
+        tap("1 hour")
+        tap("30 minutes")
+        see("Snooze 1 hour 30 minutes")
+        // Longer than the screen stays after a snooze.
+        idleFor(seconds = 10)
+        ringing.recreate()
+        see("Snooze 1 hour 30 minutes")
+        tap("Snooze")
+        seeAlarmAt("13:30")
+        see("Snoozed 1 hour 30 minutes")
+        ringing.awaitClosed()
+    }
+
+    @Test
+    fun `half an hour and an hour take one tap`() {
+        ringFor("-1: Iron")
+        tap("Snooze 30 minutes")
+        seeAlarmAt("12:30")
+        tap("Snooze 1 hour")
+        seeAlarmAt("13:00")
+    }
+
+    @Test
     fun `the power button snoozes`() {
         ringFor("-1: Iron")
         phone.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
@@ -244,6 +272,6 @@ class RingingScreenTest : ScreenTest() {
     }
 
     private companion object {
-        const val HINT = "Or press the volume or power button. Each volume press adds the same again."
+        const val HINT = "Or press the volume or power button. Each volume press adds 10 minutes."
     }
 }

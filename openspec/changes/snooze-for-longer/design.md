@@ -34,14 +34,14 @@ A dialog with the hours 0 to 4 and the minutes in steps of 5 as buttons to choos
 
 *Alternatives:* Android's time picker asks for a time of day and has no lengths. Wheels look familiar, but are slower, and hard with a screen reader.
 
-Opening it snoozes for 10 minutes at once. **Snooze** sets the chosen length, counted from then. **Cancel** keeps the 10 minutes, as the screen then shows. The ringing screen stays open as long as the selector is. If the 10 minutes end before that, the reminder rings again.
+Opening it snoozes for 10 minutes at once. **Snooze** sets the chosen length, counted from then. **Cancel** keeps the 10 minutes, as the screen then shows. The ringing screen stays open as long as the selector is. If the 10 minutes end before that, the reminder rings again and the selector closes, so that the volume buttons reach the ringing screen.
 
 ### 4. The screens
 
 - **State:** `RingingState` and `TodayState` get `choosing: SnoozeChoice?`, the hours and minutes chosen so far, or null while the selector is closed. It survives turning the phone.
-- **Intents:** `Snooze(length)`, `ChooseSnooze`, `PickSnooze(choice)`, `ConfirmSnooze` and `CancelSnoozeChoice` in both contracts. What they do is shared, not written twice.
+- **Intents:** `Snooze(SnoozeIntent)` in both contracts. `SnoozeIntent` is a press, a length, or one of opening, picking in, confirming and cancelling the selector. What they do is shared, not written twice.
 - **Side effects:** none new.
-- **Repository:** `Reminders.snooze(length)`.
+- **Repository:** `Reminders.snooze(intent, choice)`.
 
 ## Risks / Trade-offs
 

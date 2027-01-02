@@ -3,6 +3,10 @@ package com.mikonoma.remindmed.ringing
 import com.mikonoma.remindmed.PhoneLock
 import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.Reminders
+import com.mikonoma.remindmed.SnoozeChoice
+import com.mikonoma.remindmed.SnoozeIntent
+import com.mikonoma.remindmed.choice
+import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
@@ -22,11 +26,13 @@ data class RingingState(
     val reminder: ReminderView,
     /** What the user chose on a locked phone. It is recorded once they have unlocked it. */
     val pending: RingingIntent.AnswerDoses? = null,
+    /** What the selector of other snoozes shows, if it is open. */
+    val choosing: SnoozeChoice? = null,
 ) : ViewState
 
 sealed interface RingingIntent : ViewIntent {
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : RingingIntent
-    data object Snooze : RingingIntent
+    data class Snooze(val intent: SnoozeIntent) : RingingIntent
 
     /** Android says that the phone is unlocked. */
     data object Unlocked : RingingIntent
@@ -43,7 +49,7 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
     PresentationProcessor<RingingIntent, RingingState, RingingEffect>(RingingState(reminders.phase, reminders.reminder.value)) {
 
     init {
-        observe("phase", reminders.phases) { phase -> reduce { copy(phase = phase) } }
+        observe("phase", reminders.phases) { phase -> reduce { copy(phase = phase, choosing = choosing.during(phase)) } }
         observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
     }
 
@@ -55,7 +61,10 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
 
         RingingIntent.UnlockCancelled -> reduce { copy(pending = null) }
 
-        RingingIntent.Snooze -> async { reminders.snooze() }
+        is RingingIntent.Snooze -> {
+            val choice = state.choosing
+            composite(reduce { copy(choosing = intent.intent.choice()) }, async { reminders.snooze(intent.intent, choice) })
+        }
     }
 
     private fun recordPending(): Action<RingingState, RingingEffect> {

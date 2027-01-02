@@ -2,6 +2,8 @@ package com.mikonoma.remindmed.today
 
 import com.mikonoma.remindmed.Phone
 import com.mikonoma.remindmed.Reminders
+import com.mikonoma.remindmed.choice
+import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.meds.Overview
 import com.mikonoma.remindmed.sync.Accounts
@@ -17,6 +19,7 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone,
 
     init {
         observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
+        observe("phase", reminders.phases) { phase -> reduce { copy(choosing = choosing.during(phase)) } }
         observe("overview", reminders.overview) { overview -> reduce { copy(day = overview.toDay()) } }
         observe("account", accounts.state) { account -> reduce { copy(account = account) } }
     }
@@ -38,7 +41,10 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone,
 
         is TodayIntent.AnswerDoses -> async { reminders.answer(intent.doses, intent.answer) }
 
-        TodayIntent.Snooze -> async { reminders.snooze() }
+        is TodayIntent.Snooze -> {
+            val choice = state.choosing
+            composite(reduce { copy(choosing = intent.intent.choice()) }, async { reminders.snooze(intent.intent, choice) })
+        }
 
         TodayIntent.AddMed -> sideEffect { TodayEffect.ShowMedForm }
 

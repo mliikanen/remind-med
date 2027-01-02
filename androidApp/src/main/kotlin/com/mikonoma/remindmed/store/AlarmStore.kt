@@ -49,7 +49,7 @@ class AlarmStore(driver: SqlDriver) {
                 )
             }.executeAsList(),
             doses = doses,
-            phase = phase?.run { toPhase(kind, moment, presses, lastPress, snoozed?.toDoseIds() ?: doses.unanswered()) } ?: Phase.Idle,
+            phase = phase?.run { toPhase(kind, moment, length, lastPress, snoozed?.toDoseIds() ?: doses.unanswered()) } ?: Phase.Idle,
             missedReminders = phase?.missedReminders?.toInt() ?: 0,
             heldSince = phase?.heldSince?.let(Instant::ofEpochMilli),
         )
@@ -144,7 +144,7 @@ class AlarmStore(driver: SqlDriver) {
                 queries.replacePhase(
                     SNOOZED,
                     phase.until.toEpochMilli(),
-                    phase.presses.toLong(),
+                    phase.length.toMillis(),
                     phase.lastPress.toEpochMilli(),
                     missed,
                     heldSince,
@@ -153,13 +153,13 @@ class AlarmStore(driver: SqlDriver) {
         }
     }
 
-    private fun toPhase(kind: String, moment: Long?, presses: Long?, lastPress: Long?, snoozed: Set<DoseId>): Phase {
+    private fun toPhase(kind: String, moment: Long?, length: Long?, lastPress: Long?, snoozed: Set<DoseId>): Phase {
         if (kind == HELD) return Phase.Held
         val at = Instant.ofEpochMilli(moment ?: return Phase.Idle)
         return when (kind) {
             RINGING -> Phase.Ringing(at)
             PAUSED -> Phase.Paused(at)
-            SNOOZED -> Phase.Snoozed(at, presses?.toInt() ?: 1, lastPress?.let(Instant::ofEpochMilli) ?: at, snoozed)
+            SNOOZED -> Phase.Snoozed(at, Duration.ofMillis(length ?: 0), lastPress?.let(Instant::ofEpochMilli) ?: at, snoozed)
             else -> Phase.Idle
         }
     }

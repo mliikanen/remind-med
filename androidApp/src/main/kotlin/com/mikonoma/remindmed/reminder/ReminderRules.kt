@@ -8,7 +8,11 @@ import java.time.ZoneId
 /** How soon another press must follow to add to the snooze. */
 val SNOOZE_WINDOW: Duration = Duration.ofSeconds(3)
 
-const val MAX_SNOOZE_PRESSES = 6
+/** How far presses can add up. */
+val LONGEST_BY_PRESSES: Duration = Duration.ofHours(1)
+
+val SHORTEST_SNOOZE: Duration = Duration.ofMinutes(5)
+val LONGEST_SNOOZE: Duration = Duration.ofHours(4)
 
 /**
  * All the rules of when a reminder rings (design decision 1). Every trigger ends in [reconcile], which gives the same
@@ -66,15 +70,22 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return if (phase is Phase.Snoozed || changed.asked.all { it.id in before }) changed else changed.copy(phase = Phase.Idle)
     }
 
-    /** One press of a volume key or a snooze button. Call [reconcile] afterwards. */
-    fun snooze(state: AlarmState, now: Instant): AlarmState {
-        val presses = when (val phase = state.phase) {
-            Phase.Idle -> return state
-            is Phase.Ringing, is Phase.Paused, Phase.Held -> 1
-            is Phase.Snoozed -> if (phase.acceptsPress(now)) minOf(phase.presses + 1, MAX_SNOOZE_PRESSES) else return state
+    /** Snoozes for the [length] chosen on a screen, or without one as a press of a key does. Call [reconcile] afterwards. */
+    fun snooze(state: AlarmState, now: Instant, length: Duration? = null): AlarmState {
+        if (state.phase == Phase.Idle) return state
+        val running = state.phase as? Phase.Snoozed
+        val step = timing.snoozeStep
+        val total = when {
+            // Only the fake app has a step shorter than the shortest snooze.
+            length != null -> length.coerceIn(minOf(step, SHORTEST_SNOOZE), LONGEST_SNOOZE)
+
+            running == null -> step
+
+            running.acceptsPress(now) -> maxOf(running.length, minOf(running.length + step, LONGEST_BY_PRESSES))
+
+            else -> return state
         }
-        val doses = (state.phase as? Phase.Snoozed)?.doses.orEmpty() + state.asked.map { it.id }
-        return state.copy(phase = Phase.Snoozed(now + timing.snoozeStep.multipliedBy(presses.toLong()), presses, now, doses))
+        return state.copy(phase = Phase.Snoozed(now + total, total, now, running?.doses.orEmpty() + state.asked.map { it.id }))
     }
 
     /**
@@ -150,7 +161,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
         is Phase.Paused -> if (now < until) Phase.Paused(minOf(until, now + timing.pause)) else Phase.Ringing(now)
 
         is Phase.Snoozed ->
-            if (now < until) copy(until = minOf(until, now + timing.snoozeStep.multipliedBy(presses.toLong()))) else Phase.Ringing(now)
+            if (now < until) copy(until = minOf(until, now + length)) else Phase.Ringing(now)
     }
 
     private fun AlarmState.nextChange(now: Instant): Instant? = when (val phase = phase) {

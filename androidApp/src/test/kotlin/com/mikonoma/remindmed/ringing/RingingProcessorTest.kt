@@ -1,6 +1,8 @@
 package com.mikonoma.remindmed.ringing
 
 import com.mikonoma.remindmed.Reminders
+import com.mikonoma.remindmed.SnoozeChoice
+import com.mikonoma.remindmed.SnoozeIntent
 import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.dose
 import com.mikonoma.remindmed.reminder.Answer
@@ -12,7 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Rule
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,8 +57,8 @@ class RingingProcessorTest {
 
     @Test
     fun `every press adds to the snooze`() {
-        repeat(3) { processor.dispatch(RingingIntent.Snooze) }
-        assertEquals(3, assertIs<Phase.Snoozed>(processor.state.phase).presses)
+        repeat(3) { snooze(SnoozeIntent.Press) }
+        assertEquals(Duration.ofMinutes(30), assertIs<Phase.Snoozed>(processor.state.phase).length)
     }
 
     @Test
@@ -79,7 +83,7 @@ class RingingProcessorTest {
 
     @Test
     fun `snoozed it returns`() {
-        processor.dispatch(RingingIntent.Snooze)
+        snooze(SnoozeIntent.Press)
         app.moveTo(assertIs<Phase.Snoozed>(processor.state.phase).until)
         assertIs<Phase.Ringing>(processor.state.phase)
     }
@@ -166,10 +170,64 @@ class RingingProcessorTest {
     fun `snoozing needs no unlocking`() {
         isLocked = true
         val effects = app.effectsOf(processor)
-        processor.dispatch(RingingIntent.Snooze)
+        snooze(SnoozeIntent.Press)
         assertIs<Phase.Snoozed>(processor.state.phase)
         assertEquals(emptyList(), effects)
     }
+
+    @Test
+    fun `one tap snoozes for its length`() {
+        snooze(SnoozeIntent.For(Duration.ofHours(1)))
+        app.moveTo("08:59")
+        assertIs<Phase.Snoozed>(processor.state.phase)
+        app.moveTo("09:00")
+        assertIs<Phase.Ringing>(processor.state.phase)
+    }
+
+    @Test
+    fun `choosing another length is quiet, and needs no unlocking`() {
+        isLocked = true
+        snooze(SnoozeIntent.Choose)
+        assertEquals(SnoozeChoice(), processor.state.choosing)
+        assertEquals(Duration.ofMinutes(10), assertIs<Phase.Snoozed>(processor.state.phase).length)
+        app.moveTo("08:05")
+        snooze(SnoozeIntent.Pick(SnoozeChoice(3, 15)))
+        snooze(SnoozeIntent.Confirm)
+        assertNull(processor.state.choosing)
+        assertEquals(at("11:20"), assertIs<Phase.Snoozed>(processor.state.phase).until)
+    }
+
+    @Test
+    fun `a cancelled choice leaves the 10 minutes`() {
+        snooze(SnoozeIntent.Choose)
+        snooze(SnoozeIntent.Pick(SnoozeChoice(3, 15)))
+        snooze(SnoozeIntent.Cancel)
+        assertNull(processor.state.choosing)
+        assertEquals(at("08:10"), assertIs<Phase.Snoozed>(processor.state.phase).until)
+    }
+
+    @Test
+    fun `opening the selector doesn't shorten a snooze that was just set`() {
+        snooze(SnoozeIntent.For(Duration.ofHours(1)))
+        snooze(SnoozeIntent.Choose)
+        assertEquals(Duration.ofHours(1), assertIs<Phase.Snoozed>(processor.state.phase).length)
+    }
+
+    @Test
+    fun `the selector closes when the reminder rings again, or is answered elsewhere`() {
+        snooze(SnoozeIntent.Choose)
+        app.moveTo("08:10")
+        assertIs<Phase.Ringing>(processor.state.phase)
+        assertNull(processor.state.choosing)
+        snooze(SnoozeIntent.Choose)
+        app.reminders.answer(iron.doses, Answer.TAKEN)
+        assertEquals(Phase.Idle, processor.state.phase)
+        assertNull(processor.state.choosing)
+    }
+
+    private fun at(time: String) = TestApp.DAY.atTime(LocalTime.parse(time)).toInstant(ZoneOffset.UTC)
+
+    private fun snooze(intent: SnoozeIntent) = processor.dispatch(RingingIntent.Snooze(intent))
 
     private fun statusOfIron() = app.engine.state.value.doses.single { it.id == dose("Iron", "08:00") }.status
 }

@@ -8,6 +8,7 @@ import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Timing
+import com.mikonoma.remindmed.reminder.isRingingOrHeld
 import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.MedStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -69,7 +70,19 @@ class Reminders(
 
     fun answer(doses: Set<DoseId>, answer: Answer) = engine.answer(doses, answer)
 
-    fun snooze() = engine.snooze()
+    /** Does what [intent] asks for. [choice] is what the selector showed. */
+    fun snooze(intent: SnoozeIntent, choice: SnoozeChoice?) = when (intent) {
+        SnoozeIntent.Press -> engine.snooze()
+
+        is SnoozeIntent.For -> engine.snooze(intent.length)
+
+        // Quiet while choosing, and a reminder that returns even if nothing is chosen.
+        SnoozeIntent.Choose -> if (phase.isRingingOrHeld) engine.snooze() else Unit
+
+        SnoozeIntent.Confirm -> if (choice != null) engine.snooze(choice.length) else Unit
+
+        is SnoozeIntent.Pick, SnoozeIntent.Cancel -> Unit
+    }
 
     /** Changes meds, one change at a time, even if the screen that asked for it is left. */
     fun edit(change: MedEditor.() -> Unit) {
