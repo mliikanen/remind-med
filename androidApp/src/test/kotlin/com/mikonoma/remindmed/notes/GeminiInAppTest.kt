@@ -106,6 +106,8 @@ class GeminiInAppTest {
             app.phoneModel.value = PhoneModelStatus.Downloading(percent = 10)
             app.phoneModel.value = end.await()
         }
+        settings.dispatch(SettingsIntent.Choose(GoogleGemini.ID))
+        choose("phone")
         assertEquals(0, downloads)
         settings.dispatch(SettingsIntent.DownloadModel)
         settings.dispatch(SettingsIntent.DownloadModel)

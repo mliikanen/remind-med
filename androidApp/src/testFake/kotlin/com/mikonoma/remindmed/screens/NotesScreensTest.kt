@@ -132,7 +132,7 @@ class NotesScreensTest : ScreenTest() {
         tap("Google Gemini")
         see(Regex("Google's Gemini can read your notes online or on this phone.*for a limited time to find misuse."))
         tap("Choose how notes are read")
-        see(Regex("Notes are never sent anywhere.*"))
+        see(Regex("Notes aren't sent online to be read.*"))
         tap(Regex("Automatic.*"))
         see(Regex("You aren't signed in, and this phone has no model.*"))
         tap("Open settings")

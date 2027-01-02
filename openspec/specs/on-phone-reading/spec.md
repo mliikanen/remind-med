@@ -7,7 +7,7 @@ Lets notes be read by the phone's own language model, so that they don't have to
 ## Requirements
 
 ### Requirement: Notes can be kept on the phone
-The user SHALL be able to choose that notes are read only on the phone. While that is chosen, the system SHALL NOT send a note anywhere, also when the user is signed in and when the phone can't read it.
+The user SHALL be able to choose that notes are read only on the phone. While that is chosen, the system SHALL NOT send a note anywhere to be read, also when the user is signed in and when the phone can't read it.
 
 #### Scenario: Signed in
 - **WHEN** the user is signed in, has chosen reading only on the phone, and fills in from a note

@@ -186,7 +186,7 @@
     <string name="change_way">Change how notes are read</string>
     <string name="reads_with_gemini">How notes are read: %1$s</string>
     <string name="way_automatic">Online when you\'re signed in and have a connection, otherwise on this phone.</string>
-    <string name="way_only_on_phone">Notes are never sent anywhere, even when you\'re signed in.</string>
+    <string name="way_only_on_phone">Notes aren\'t sent online to be read, even when you\'re signed in.</string>
     <string name="gemini_signed_out">You aren\'t signed in, so notes aren\'t read online. You can sign in at the top of this page.</string>
     <string name="phone_model_ready">This phone has its own model for reading notes.</string>
     <string name="phone_model_missing">To read notes on this phone, Android has to download Gemini Nano first. It\'s big, so use Wi-Fi.</string>
@@ -196,7 +196,7 @@
     <string name="download_phone_model">Download</string>
     <string name="stop_using">Stop using Google Gemini</string>
     <string name="fill_in_goes_to_gemini">If you\'re signed in and online, sends this note to Google Gemini, and nothing else about you or your meds. Otherwise it\'s read on this phone.</string>
-    <string name="fill_in_stays">This note is read on this phone, and not sent anywhere.</string>
+    <string name="fill_in_stays">This note is read on this phone, not online.</string>
     <string name="read_online">Read online.</string>
     <string name="read_on_phone">Read on this phone.</string>
     <string name="read_on_phone_offline">Read on this phone, because there was no connection.</string>
