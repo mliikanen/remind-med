@@ -19,8 +19,8 @@ Roughly:
    <     January 2027     >
 
    Mon, January 11 · Today      1 of 2 taken
-     Taken      Iron 8:00
      Upcoming   Magnesium 20:00
+     Taken      Iron 8:00
 
    Sun, January 10              2 of 4 taken
      Missed     Magnesium 20:00
