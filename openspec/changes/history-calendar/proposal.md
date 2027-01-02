@@ -9,7 +9,7 @@ The calendar is an overview for the user: at a glance it shows how regularly the
 ## What Changes
 
 - A third main screen, **History**, beside Today and Meds.
-- It shows **one month as a calendar**. Each day with doses has its number in a circle: open if none is taken, half filled if some are, and filled if all are. That goes for past days, today and the coming days of this month. Today has a brighter colour.
+- It shows **one month as a calendar**. Each day with doses has its number in a circle: open if none is taken, half filled if some are, and filled if all are. That goes for past days, today and the coming days of this month. Today has a brighter colour, and coming days are fainter than past ones.
 - **Tapping a day** lists its doses below the calendar: name, amount, and whether each was taken, skipped or missed, with the time of the answer, or is still to come.
 - The arrows beside the month go back to the first month with a recorded dose, and forward to the present one.
 - **Times stay as they were.** From now on each answer is saved with the time zone in which it was given, and shown in its local time, so that the history looks the same after a journey and on every phone.

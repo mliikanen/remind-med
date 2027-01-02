@@ -12,6 +12,7 @@ import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.today.Day
 import com.mikonoma.remindmed.today.TodayState
 import com.mikonoma.remindmed.ui.MainBar
+import com.mikonoma.remindmed.ui.MainScreen
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.TodayContent
 
@@ -54,4 +55,4 @@ fun TodayHeldByCall() = Today(TodayState(ringing.copy(phase = Phase.Held), day.c
 fun TodayWithoutMeds() = Today(TodayState(quiet, Day(monday, hasMeds = false, groups = emptyList(), hasMore = false, next = null)))
 
 @Composable
-private fun Today(state: TodayState) = RemindMedTheme { TodayContent(state, {}, { MainBar(isToday = true, onSwitch = {}) }) }
+private fun Today(state: TodayState) = RemindMedTheme { TodayContent(state, {}, { MainBar(MainScreen.TODAY, onShow = {}) }) }

@@ -102,7 +102,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                     if (state.isSignInOffered) SignInOffer(onSignIn = { onIntent(TodayIntent.OpenAccount) })
                 }
             }
-            day?.groups?.forEach { Doses(it.rings, it.doses) }
+            day?.groups?.forEach { Doses(it) }
         }
     }
 }
@@ -130,39 +130,6 @@ fun NoMeds(onAddMed: () -> Unit) {
 private fun SignInOffer(onSignIn: () -> Unit) {
     Text(stringResource(R.string.sign_in_offer), style = MaterialTheme.typography.bodyLarge)
     TextButton(onSignIn) { Text(stringResource(R.string.sign_in)) }
-}
-
-/** Doses of the day that ring together. */
-@Composable
-private fun Doses(rings: LocalDateTime, doses: List<DoseItem>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(timeText(rings), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        Card(Modifier.fillMaxWidth()) {
-            doses.forEach { dose ->
-                ListItem(
-                    supportingContent = { if (dose.amount.isNotEmpty()) Text(dose.amount) },
-                    leadingContent = { Icon(painterResource(dose.state.icon), contentDescription = null) },
-                    trailingContent = { Text(stringResource(dose.state.label)) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                ) { Text(dose.name) }
-            }
-        }
-    }
-}
-
-private val DoseState.label get() = when (this) {
-    DoseState.UPCOMING -> R.string.state_upcoming
-    DoseState.DUE -> R.string.state_due
-    DoseState.WAITING -> R.string.state_waiting
-    DoseState.TAKEN -> R.string.state_taken
-    DoseState.SKIPPED -> R.string.state_skipped
-    DoseState.MISSED -> R.string.state_missed
-}
-
-private val DoseState.icon get() = when (this) {
-    DoseState.TAKEN -> R.drawable.ic_check
-    DoseState.SKIPPED, DoseState.MISSED -> R.drawable.ic_close
-    DoseState.UPCOMING, DoseState.DUE, DoseState.WAITING -> R.drawable.ic_clock
 }
 
 @Composable

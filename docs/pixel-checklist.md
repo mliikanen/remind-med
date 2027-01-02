@@ -162,3 +162,13 @@ From `wait-for-calls`. Best effort: other apps' calls and phone calls aren't tri
 | # | Do | Expect | Result |
 |---|---|---|---|
 | 1 | Be in a Google Meet call when a reminder is due, and then leave it | No sound or vibration during it, only a notification. It rings a few seconds after | Passed, 2027-01-02, Pixel 11 Pro, Remind Med Debug 24-526537c |
+
+## Part 12: the history
+
+From `history-calendar`.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Update from the previous version, and open **History** | Earlier doses are there. The days have circles as full as their doses were taken, and the week starts as in Google Calendar | |
+| 2 | Take a dose, and open **History** | Today's circle is fuller, and the list says when you took it | |
+| 3 | With TalkBack, touch a few days | It says the date and how many doses were taken | |

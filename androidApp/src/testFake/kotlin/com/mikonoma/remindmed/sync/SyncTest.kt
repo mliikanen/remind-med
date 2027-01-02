@@ -4,6 +4,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.remindmed.MedEditor
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseStatus
@@ -720,3 +721,6 @@ class SyncTest {
         assertEquals(setOf(IRON), b.meds.keys)
     }
 }
+
+/** As the app asks for everything in the state. */
+private fun MedStore.detailsOf(state: AlarmState) = detailsOf(state.doses.map { it.id }, state.schedules)

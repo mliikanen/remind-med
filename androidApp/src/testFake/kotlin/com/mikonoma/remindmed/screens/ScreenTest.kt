@@ -312,6 +312,12 @@ abstract class ScreenTest {
 
     protected fun widthOf(text: String): Int = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().size.width
 
+    /** Counted from where reading starts, for things as wide as this one. */
+    protected fun columnOf(text: String): Int {
+        see(text)
+        return compose.onNode(hasWhole(text)).fetchSemanticsNode().run { positionInRoot.x.toInt() / size.width }
+    }
+
     protected fun back(app: ActivityScenario<MainActivity>) {
         compose.waitForIdle()
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }

@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.meds
 
 import com.mikonoma.remindmed.reminder.AlarmState
+import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.DoseStatus
 import com.mikonoma.remindmed.reminder.MedId
@@ -19,10 +20,21 @@ import java.time.ZoneId
 
 enum class DoseState { UPCOMING, DUE, WAITING, TAKEN, SKIPPED, MISSED }
 
-data class DoseItem(val id: DoseId, val name: String, val amount: String, val state: DoseState)
+data class DoseItem(
+    val id: DoseId,
+    val name: String,
+    val amount: String,
+    val state: DoseState,
+    /** When the user answered it, by the clock of the phone where that was. */
+    val answered: LocalDateTime? = null,
+)
 
 /** Doses that ring together at [rings]. */
 data class DoseGroup(val rings: LocalDateTime, val doses: List<DoseItem>)
+
+/** Groups doses by when they ring. */
+fun List<Pair<LocalDateTime, DoseItem>>.inGroups(): List<DoseGroup> = groupBy({ it.first }, { it.second }).toSortedMap()
+    .map { (rings, doses) -> DoseGroup(rings, doses.sortedWith(compareBy({ it.id.planned }, { it.name }))) }
 
 /** With [needsUpdate] the account has a newer version of it, which this version of the app can't read. So it can't be changed here. */
 data class MedItem(val med: Med, val schedule: Schedule, val next: LocalDateTime?, val needsUpdate: Boolean = false)
@@ -34,7 +46,7 @@ data class Proposal(val rings: LocalDateTime, val with: List<String>)
 class Overview(
     private val state: AlarmState,
     meds: List<Med>,
-    details: Map<DoseId, DoseDetails>,
+    private val details: Map<DoseId, DoseDetails>,
     private val groupWindow: Duration,
     private val now: Instant,
     private val zone: ZoneId,
@@ -46,21 +58,26 @@ class Overview(
     /** The day it is now. */
     val day: LocalDate = now.atZone(zone).toLocalDate()
 
-    val today: List<DoseGroup> = run {
-        val recorded = state.doses.filter { it.id.planned.toLocalDate() == day }.map { dose ->
-            val itsState = when (dose.status) {
-                DoseStatus.UNANSWERED -> if (dose.id in state.waiting.doses) DoseState.WAITING else DoseState.DUE
-                DoseStatus.TAKEN -> DoseState.TAKEN
-                DoseStatus.SKIPPED -> DoseState.SKIPPED
-                DoseStatus.MISSED -> DoseState.MISSED
-            }
-            dose.rings to DoseItem(dose.id, details[dose.id]?.name.orEmpty(), details[dose.id]?.amount.orEmpty(), itsState)
-        }
+    val today: List<DoseGroup> = dosesOn(day)
+
+    /** What is on record for [day], which is today or later, and what is still to come. */
+    fun dosesOn(day: LocalDate): List<DoseGroup> {
+        val recorded = state.doses.filter { it.id.planned.toLocalDate() == day }.map { it.rings to item(it, details[it.id]) }
         val upcoming = plan.of(day).map {
             it.rings to DoseItem(it.id, name(it.id.med), medsById[it.id.med]?.amounts?.get(it.id.planned.toLocalTime()).orEmpty(), DoseState.UPCOMING)
         }
-        (recorded + upcoming).groupBy({ it.first }, { it.second }).toSortedMap()
-            .map { (rings, doses) -> DoseGroup(rings, doses.sortedWith(compareBy({ it.id.planned }, { it.name }))) }
+        return (recorded + upcoming).inGroups()
+    }
+
+    /** A [dose] on record, which was called [details]. */
+    fun item(dose: Dose, details: DoseDetails?): DoseItem {
+        val itsState = when (dose.status) {
+            DoseStatus.UNANSWERED -> if (dose.id in state.waiting.doses) DoseState.WAITING else DoseState.DUE
+            DoseStatus.TAKEN -> DoseState.TAKEN
+            DoseStatus.SKIPPED -> DoseState.SKIPPED
+            DoseStatus.MISSED -> DoseState.MISSED
+        }
+        return DoseItem(dose.id, details?.name.orEmpty(), details?.amount.orEmpty(), itsState, dose.answeredAt?.local(dose.answeredZone ?: zone))
     }
 
     /** When the next reminder rings that isn't due yet. */

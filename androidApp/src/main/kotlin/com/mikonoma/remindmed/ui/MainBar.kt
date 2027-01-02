@@ -8,22 +8,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.mikonoma.remindmed.R
 
-/** Switches between the two main screens. */
+/** Switches between the main screens. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MainBar(isToday: Boolean, onSwitch: () -> Unit) = ShortNavigationBar {
-    ShortNavigationBarItem(
-        selected = isToday,
-        onClick = { if (!isToday) onSwitch() },
-        icon = { Icon(painterResource(R.drawable.ic_today), contentDescription = null) },
-        label = { Text(stringResource(R.string.today)) },
-    )
-    ShortNavigationBarItem(
-        selected = !isToday,
-        onClick = { if (isToday) onSwitch() },
-        icon = { Icon(painterResource(R.drawable.ic_pill), contentDescription = null) },
-        label = { Text(stringResource(R.string.meds)) },
-    )
+fun MainBar(shown: MainScreen, onShow: (MainScreen) -> Unit) = ShortNavigationBar {
+    MainScreen.entries.forEach { screen ->
+        ShortNavigationBarItem(
+            selected = screen == shown,
+            onClick = { if (screen != shown) onShow(screen) },
+            icon = { Icon(painterResource(screen.icon), contentDescription = null) },
+            label = { Text(stringResource(screen.title)) },
+        )
+    }
 }

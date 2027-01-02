@@ -7,6 +7,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 
 /** Saves a value as the text that [parse] reads back. */
 abstract class TextSerializer<T>(name: String, private val parse: (String) -> T) : KSerializer<T> {
@@ -18,5 +19,7 @@ abstract class TextSerializer<T>(name: String, private val parse: (String) -> T)
 }
 
 object LocalDateSerializer : TextSerializer<LocalDate>("remindmed.LocalDate", LocalDate::parse)
+
+object YearMonthSerializer : TextSerializer<YearMonth>("remindmed.YearMonth", YearMonth::parse)
 
 object LocalTimeSerializer : TextSerializer<LocalTime>("remindmed.LocalTime", LocalTime::parse)

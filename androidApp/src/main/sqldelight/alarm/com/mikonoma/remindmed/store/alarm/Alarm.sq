@@ -26,6 +26,7 @@ CREATE TABLE dose (
     rings TEXT,
     waitAfter INTEGER,
     waitFrom INTEGER,
+    answeredZone TEXT,
     PRIMARY KEY (med, planned)
 );
 
@@ -62,11 +63,17 @@ DELETE FROM doseTime WHERE med = ?;
 selectRecentDoses:
 SELECT * FROM dose WHERE status = 'UNANSWERED' OR planned >= :since ORDER BY planned, rowid;
 
+selectDosesBetween:
+SELECT * FROM dose WHERE planned >= :from AND planned < :until;
+
+selectFirstPlanned:
+SELECT min(planned) FROM dose;
+
 selectPlannedUntil:
 SELECT planned FROM dose WHERE med = ? AND planned <= :until;
 
 replaceDose:
-INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter, waitFrom) VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter, waitFrom, answeredZone) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteDose:
 DELETE FROM dose WHERE med = ? AND planned = ?;

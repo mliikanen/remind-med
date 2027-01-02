@@ -85,18 +85,16 @@ class MedStore(driver: SqlDriver) {
     }
 
     /**
-     * What each dose of [state] is called, and how much of it: as it was kept, or else as the med is now. This only reads, as [state] may
-     * be out of date by now.
+     * What each of [doses] is called, and how much of it: as it was kept, or else as the med of [schedules] is now. This only reads, as
+     * the schedules may be out of date by now.
      */
-    fun detailsOf(state: AlarmState): Map<DoseId, DoseDetails> = queries.transactionWithResult {
-        val since = state.doses.minOfOrNull { it.id.planned } ?: return@transactionWithResult emptyMap()
-        val kept = queries.selectDetails(since.toString()) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }
+    fun detailsOf(doses: List<DoseId>, schedules: List<Schedule>): Map<DoseId, DoseDetails> = queries.transactionWithResult {
+        if (doses.isEmpty()) return@transactionWithResult emptyMap()
+        val (first, last) = doses.minOf { it.planned }.toString() to doses.maxOf { it.planned }.toString()
+        val kept = queries.selectDetails(first, last) { med, planned, name, amount -> doseId(med, planned) to DoseDetails(name, amount) }
             .executeAsList().toMap()
-        val meds = meds(state.schedules).associateBy { it.id }
-        val current = state.doses.map { it.id }.filter { it.med in meds }.associateWith { dose ->
-            meds.getValue(dose.med).detailsAt(dose)
-        }
-        current + kept
+        val meds = meds(schedules).associateBy { it.id }
+        doses.filter { it.med in meds }.associateWith { meds.getValue(it.med).detailsAt(it) } + kept
     }
 
     /** The same for one [dose], however old. Null if it wasn't kept and the med is gone. */

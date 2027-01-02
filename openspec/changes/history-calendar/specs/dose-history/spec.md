@@ -30,11 +30,19 @@ The history SHALL show one month at a time as a calendar with the number of each
 - **THEN** the calendar's first column is Sunday
 
 ### Requirement: Today stands out
-Today SHALL have a brighter colour than past and coming days, also when another day is chosen.
+Today SHALL have a brighter colour than past and coming days, also when another day is chosen. Coming days SHALL be distinctly fainter than past ones.
 
 #### Scenario: Another day chosen
 - **WHEN** the user chooses a day of last week
 - **THEN** that day is shown as chosen, and today still has its brighter colour
+
+#### Scenario: Rest of the month
+- **WHEN** a med is planned for every day of this month
+- **THEN** the circles and numbers after today are distinctly fainter than those before it
+
+#### Scenario: Answer recorded for a coming day
+- **WHEN** a dose of tomorrow was already taken, as told by a phone in another time zone
+- **THEN** tomorrow's circle is filled as far as its doses are taken, in the faint colours of coming days
 
 ### Requirement: Marks don't depend on colour
 How much was taken SHALL be visible from the shape alone, and screen readers SHALL say each day's date, whether it is today, and how many of its doses are taken.

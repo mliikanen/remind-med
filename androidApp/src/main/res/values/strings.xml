@@ -54,6 +54,22 @@
 
     <string name="today">Today</string>
     <string name="meds">Meds</string>
+    <string name="history">History</string>
+    <string name="month_before">Month before</string>
+    <string name="month_after">Month after</string>
+    <string name="no_history">No doses yet</string>
+    <string name="no_history_text">Once you have added a med, you can see here how each day went.</string>
+    <string name="no_doses">No doses</string>
+    <string name="no_doses_recorded">No doses were recorded.</string>
+    <plurals name="taken_of">
+        <item quantity="one">%1$d of %2$d dose taken</item>
+        <item quantity="other">%1$d of %2$d doses taken</item>
+    </plurals>
+    <string name="taken_at">Taken at %1$s</string>
+    <string name="skipped_at">Skipped at %1$s</string>
+    <!-- With a day and a time, such as "Taken yesterday at 00:10". -->
+    <string name="taken_on">Taken %1$s</string>
+    <string name="skipped_on">Skipped %1$s</string>
     <string name="state_upcoming">Upcoming</string>
     <string name="state_due">Due</string>
     <string name="state_waiting">Waiting</string>

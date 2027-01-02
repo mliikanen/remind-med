@@ -65,7 +65,7 @@ The processor ignores months outside the record, and doesn't rely on the buttons
 
 Seven columns, built from Compose's rows, with the month and two arrow buttons above and the names of the weekdays. The first day of the week comes from the phone's settings, which Android adds to the locale (`WeekFields.of(locale)`).
 
-Each day is at least 48 dp high and as wide as its column, with its number inside the circle. A half filled circle is filled on the side where reading starts, and the number changes colour where the fill ends, as in the bar of a snooze. Past and coming days use the theme's main colour, and today the accent colour, which stands out also in Android's muted themes. The chosen day has a rounded background behind its circle.
+Each day is at least 48 dp high and as wide as its column, with its number inside the circle. A half filled circle is filled on the side where reading starts, and the number changes colour where the fill ends, as in the bar of a snooze. Past days use the theme's main colour, coming days its faint outline colours, and today the accent colour, which stands out also in Android's muted themes. The chosen day has a rounded background behind its circle.
 
 With large text the circle grows with the number as far as the column allows. The whole screen scrolls.
 

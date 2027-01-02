@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.sync
 
 import com.mikonoma.remindmed.reminder.MedId
 import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -41,6 +42,17 @@ class SharedDocumentsTest {
         for ((name, value) in listOf("answer" to "POSTPONED", "planned" to "morning", "answeredAt" to null, "med" to null)) {
             assertNull((dose + (name to value)).toSharedDose(), name)
         }
+    }
+
+    @Test
+    fun `the time zone of an answer is read if this phone knows it`() {
+        fun zoneOf(name: String?) = checkNotNull((dose + ("answeredZone" to name)).toSharedDose()).dose.answeredZone
+        assertEquals(ZoneId.of("Asia/Tokyo"), zoneOf("Asia/Tokyo"))
+        assertNull(zoneOf("Moon/Base"))
+        assertNull(zoneOf(null))
+        assertNull(checkNotNull(dose.toSharedDose()).dose.answeredZone)
+        val answered = checkNotNull((dose + ("answeredZone" to "Asia/Tokyo")).toSharedDose())
+        assertEquals("Asia/Tokyo", answered.toDocument()["answeredZone"])
     }
 
     @Test

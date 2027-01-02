@@ -21,6 +21,7 @@ import com.mikonoma.remindmed.notes.onlineModel
 import com.mikonoma.remindmed.notes.phoneModel
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.store.AlarmStore
+import com.mikonoma.remindmed.store.HistoryStore
 import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
@@ -66,6 +67,8 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope, now, zone, syncStore.newerMeds) }
+
+    val history by lazy { History(HistoryStore(alarms), engine, meds, reminders.overview) }
 
     private val savedSetup by lazy { SavedSetup(Preferences(context), KeystoreCipher()) }
 
