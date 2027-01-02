@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,15 +54,20 @@ internal fun HistoryContent(state: HistoryState, onIntent: (HistoryIntent) -> Un
     bottomBar = navigationBar,
 ) { insets ->
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(insets).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.verticalScroll(key(state.isList) { rememberScrollState() }).padding(insets).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val shown = state.shown
         if (shown?.hasDoses == true) {
-            val chosen = state.chosen ?: shown.today
+            CalendarOrList(state.isList, onShow = { onIntent(HistoryIntent.ShowAs(it)) })
             MonthSwitcher(shown, onEarlier = { onIntent(HistoryIntent.ShowEarlier) }, onLater = { onIntent(HistoryIntent.ShowLater) })
-            MonthCalendar(shown, chosen, firstDayOfWeek(), onChoose = { onIntent(HistoryIntent.Choose(it)) })
-            DosesOf(chosen, shown)
+            if (state.isList) {
+                DayList(state.entries, shown.today)
+            } else {
+                val chosen = state.chosen ?: shown.today
+                MonthCalendar(shown, chosen, firstDayOfWeek(), onChoose = { onIntent(HistoryIntent.Choose(it)) })
+                DosesOf(chosen, shown)
+            }
         } else if (shown != null) {
             Text(stringResource(R.string.no_history), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.no_history_text), style = MaterialTheme.typography.bodyLarge)

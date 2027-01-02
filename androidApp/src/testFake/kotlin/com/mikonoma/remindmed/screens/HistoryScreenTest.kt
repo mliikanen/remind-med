@@ -34,6 +34,23 @@ class HistoryScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `the list names the meds of each day by what became of them`() {
+        val app = openApp(reminders = "-1: Iron, Salt")
+        tap("Taken", under = "Iron")
+        tap("Skip")
+        tap("History")
+        tap("List")
+        see("Mon, January 11 · Today")
+        see("1 of 2 doses taken")
+        see("Skipped  Salt 11:59")
+        see("Taken  Iron 11:59")
+        app.recreate()
+        see("Mon, January 11 · Today")
+        tap("Calendar")
+        see("Taken at 12:00")
+    }
+
+    @Test
     fun `the week starts on the day that is usual for the phone's region`() {
         openApp(reminders = "-1: Iron")
         tap("History")

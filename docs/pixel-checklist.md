@@ -172,3 +172,4 @@ From `history-calendar`.
 | 1 | Update from the previous version, and open **History** | Earlier doses are there. The days have circles as full as their doses were taken, and the week starts as in Google Calendar | |
 | 2 | Take a dose, and open **History** | Today's circle is fuller, and the list says when you took it | |
 | 3 | With TalkBack, touch a few days | It says the date and how many doses were taken | |
+| 4 | Go back a month, and switch to **List** | The list has the same month, with missed and skipped doses first | |

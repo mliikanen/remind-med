@@ -55,6 +55,14 @@
     <string name="today">Today</string>
     <string name="meds">Meds</string>
     <string name="history">History</string>
+    <string name="history_calendar">Calendar</string>
+    <string name="history_list">List</string>
+    <!-- A date and what is special about it, such as "Mon, January 11 · Today". -->
+    <string name="date_and_note">%1$s · %2$s</string>
+    <!-- A date or several, such as "January 3 – 8: no doses recorded". -->
+    <string name="no_doses_on">%1$s: no doses recorded</string>
+    <!-- A med and its times, such as "Iron 8:00 AM and 8:00 PM". -->
+    <string name="med_at_times">%1$s %2$s</string>
     <string name="month_before">Month before</string>
     <string name="month_after">Month after</string>
     <string name="no_history">No doses yet</string>
