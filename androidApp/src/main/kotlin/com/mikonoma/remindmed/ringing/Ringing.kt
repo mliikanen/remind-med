@@ -62,7 +62,8 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
             if (lock.isLocked()) {
                 composite(reduce { copy(pending = intent) }, sideEffect { RingingEffect.AskToUnlock })
             } else {
-                async { reminders.answer(intent.doses, intent.answer) }
+                // Another answer may still be waiting, and the screen stays open while one is.
+                composite(async { reminders.answer(intent.doses, intent.answer) }, reduce { copy(pending = null) })
             }
         }
 

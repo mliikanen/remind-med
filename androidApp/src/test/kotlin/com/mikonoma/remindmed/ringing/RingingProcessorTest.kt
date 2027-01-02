@@ -176,6 +176,18 @@ class RingingProcessorTest {
     }
 
     @Test
+    fun `another answer replaces the one that waits, also if the phone is unlocked by then`() {
+        isLocked = true
+        processor.dispatch(iron)
+        processor.dispatch(RingingIntent.Unlocked)
+        isLocked = false
+        processor.dispatch(iron.copy(answer = Answer.SKIPPED))
+        app.moveTo("08:01")
+        assertEquals(DoseStatus.SKIPPED, statusOfIron())
+        assertNull(processor.state.pending)
+    }
+
+    @Test
     fun `while the unlocking goes on, the user can still cancel, or choose another answer`() {
         isLocked = true
         processor.dispatch(iron)
