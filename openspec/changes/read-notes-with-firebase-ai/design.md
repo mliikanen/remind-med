@@ -28,7 +28,7 @@ Nano gets today's instructions, which have examples, and is asked for JSON as te
 
 ### The two ways are the service's "models"
 
-"Automatic" and "Only on this phone" are two `Model`s of one engine, so they get what models already have: no default, a verdict from the evals, a flaw with a confirmation, and staying as chosen in updates. Alternative: a switch for keeping notes on the phone, next to a model. Rejected, as it would be a second place that decides where notes go. The ID of a way never changes, and Gemini 3.8 Flash behind "Automatic" is a detail of the engine: changing it makes the evals outdated, as for any engine.
+"Automatic" and "Only on this phone" are two `Model`s of one engine, so they get what models already have: no default, a verdict from the evals, and staying as chosen in updates. The service's description says once that the phone makes more mistakes. The ways don't repeat it or ask for a confirmation, as the user found that clumsy. Alternative: a switch for keeping notes on the phone, next to a model. Rejected, as it would be a second place that decides where notes go. The ID of a way never changes, and Gemini 3.8 Flash behind "Automatic" is a detail of the engine: changing it makes the evals outdated, as for any engine.
 
 Automatic has the worse verdict of its two parts.
 
@@ -54,19 +54,19 @@ App Check isn't enforced for Firestore in this change, so sync doesn't depend on
 
 The engine can't run on a computer, so a debug-only page in the app, which only a connected computer can open, reads `cases.json` with it and saves the replies in the evals' format. `noteparser:eval` scores them as it does others, with two sets of results: online and phone. Only made-up notes are used. The free plan limits requests per day, so it goes on from where it was, as `--save` does.
 
-Online has to pass for the service to be offered. The phone's model may fail, with its worst flaw as the reason, because the user wants it to be available with a warning.
+Online has to pass for the service to be offered. The phone's model may fail, with its worst flaw as the reason, because the user wants it to be available.
 
 ### Screens
 
 - **Settings** (`SettingsProcessor`; `EngineSettings`, `Accounts`, `PhoneModel`): the state gets `phoneModel`: not possible, can be downloaded, downloading with its progress, or ready. New intents: `DownloadModel`. Choosing between services exists. For this one there is "Stop using" instead of the key. Without a sign-in and with automatic chosen, it says that notes are read on the phone and offers signing in, with the intent there is.
-- **Models** (`ModelsProcessor`; `EngineSettings`, `PhoneModel`): shows the two ways under "How notes are read", with no search or price list, as the engine has no catalogue. `Choose` and `Confirm` are as before. A way that isn't possible can't be chosen, and says why. No new side effects.
+- **Models** (`ModelsProcessor`; `EngineSettings`, `PhoneModel`): shows the two ways under "How notes are read", with no search or price list, as the engine has no catalogue. `Choose` takes a way at once, without `Confirm`. A way that isn't possible can't be chosen, and says why. No new side effects.
 - **Med form** (`MedFormProcessor`; `NoteReader`): the state of what was filled in gets where it was read. No new intents or side effects.
 
 ## Risks / Trade-offs
 
 - [Play Integrity may not work without a Google Play Console account] → It probably does. Firebase supports it for apps only outside Google Play, where it checks the phone and the app's signing certificate, and the API can be [turned on in the Google Cloud console](https://developer.android.com/google/play/integrity/setup). But Firebase's guide goes through the Play Console without saying if that can be skipped. So it is tried first, with a release-signed build installed from a file. The user has decided to go ahead without a Play Console account (2027-01-02). If it fails, the alternative is reCAPTCHA Enterprise, which is in preview.
 - [App Check stops working later] → Only reading notes online stops, and automatic reading uses the phone. Installing from App Distribution, sign-in, sync and reminders don't use App Check.
-- [Nano's mistakes look right] → A confirmation before choosing, the checks, the highlights, and saying that the phone read it.
+- [Nano's mistakes look right] → The description before choosing, the checks, the highlights, and saying that the phone read it.
 - [The terms of the free plan: only paid services for apps offered to users in the EEA, and none for consumer use or medical advice] → Only the developer uses the app. It copies what the label says and the user checks it. Written down in `docs/adding-an-engine.md`, with what must change before others get the app.
 - [Google keeps notes for a limited time to find misuse] → Said before choosing. Google doesn't use them to improve its products in the EEA.
 - [The app grows] → Measured and told in the PR. #34 shrinks it.

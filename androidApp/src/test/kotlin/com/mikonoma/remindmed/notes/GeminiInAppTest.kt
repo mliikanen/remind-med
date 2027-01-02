@@ -53,7 +53,6 @@ class GeminiInAppTest {
 
     private fun choose(id: String) {
         models.dispatch(ModelsIntent.Choose(models.state.offers.single { it.model.id == id }))
-        if (models.state.asksAbout != null) models.dispatch(ModelsIntent.Confirm)
     }
 
     @Test
@@ -69,11 +68,11 @@ class GeminiInAppTest {
     }
 
     @Test
-    fun `a way with a model that isn't recommended has to be confirmed`() {
+    fun `a way of reading is taken without a confirmation, as its description tells of the mistakes`() {
         settings.dispatch(SettingsIntent.Choose(GoogleGemini.ID))
         models.dispatch(ModelsIntent.Choose(models.state.offers.single { it.model.id == "phone" }))
-        assertEquals("phone", models.state.asksAbout?.model?.id)
-        assertNull(runBlocking { engines.ready() })
+        assertNull(models.state.asksAbout)
+        assertEquals("phone", runBlocking { engines.ready() }?.model?.id)
     }
 
     @Test

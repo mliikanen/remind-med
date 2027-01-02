@@ -134,8 +134,6 @@ class NotesScreensTest : ScreenTest() {
         tap("Choose how notes are read")
         see(Regex("Notes are never sent anywhere.*"))
         tap(Regex("Automatic.*"))
-        see("Use Automatic?")
-        tap("Use anyway")
         see(Regex("You aren't signed in, and this phone has no model.*"))
         tap("Open settings")
         see(Regex("You aren't signed in, so notes aren't read online.*"))

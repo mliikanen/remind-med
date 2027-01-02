@@ -41,11 +41,11 @@ When the user has chosen automatic reading, the system SHALL read a note online 
 - **THEN** nothing is sent, and the system offers signing in
 
 ### Requirement: Lower quality is told beforehand
-Where reading on the phone can be chosen, the system SHALL say what its mistakes are like. If it didn't pass the app's evaluation, the system SHALL say so and use it, also as a part of automatic reading, only if the user confirms.
+Before the user chooses how notes are read, the system SHALL say once, in the description of the service, that reading on the phone makes more mistakes and that what it fills in has to be checked. It SHALL NOT repeat that for each way of reading, and SHALL NOT ask for a confirmation.
 
 #### Scenario: Choosing
-- **WHEN** the phone's model hasn't passed the evaluation, and the user chooses either way of reading
-- **THEN** the system says why reading on the phone isn't recommended, and takes the choice only if the user confirms
+- **WHEN** the user looks at the ways of reading and chooses either
+- **THEN** the description above them has told about the phone's mistakes, and the choice is taken at once
 
 ### Requirement: The phone's model is downloaded only on request
 If the phone can have the model but doesn't, the system SHALL offer to download it, and SHALL NOT start that by itself. It SHALL show how the download goes, and notes SHALL be readable online meanwhile if that is chosen.

@@ -26,7 +26,7 @@
 ## 5. Screens
 
 - [x] 5.1 Settings: choosing between the services, stop using, the sign-in for automatic reading, and the download. Verify: `SettingsProcessor` unit tests without Android, and screen tests
-- [x] 5.2 Models: the two ways with what they mean, the flaw and the confirmation, and a way that isn't possible. Verify: `ModelsProcessor` unit tests without Android, and screen tests
+- [x] 5.2 Models: the two ways with what they mean, the phone's mistakes once in the description, and a way that isn't possible. Verify: `ModelsProcessor` unit tests without Android, and screen tests
 - [x] 5.3 Med form: what is sent and to whom before the first note, and where a note was read. Verify: `MedFormProcessor` unit tests without Android, and a screen test
 - [x] 5.4 Add previews for the new states. Verify: their screenshots, which also go in the PR
 

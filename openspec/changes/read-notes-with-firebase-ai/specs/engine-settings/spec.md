@@ -52,6 +52,33 @@ No model SHALL be chosen until the user chooses one: the system SHALL NOT have a
 - **WHEN** the user looks at the automatic way of reading before choosing it
 - **THEN** it says when notes are read online and when on the phone, and it isn't preselected
 
+### Requirement: Models are grouped by how suitable they are
+The system SHALL show first the models that passed the app's own evaluation. It SHALL let the user also choose others that the service has, grouped from more to less suitable, and SHALL say for each group what is known about it. It SHALL NOT present an untested model as tested. It SHALL leave out models that can't meet the demands on the answer's format and on privacy. Ways of reading that one service offers instead of models SHALL be shown without groups, and what is known about them in the service's description.
+
+#### Scenario: Choosing the first time
+- **WHEN** the user chooses a model for the first time
+- **THEN** the tested ones are shown, and the others can be opened from there
+
+#### Scenario: Untested model
+- **WHEN** the user has chosen an untested model and fills in from a note
+- **THEN** the form is filled in, and the system says that the model is untested and asks to check the result with extra care
+
+#### Scenario: Model that failed the evaluation
+- **WHEN** the user chooses a model that failed the app's evaluation
+- **THEN** the system says why it isn't recommended, and uses it only if the user confirms
+
+#### Scenario: Ways of reading instead of models
+- **WHEN** the user chooses between the ways of reading that a service has
+- **THEN** there are no groups, and the choice is taken without a confirmation
+
+#### Scenario: Model about to end
+- **WHEN** the service has announced when a model ends
+- **THEN** the list shows the date
+
+#### Scenario: No connection
+- **WHEN** the list is opened without a connection
+- **THEN** the evaluated models are shown, and the system says that prices and other models couldn't be loaded
+
 ### Requirement: The user can disconnect
 The system SHALL let the user disconnect, which deletes the key from the phone, and SHALL tell where the key can be removed from the service.
 

@@ -3,8 +3,10 @@ package com.mikonoma.remindmed.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -68,7 +70,7 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
                 Text(
                     listOfNotNull(
                         offer.model.flaw?.let {
-                            flawText(it, state.service?.usesAppAccount == true) + " " + stringResource(R.string.use_anyway_text)
+                            flawText(it) + " " + stringResource(R.string.use_anyway_text)
                         },
                         offer.ends?.let { stringResource(R.string.use_anyway_ends) },
                     ).joinToString("\n\n"),
@@ -123,7 +125,8 @@ internal fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
 private fun ListStatus(list: LiveList, service: String) = when (list) {
     LiveList.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
     LiveList.Failed -> Text(stringResource(R.string.models_not_loaded, service), Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.error)
-    is LiveList.Loaded, LiveList.None -> Unit
+    is LiveList.Loaded -> Unit
+    LiveList.None -> Spacer(Modifier.height(16.dp))
 }
 
 @Composable
@@ -162,30 +165,26 @@ private fun ModelRow(offer: Offer, isChosen: Boolean, isPossible: Boolean, onCho
         val way = wayText(offer.model.id)
         Hint(way ?: listOfNotNull(offer.maker, costText(offer.model.price)).joinToString(" · "))
         if (!isPossible) Hint(stringResource(R.string.phone_model_not_possible))
-        offer.model.flaw?.let { Hint(flawText(it, isOnPhone = way != null)) }
+        if (way == null) offer.model.flaw?.let { Hint(flawText(it)) }
         offer.ends?.let { Hint(stringResource(R.string.model_ends, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))) }
     }
 }
 
-/** [isOnPhone] tells that only the phone's model has it, which the chosen way of reading may use. */
 @Composable
-private fun flawText(flaw: Flaw, isOnPhone: Boolean): String {
-    val text = stringResource(
-        when (flaw) {
-            Flaw.WRONG_DAYS -> R.string.flaw_wrong_days
-            Flaw.OBEYS_NOTES -> R.string.flaw_obeys_notes
-            Flaw.OFTEN_UNREADABLE -> R.string.flaw_often_unreadable
-        },
-    )
-    return if (isOnPhone) stringResource(R.string.flaw_on_phone, text) else text
-}
+private fun flawText(flaw: Flaw) = stringResource(
+    when (flaw) {
+        Flaw.WRONG_DAYS -> R.string.flaw_wrong_days
+        Flaw.OBEYS_NOTES -> R.string.flaw_obeys_notes
+        Flaw.OFTEN_UNREADABLE -> R.string.flaw_often_unreadable
+    },
+)
 
 /** About the chosen model, unless it has passed our evals. */
 @Composable
 fun ModelWarning(service: EngineItem) {
     val flaw = service.flaw
     when {
-        flaw != null -> Text(flawText(flaw, service.usesAppAccount) + " " + stringResource(R.string.use_anyway_text))
+        flaw != null -> Text(flawText(flaw) + " " + stringResource(R.string.use_anyway_text))
         !service.isModelTested -> Text(stringResource(R.string.model_untested))
     }
 }

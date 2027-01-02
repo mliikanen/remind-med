@@ -181,11 +181,10 @@
     <string name="failed_no_phone_model">This phone doesn\'t have the model for reading notes yet. You can download it in the settings.</string>
 
     <!-- Google Gemini, which reads notes online or on the phone -->
-    <string name="gemini_text">Google\'s Gemini can read your notes online or on this phone. Online, it uses the Google account you\'re signed in with. Only the note is sent, and nothing else about you or your meds. Google keeps it for a limited time to find misuse.</string>
+    <string name="gemini_text">Google\'s Gemini can read your notes online or on this phone. The phone makes more mistakes, so check what it fills in. Online, it uses the Google account you\'re signed in with. Only the note is sent, and nothing else about you or your meds. Google keeps it for a limited time to find misuse.</string>
     <string name="choose_way">Choose how notes are read</string>
     <string name="change_way">Change how notes are read</string>
     <string name="reads_with_gemini">How notes are read: %1$s</string>
-    <string name="flaw_on_phone">Reading on this phone isn\'t recommended. %1$s</string>
     <string name="way_automatic">Online when you\'re signed in and have a connection, otherwise on this phone.</string>
     <string name="way_only_on_phone">Notes are never sent anywhere, even when you\'re signed in.</string>
     <string name="gemini_signed_out">You aren\'t signed in, so notes aren\'t read online. You can sign in at the top of this page.</string>

@@ -31,7 +31,10 @@ class ModelsProcessor(
 
         is ModelsIntent.Choose -> when {
             !state.isPossible(intent.offer) -> null
-            intent.offer.suitability == Suitability.NOT_RECOMMENDED -> reduce { copy(asksAbout = intent.offer) }
+
+            // For ways of reading, the description above them says it.
+            intent.offer.suitability == Suitability.NOT_RECOMMENDED && state.service?.usesAppAccount != true -> reduce { copy(asksAbout = intent.offer) }
+
             else -> choose(intent.offer.model)
         }
 

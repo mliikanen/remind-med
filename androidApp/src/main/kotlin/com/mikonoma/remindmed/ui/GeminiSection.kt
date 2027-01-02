@@ -29,7 +29,6 @@ internal fun GeminiSection(service: EngineItem, state: SettingsState, onIntent: 
         val way = service.model ?: return@Column AboutGemini { onIntent(SettingsIntent.ChooseModel) }
         Text(stringResource(R.string.reads_with_gemini, way.name))
         wayText(way.id)?.let { Small(it) }
-        ModelWarning(service)
         FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }) { Text(stringResource(R.string.change_way)) }
         if (way.id == GoogleGemini.AUTOMATIC.id && state.account !is AccountState.SignedIn) Text(stringResource(R.string.gemini_signed_out))
         PhoneModelSection(state.phoneModel, onIntent)
