@@ -21,6 +21,19 @@ notes in `$EDITOR`, and pushes the tag, so CI knows about it.
 
 `./gradlew :androidApp:assembleProductionRelease` only builds the signed app.
 
+## Shrinking
+
+R8 leaves out the code and resources that a release doesn't use, and renames the rest. Libraries bring their own rules for what it must
+keep.
+
+- Unit tests run on code that R8 hasn't touched. Maestro's flows run on the `fake` release, which R8 makes in the same way, so run the
+  flows of what a library does when it is added or updated. CI only checks that this release builds.
+- The `fake` app has no Firebase, Google sign-in or Gemini. `-PshrinkDebug` shrinks Remind Med Debug, to try those on a phone
+  ([pixel-checklist.md](pixel-checklist.md)).
+- Something that R8 broke may only be logged, without a crash: look for `ComponentDiscovery` and `NoSuchMethodException` in logcat.
+- To read a crash report, take `mapping` from the release's run in GitHub, which keeps it for 90 days, or build the `dist-v*` tag again. Then:
+  `~/Android/Sdk/cmdline-tools/latest/bin/retrace mapping.txt crash.txt`
+
 ## Testers
 
 ```

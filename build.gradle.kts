@@ -35,7 +35,8 @@ detekt {
 
 tasks.register("codeQuality") {
     group = "verification"
-    description = "Runs ktlint, detekt and Android lint (both app flavors), with our own lint checks and their tests."
+    description = "Runs ktlint, detekt and Android lint (both app flavors), with our own lint checks and their tests, and compares the apps' library versions."
     dependsOn(":ktlintCheck", ":androidApp:ktlintCheck", ":noteparser:ktlintCheck", ":lint:ktlintCheck", ":lint:test", "detekt")
     dependsOn(":androidApp:lintFakeDebug", ":androidApp:lintProductionDebug")
+    dependsOn(":androidApp:checkSameVersions")
 }

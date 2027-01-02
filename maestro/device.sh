@@ -3,7 +3,7 @@ set -euo pipefail
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 : "${ANDROID_SERIAL:?set ANDROID_SERIAL to an emulator: these scripts clear the app and restart the device}"
 case "$ANDROID_SERIAL" in emulator-*) ;; *) echo "refusing to run on a phone: $ANDROID_SERIAL"; exit 1 ;; esac
-APP=com.mikonoma.remindmed.fake.debug
+APP=com.mikonoma.remindmed.fake
 MAIN="$APP/com.mikonoma.remindmed.MainActivity"
 
 fail() { echo "FAIL: $*"; exit 1; }

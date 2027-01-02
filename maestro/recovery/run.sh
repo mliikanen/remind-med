@@ -2,7 +2,7 @@
 # Getting alarms back after the app or phone was not running: what Maestro can't do itself.
 #   run.sh                 every scenario        run.sh kill update    some
 cd "$(dirname "$0")"; source ../device.sh
-APK=../../androidApp/build/outputs/apk/fake/debug/androidApp-fake-debug.apk
+APK=../../androidApp/build/outputs/apk/fake/release/androidApp-fake-release.apk
 
 # Also after a failure: a PIN left behind would fail every later test.
 clean_up() {
@@ -75,7 +75,7 @@ kill_ringing() {
   start "--es reminders '3: Iron, Zinc'"
   within 15 sounding || fail "not ringing"
   tap "Taken"
-  adb shell "run-as $APP kill -9 \$(pidof $APP)"
+  adb shell am crash "$APP"
   within 5 silent || fail "the process wasn't killed"
   within 120 sounding || fail "a crash ended the alarm"
   open_app; within 5 shows "Zinc" || fail "the unanswered med is gone"

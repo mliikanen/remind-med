@@ -131,6 +131,15 @@ jobs:
           ./gradlew :androidApp:assembleProductionRelease :androidApp:appDistributionUploadProductionRelease
           "-PdistributionReleaseNotesFile=$RUNNER_TEMP/release-notes.txt"
 
+      # R8 renames the code, so a crash report from this release can be read only with this file (docs/distribution.md).
+      - name: Keep the names that R8 changed
+        if: steps.decide.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mapping
+          path: androidApp/build/outputs/mapping/productionRelease/mapping.txt
+          retention-days: 90
+
       - name: Tag the distributed commit
         if: steps.decide.outputs.publish == 'true'
         run: |

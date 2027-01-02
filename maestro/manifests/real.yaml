@@ -1,0 +1,7 @@
+# The real app, shrunk. Run with: maestro/run.sh real
+flows:
+  - "real/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - main-path

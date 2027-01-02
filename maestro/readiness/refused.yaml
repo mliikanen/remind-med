@@ -1,5 +1,5 @@
 # Refusing notifications shows a warning that leads to the setting, and goes away when fixed.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

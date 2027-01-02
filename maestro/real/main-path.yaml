@@ -1,0 +1,24 @@
+# The real app as R8 makes it: that it starts, and that Google's, Firebase's and ML Kit's code is all there. It signs in nowhere.
+appId: com.mikonoma.remindmed.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- assertVisible: "No meds yet"
+- tapOn: "Add a med"
+- tapOn: "Name"
+- inputText: "Kefalex"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+# Google's own window opens, or the app says that it didn't.
+- tapOn: "Account and settings"
+- tapOn: "Sign in with Google"
+- extendedWaitUntil:
+    notVisible: "Account and settings"
+    timeout: 10000
+- takeScreenshot: /tmp/claude-1000/s/089029758718/scratchpad/signin

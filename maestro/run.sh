@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs Maestro flows by area on a running emulator with the `fake` flavor's debug app installed (see ../README.md).
+# Runs Maestro flows by area on a running emulator with the `fake` flavor's release installed (see ../README.md).
 #   run.sh launch          one area        run.sh launch alarm    several        run.sh --all    every area
 # An area is manifests/<area>.yaml (the flows of <area>/ in order), <area>/run.sh (steps that need adb), or both.
 # With several devices connected, choose one with ANDROID_SERIAL.

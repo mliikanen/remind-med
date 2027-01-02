@@ -1,5 +1,5 @@
 # A new med from its sticker, a new sticker with undo, the package, and a photo that can't be read. All of it offline.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 onFlowStart:
   - setAirplaneMode: enabled
 onFlowComplete:

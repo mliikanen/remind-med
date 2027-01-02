@@ -22,12 +22,13 @@ installed beside the released app, with data of its own:
 |---|---|---|---|
 | Released | `com.mikonoma.remindmed` | Remind Med | Green |
 | `production`, debug | `com.mikonoma.remindmed.debug` | Remind Med Debug | Orange |
-| `fake`, debug | `com.mikonoma.remindmed.fake.debug` | Remind Med Fake | Purple |
+| `fake`, release | `com.mikonoma.remindmed.fake` | Remind Med Fake | Purple |
+| `fake`, debug | `com.mikonoma.remindmed.fake.debug` | Remind Med Fake Debug | Purple |
 
-Before running Maestro, install the `fake` app on an emulator:
+Before running Maestro, install the `fake` release on an emulator. It is signed with the debug key:
 
 ```
-./gradlew :androidApp:installFakeDebug
+./gradlew :androidApp:installFakeRelease
 ```
 
 ## Changes and releases

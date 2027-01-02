@@ -56,6 +56,9 @@ jobs:
           retention-days: 7
       - name: Debug build
         run: ./gradlew :androidApp:assembleDebug
+      # What Maestro's flows run on. Shows if R8 can't shrink the app.
+      - name: Fake release build
+        run: ./gradlew :androidApp:assembleFakeRelease
       # No debug tools in a release. Building one runs this too, but that needs the signing key.
       - name: Release contents
         run: ./gradlew :androidApp:checkProductionReleaseContents
@@ -87,6 +90,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
-      # ktlint, detekt and Android lint (both app flavors).
+      # ktlint, detekt, Android lint (both app flavors), and the same library versions in every kind of app.
       - name: Static analysis
         run: ./gradlew codeQuality
