@@ -5,9 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.TodayNavKey
+import kotlinx.coroutines.launch
 import org.fuusio.kide.navigation.AppNavigation
 import org.fuusio.kide.navigation.rememberAppNavBackStack
 
@@ -18,6 +22,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) applyTestControls(this, graph, intent)
         graph.onOpened(isAnew = savedInstanceState == null)
         onLink(intent)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { graph.followAccount() } }
         setContent {
             // Today is always the first screen, so that going back leads there.
             RemindMedTheme { AppNavigation(rememberAppNavBackStack(TodayNavKey(graph))) }

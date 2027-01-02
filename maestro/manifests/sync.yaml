@@ -1,0 +1,8 @@
+# The account and the other phone, with a scripted account. Run with: maestro/run.sh sync
+flows:
+  - "sync/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - new-phone
+    - answered-elsewhere

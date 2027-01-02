@@ -11,10 +11,11 @@ user in the console.
 
 ## Access rules
 
-`firestore.rules` lets each user use only their own data. CI tests them. After changing them:
+`firestore.rules` lets each user use only their own data. CI tests them, and the app's own use of Firestore with them, in Firebase's
+emulators. After changing them:
 
 ```
-scripts/test-firestore-rules.sh
+scripts/test-firestore.sh
 firebase deploy --only firestore:rules --project remind-med-e8889
 ```
 
@@ -28,5 +29,4 @@ Done on 2027-01-02. Kept here to check or repeat it.
   Google refuses to sign in an app with another certificate. The debug one is this computer's, so a build from another computer needs its own.
 - **`androidApp/src/production/google-services.json`** covers both apps. It isn't in the repository: download it from the
   console's project settings. The release gets it from the secret `GOOGLE_SERVICES_JSON_BASE64` of the environment `firebase-deployment`,
-  and pull requests are built with a placeholder. Its API key works only for these two apps and
-  certificates, so a new certificate has to be added to the key too (`gcloud services api-keys update`).
+  and pull requests are built with a placeholder. Its API key works only for these two apps and certificates, so a new certificate has to be added to the key too (`gcloud services api-keys update`).

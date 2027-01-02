@@ -20,3 +20,9 @@ The app includes Google's ML Kit text recognition, which reads labels on the pho
 [ML Kit terms](https://developers.google.com/ml-kit/terms). It
 [sends Google statistics about its use](https://developers.google.com/ml-kit/android-data-disclosure), which the app's settings tell.
 Checked 2027-01-02.
+
+## Firebase and Google sign-in
+
+The app includes Google's Firebase Authentication and Cloud Firestore, used only after signing in, under the
+[Firebase terms](https://firebase.google.com/terms), and Google's sign-in, under the
+[Google APIs terms](https://developers.google.com/terms). Checked 2027-01-02.

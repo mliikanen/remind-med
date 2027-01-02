@@ -21,29 +21,55 @@ class Sync(
     private val engine: ReminderEngine,
     private val meds: MedStore,
     private val now: () -> Instant,
+    /** Changes meds in turn with what the user changes. */
+    private val edit: suspend (MedEditor.() -> Unit) -> Unit,
 ) {
-    private val editor = MedEditor(engine, meds)
     private val oneAtATime = Mutex()
+
+    /** Whether something in the account needs a newer version of the app. */
+    var needsUpdate = false
+        private set
 
     /** Takes in what has changed elsewhere, and sends what has changed here. */
     suspend fun run() {
         val member = store.membership?.takeIf { !it.isChoosing } ?: return
-        takeIn(cloud.changes(member.user, member.seen))
+        val changes = cloud.changes(member.user, member.seen)
+        needsUpdate = changes.hasUnreadable
+        takeIn(member.user, changes)
         send()
     }
 
-    /** Takes in each change as it comes, until it is cancelled. */
-    suspend fun follow() {
+    /**
+     * Takes in each change as it comes, until it is cancelled, and tells [onTaken]. Meds and doses come separately, so only [run] remembers
+     * how far this phone is: one of them may still be missing something older.
+     */
+    suspend fun follow(onTaken: () -> Unit = {}) {
         run()
         val member = store.membership?.takeIf { !it.isChoosing } ?: return
-        cloud.follow(member.user, member.seen).collect { takeIn(it) }
+        cloud.follow(member.user, member.seen).collect {
+            needsUpdate = needsUpdate || it.hasUnreadable
+            takeIn(member.user, it.copy(until = null))
+            onTaken()
+        }
     }
 
-    private suspend fun takeIn(changes: Changes) = oneAtATime.withLock {
+    private suspend fun takeIn(user: String, changes: Changes) = oneAtATime.withLock {
         // The user may have signed out meanwhile.
-        val member = store.membership ?: return@withLock
-        editor.takeIn(changes, member.since)
-        store.membership = member.copy(seen = listOfNotNull(member.seen, changes.until).maxOrNull(), upToDateAt = now())
+        val member = store.membership?.takeIf { it.user == user && !it.isChoosing } ?: return@withLock
+        edit { takeIn(changes, member.since) }
+        // What can't be read is asked for again each time, until the app is updated.
+        val until = changes.until.takeIf { !changes.hasUnreadable }
+        store.membership = member.copy(seen = listOfNotNull(member.seen, until).maxOrNull(), upToDateAt = now())
+    }
+
+    /**
+     * Removes all meds and doses from this phone, and not from the account. If the app ends before the user is signed out, the next sync
+     * brings them back. When the phone also [leaves] the account, nothing that arrives meanwhile may come between.
+     */
+    suspend fun clearPhone(leaves: Boolean) = oneAtATime.withLock {
+        store.startOver()
+        edit { clear() }
+        if (leaves) store.membership = null
     }
 
     private suspend fun send() = oneAtATime.withLock {

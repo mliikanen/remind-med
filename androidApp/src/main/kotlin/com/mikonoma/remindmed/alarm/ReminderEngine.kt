@@ -76,7 +76,9 @@ class ReminderEngine(
     /** Ends any ringing and forgets all reminders. */
     @Synchronized
     fun cancelAll() {
-        update { _, _, _ -> AlarmState() }
+        // As if received, as it isn't a change for other phones.
+        val all = current.value.run { Received(schedules.mapTo(mutableSetOf()) { it.med }, doses.mapTo(mutableSetOf()) { it.id }) }
+        update(received = all) { _, _, _ -> AlarmState() }
         store.clear()
     }
 

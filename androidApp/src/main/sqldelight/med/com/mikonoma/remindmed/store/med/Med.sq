@@ -64,3 +64,12 @@ DELETE FROM doseDetails WHERE med = ? AND planned = ?;
 
 selectDetails:
 SELECT * FROM doseDetails WHERE planned >= :since;
+
+deleteAllMeds:
+DELETE FROM med;
+
+deleteAllAmounts:
+DELETE FROM amount;
+
+deleteAllDetails:
+DELETE FROM doseDetails;

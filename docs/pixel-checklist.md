@@ -109,3 +109,19 @@ From `scan-med-labels`. Use real stickers, from more than one pharmacy if you ca
 | 3 | Scan the new sticker of a med that is there already, and **Undo** | The note changes, and then is as before | |
 | 4 | Look in Google Photos, also in the camera's own folder | The photos of the labels aren't there | |
 | 5 | Scan a sticker on a round bottle, and one in poor light | It is right, or the app says that it couldn't be read. Nothing is half there | |
+
+## Part 8: the account, on two phones
+
+From `sync-between-phones`. Needs a Google account on the Pixel, and the same app on a second phone or an emulator with that account. An
+emulator needs an image with Google Play. Use made-up meds.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | In the settings, **Sign in with Google**, and close Google's dialog | Nothing changes, and no error shows | |
+| 2 | Sign in, with a med on the phone | The settings show your address and when the phone was last up to date. The med is there as before | |
+| 3 | Open the app on the second phone, which has no meds, and sign in from the start screen | The med appears there | |
+| 4 | Let a dose ring on both, and answer it on one | The other goes quiet within seconds | |
+| 5 | Put one phone in flight mode, answer a dose on it, and turn flight mode off | The answer shows on the other phone within a few minutes | |
+| 6 | Leave the Pixel idle for two hours, and then change a time on the other phone | The Pixel rings at the new time if it was online for about an hour before it | |
+| 7 | Restart the Pixel, and let a dose ring before the first unlock | It rings, and after unlocking the answer gets to the other phone | |
+| 8 | Sign out on the Pixel, and sign in again | No reminder is scheduled in between (the clock app or lock screen shows no next alarm), and then everything is back | |

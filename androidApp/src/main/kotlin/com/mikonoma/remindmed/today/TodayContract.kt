@@ -19,6 +19,8 @@ data class TodayState(
     val problems: List<Problem> = emptyList(),
     /** Whether the need for notifications is explained, before Android asks for them. */
     val isExplainingNotifications: Boolean = false,
+    /** While nobody is signed in. Shown only if there are no meds. */
+    val isSignInOffered: Boolean = false,
 ) : ViewState
 
 data class Day(
@@ -40,10 +42,12 @@ sealed interface TodayIntent : ViewIntent {
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : TodayIntent
     data object Snooze : TodayIntent
     data object AddMed : TodayIntent
+    data object SignIn : TodayIntent
 }
 
 sealed interface TodayEffect : SideEffect {
     data object AskForNotifications : TodayEffect
     data class ShowSettings(val problem: Problem) : TodayEffect
     data object ShowMedForm : TodayEffect
+    data object ShowAccount : TodayEffect
 }

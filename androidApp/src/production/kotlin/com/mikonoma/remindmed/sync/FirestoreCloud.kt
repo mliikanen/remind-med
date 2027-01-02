@@ -1,0 +1,115 @@
+package com.mikonoma.remindmed.sync
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.firestoreSettings
+import com.google.firebase.firestore.memoryCacheSettings
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import java.time.Duration
+import java.time.Instant
+import java.util.Date
+
+private const val CHANGED_AT = "changedAt"
+
+/** Changes that were saved at nearly the same time may show up in another order than their times. */
+private val OVERLAP = Duration.ofMinutes(1)
+
+/** `users/{uid}/meds` and `users/{uid}/doses` (docs/firebase.md). Without a cache on disk: the phone's own databases have everything. */
+class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
+    override suspend fun changes(user: String, since: Instant?): Changes = telling {
+        // Doses first: if one is answered meanwhile, it comes next time.
+        val doses = doses(user).changedAfter(since).get(Source.SERVER).await().toDoses()
+        val meds = meds(user).changedAfter(since).get(Source.SERVER).await().toMeds()
+        Changes(meds.items, doses.items, listOfNotNull(meds.until, doses.until).maxOrNull(), meds.hasUnreadable || doses.hasUnreadable)
+    }
+
+    override fun follow(user: String, since: Instant?): Flow<Changes> = callbackFlow {
+        val registrations = listOf(
+            doses(user).changedAfter(since).addSnapshotListener { snapshot, error ->
+                pass(snapshot, error) { all -> all.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
+            },
+            meds(user).changedAfter(since).addSnapshotListener { snapshot, error ->
+                pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable) } }
+            },
+        )
+        awaitClose { registrations.forEach { it.remove() } }
+    }
+
+    private fun ProducerScope<Changes>.pass(snapshot: QuerySnapshot?, error: FirebaseFirestoreException?, read: (QuerySnapshot) -> Changes) {
+        if (error != null) {
+            close(error.toCloudException())
+        } else if (snapshot != null && !snapshot.metadata.isFromCache && !snapshot.isEmpty) {
+            trySend(read(snapshot))
+        }
+    }
+
+    override suspend fun send(user: String, med: SharedMed) =
+        meds(user).document(med.id.value).replaceIf(med.toDocument()) { saved -> (saved.getLong("editedAt") ?: 0) < med.editedAt.toEpochMilli() }
+
+    override suspend fun send(user: String, dose: SharedDose) {
+        val id = "${dose.dose.id.med.value}_${dose.dose.id.planned}"
+        doses(user).document(id).replaceIf(dose.toDocument()) { saved ->
+            val answeredAt = dose.dose.answeredAt?.toEpochMilli()
+            answeredAt != null && (saved.getLong("answeredAt") ?: -1) < answeredAt
+        }
+    }
+
+    private suspend fun DocumentReference.replaceIf(document: Map<String, Any?>, isLater: (DocumentSnapshot) -> Boolean) {
+        telling {
+            database.runTransaction { transaction ->
+                val saved = transaction.get(this)
+                if (!saved.exists() || isLater(saved)) transaction.set(this, document + (CHANGED_AT to FieldValue.serverTimestamp()))
+                null
+            }.await()
+        }
+    }
+
+    private fun meds(user: String) = database.collection("users").document(user).collection("meds")
+
+    private fun doses(user: String) = database.collection("users").document(user).collection("doses")
+}
+
+private fun CollectionReference.changedAfter(since: Instant?): Query = if (since == null) this else whereGreaterThan(CHANGED_AT, Date.from(since - OVERLAP))
+
+private class Read<T>(val items: List<T>, val hasUnreadable: Boolean, val until: Instant?)
+
+private fun QuerySnapshot.toMeds() = read { it.data.orEmpty().toSharedMed(it.id) }
+
+private fun QuerySnapshot.toDoses() = read { it.data.orEmpty().toSharedDose() }
+
+private fun <T : Any> QuerySnapshot.read(item: (DocumentSnapshot) -> T?): Read<T> {
+    val items = documents.mapNotNull(item)
+    return Read(items, items.size < documents.size, documents.mapNotNull { it.getDate(CHANGED_AT)?.toInstant() }.maxOrNull())
+}
+
+private suspend fun <T> telling(use: suspend () -> T): T = try {
+    use()
+} catch (e: FirebaseFirestoreException) {
+    throw e.toCloudException()
+}
+
+private fun FirebaseFirestoreException.toCloudException() = CloudException(
+    if (code == Code.PERMISSION_DENIED || code == Code.UNAUTHENTICATED) CloudException.Problem.REFUSED else CloudException.Problem.UNREACHABLE,
+    this,
+)
+
+fun cloud(context: Context): Cloud {
+    FirebaseApp.initializeApp(context)
+    val database = FirebaseFirestore.getInstance()
+    database.firestoreSettings = firestoreSettings { setLocalCacheSettings(memoryCacheSettings { }) }
+    return FirestoreCloud(database)
+}

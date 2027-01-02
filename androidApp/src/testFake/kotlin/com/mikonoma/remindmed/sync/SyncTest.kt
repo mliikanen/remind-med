@@ -75,7 +75,7 @@ class SyncTest {
 
         private fun newEngine() = ReminderEngine(AlarmStore(alarms), device, { ReminderRules() }, { now }, { zone })
 
-        private fun newSync() = Sync(cloud, store, engine, names) { now }
+        private fun newSync() = Sync(cloud, store, engine, names, { now }) { editor.it() }
 
         /** The process ends, and starts again with what was saved. */
         fun restart() {
@@ -397,6 +397,39 @@ class SyncTest {
         a.sync()
         testScheduler.advanceUntilIdle()
         assertEquals(Phase.Idle, b.phase)
+        following.cancel()
+    }
+
+    @Test
+    fun `what can't be read is asked for again, until the app is updated`() {
+        bothHaveIron()
+        val seen = b.store.membership?.seen
+        b.cloud.hasUnreadable = true
+        now = at("07:00")
+        a.save(IRON, "09:00")
+        syncAll()
+        assertTrue(b.sync.needsUpdate)
+        assertEquals(listOf("09:00"), b.times(IRON))
+        assertEquals(seen, b.store.membership?.seen)
+        b.cloud.hasUnreadable = false
+        b.sync()
+        assertFalse(b.sync.needsUpdate)
+        assertEquals(a.store.membership?.seen, b.store.membership?.seen)
+    }
+
+    @Test
+    fun `following doesn't remember how far it is, as something older may still come`() = runTest {
+        bothHaveIron()
+        val seen = b.store.membership?.seen
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val following = launch(UnconfinedTestDispatcher(testScheduler)) { b.sync.follow() }
+        now = at("07:00")
+        a.save(IRON, "09:00")
+        a.sync()
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("09:00"), b.times(IRON))
+        assertEquals(seen, b.store.membership?.seen)
         following.cancel()
     }
 

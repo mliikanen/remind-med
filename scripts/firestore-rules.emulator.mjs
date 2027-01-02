@@ -1,4 +1,4 @@
-// Checks firestore.rules against Firebase's emulator, over its REST interface. Run with scripts/test-firestore-rules.sh.
+// Checks firestore.rules against Firebase's emulator, over its REST interface. Run with scripts/test-firestore.sh.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 

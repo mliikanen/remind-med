@@ -48,6 +48,8 @@ import com.mikonoma.remindmed.alarm.RingingService
 import com.mikonoma.remindmed.labels.TextLine
 import com.mikonoma.remindmed.labels.TextRecognizer
 import com.mikonoma.remindmed.notes.KeystoreCipher
+import com.mikonoma.remindmed.sync.OtherPhone
+import com.mikonoma.remindmed.sync.scriptedAccounts
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
@@ -127,6 +129,7 @@ abstract class ScreenTest {
         shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationsOfPhone.canUseFullScreen = true
         KeyguardOfPhone.reset()
+        scriptedAccounts.clear()
         forgetSharedFolders()
         phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
     }
@@ -148,6 +151,9 @@ abstract class ScreenTest {
         seconds.forEach { (name, length) -> intent.putExtra(name, length) }
         return open(intent)
     }
+
+    /** Another phone with the same account. */
+    protected val otherPhone by lazy { OtherPhone(scriptedAccounts, { NOON.atZone(ZoneId.systemDefault()).toInstant() }, ZoneId::systemDefault) }
 
     /** The user approves in what stands in for the browser, which leads back to the app. */
     protected fun approve(app: ActivityScenario<MainActivity>) {

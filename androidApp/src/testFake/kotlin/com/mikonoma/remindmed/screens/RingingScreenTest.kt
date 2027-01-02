@@ -5,6 +5,7 @@ import android.app.Notification
 import android.content.Intent
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -80,6 +81,23 @@ class RingingScreenTest : ScreenTest() {
         see("Iron")
         dontSee("Zinc")
         check(notification().extras.getString(Notification.EXTRA_TEXT) == "Iron")
+    }
+
+    @Test
+    fun `an answer from another phone ends the alarm`() {
+        openApp("-1: Iron").also {
+            tap("Meds")
+            tap("Settings")
+            tap("Sign in with Google")
+            see("Signed in as anna@example.com")
+        }.close()
+        val ringing = ring()
+        see(HINT)
+        runBlocking { otherPhone.take("Iron") }
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+        see("Taken")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed
 
+import android.app.Activity
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Catalogue
@@ -34,8 +35,20 @@ import com.mikonoma.remindmed.reminder.Timing
 import com.mikonoma.remindmed.store.AlarmStore
 import com.mikonoma.remindmed.store.Med
 import com.mikonoma.remindmed.store.MedStore
+import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
+import com.mikonoma.remindmed.sync.Account
+import com.mikonoma.remindmed.sync.AccountStatus
+import com.mikonoma.remindmed.sync.Accounts
+import com.mikonoma.remindmed.sync.Cloud
+import com.mikonoma.remindmed.sync.CloudException
+import com.mikonoma.remindmed.sync.SharedDose
+import com.mikonoma.remindmed.sync.SharedMed
+import com.mikonoma.remindmed.sync.SignIn
+import com.mikonoma.remindmed.sync.Sync
+import com.mikonoma.remindmed.sync.SyncJobs
+import com.mikonoma.remindmed.sync.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,10 +74,12 @@ import kotlin.io.path.createTempDirectory
 
 /** The real app below the screens, with its stores in memory and a clock that only the test moves. Everything runs at once. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TestApp : ExternalResource() {
+class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val scope = CoroutineScope(dispatcher)
     private var now: Instant = DAY.atTime(6, 0).toInstant(ZoneOffset.UTC)
+
+    private val alarms = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AlarmDatabase.Schema.create(it) }
 
     private val device = object : AlarmDevice {
         override val isRinging = true
@@ -74,7 +89,7 @@ class TestApp : ExternalResource() {
         override fun startRinging() = Unit
     }
     val engine = ReminderEngine(
-        AlarmStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AlarmDatabase.Schema.create(it) }),
+        AlarmStore(alarms),
         device,
         rules = { ReminderRules() },
         now = { now },
@@ -83,6 +98,54 @@ class TestApp : ExternalResource() {
     private val unlockedMeds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
     private val meds = MutableStateFlow<MedStore?>(unlockedMeds)
     val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, dispatcher) }
+
+    val user = MutableStateFlow<User?>(null)
+    val syncStore = SyncStore(alarms)
+
+    /** What the app asked WorkManager for. */
+    val jobs = mutableListOf<String>()
+    var accounts = newAccounts()
+
+    private fun newAccounts(): Accounts {
+        val account = object : Account {
+            override val user = this@TestApp.user
+
+            override suspend fun signIn(activity: Activity) = SignIn.Failed
+
+            override suspend fun signOut() {
+                user.value = null
+            }
+        }
+        val asked = object : SyncJobs {
+            override fun soon() {
+                jobs += "soon"
+            }
+
+            override fun regularly() {
+                jobs += "regularly"
+            }
+
+            override fun stop() {
+                jobs += "stop"
+            }
+        }
+        val sync = Sync(cloud, syncStore, engine, unlockedMeds, { now }) { MedEditor(engine, unlockedMeds).it() }
+        val status = AccountStatus(account, syncStore, engine, unlockedMeds, sync) { ZoneOffset.UTC }
+        return Accounts(account, cloud, syncStore, engine, sync, status, asked, scope, { now }, { ZoneOffset.UTC })
+    }
+
+    /** The process ends, and starts again with what was saved. */
+    fun restartAccounts() {
+        accounts = newAccounts().apply { start() }
+    }
+
+    /** Google's sign-in, where the user [chosen] signs in. */
+    fun signIn(chosen: User = ANNA) = accounts.signIn {
+        user.value = chosen
+        SignIn.Done(chosen)
+    }
+
+    val medNames get() = unlockedMeds.meds(engine.state.value.schedules).map { it.name }.sorted()
 
     /** Stands in for the engine: what it answers to a note, or how it fails. */
     var onNote: suspend (String) -> HttpResponse = { throw IOException("No answer in this test") }
@@ -122,6 +185,17 @@ class TestApp : ExternalResource() {
     fun setUpEngine() = runBlocking {
         engineSettings.connect("one", checkNotNull(ApiKey.of(KEY)))
         engineSettings.chooseModel("one", ChosenModel("tested", "Tested 1"))
+    }
+
+    /** No service to reach. */
+    private object NoCloud : Cloud {
+        override suspend fun changes(user: String, since: Instant?) = throw CloudException(CloudException.Problem.UNREACHABLE)
+
+        override fun follow(user: String, since: Instant?) = throw CloudException(CloudException.Problem.UNREACHABLE)
+
+        override suspend fun send(user: String, med: SharedMed) = throw CloudException(CloudException.Problem.UNREACHABLE)
+
+        override suspend fun send(user: String, dose: SharedDose) = throw CloudException(CloudException.Problem.UNREACHABLE)
     }
 
     override fun before() = Dispatchers.setMain(dispatcher)
@@ -189,6 +263,7 @@ class TestApp : ExternalResource() {
     companion object {
         /** Made up. The numbers differ by one digit. */
         private const val REGISTER = "2027-01-11\n123456\tTestamed\t20 mg\ttestamiini\n123457\tOtherol\t5 mg\totheriini\n"
+        val ANNA = User("anna", "anna@example.com")
         const val KEY = "sk-secret-0123456789"
 
         /** A Monday. */

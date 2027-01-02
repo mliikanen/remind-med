@@ -47,6 +47,12 @@ class MedStore(driver: SqlDriver) {
         }
     }
 
+    fun clear() = queries.transaction {
+        queries.deleteAllMeds()
+        queries.deleteAllAmounts()
+        queries.deleteAllDetails()
+    }
+
     private fun allRevisions(): List<Med> = queries.transactionWithResult {
         val amounts = queries.selectAmounts().executeAsList().groupBy { it.med to it.revision }
         queries.selectMeds { id, revision, name, note ->

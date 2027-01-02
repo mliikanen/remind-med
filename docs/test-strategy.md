@@ -11,10 +11,11 @@ one with the fix. This is a guideline, not a strict rule.
 | Screen tests | What the user sees and taps, in the whole `fake` app with Robolectric: `ScreenTest` | `./gradlew testFakeDebugUnitTest` |
 | Screenshot tests | How each main screen looks, light and dark: Compose previews compared with their pictures | `./gradlew testFakeDebugUnitTest` |
 | `noteparser` tests | The engines' requests and replies, the checks on their answers, and the saved eval results | `./gradlew :noteparser:test` |
+| Firestore tests | The access rules, and the app's use of Firestore: `FirestoreCloudTest` runs the same `CloudTest` as the `FakeCloud` of the other tests. In Firebase's emulators, which need Java and the Firebase CLI | `scripts/test-firestore.sh` |
 | Evals | How well a real model reads notes. By hand, with a key (`docs/adding-an-engine.md`) | `./gradlew :noteparser:eval --engine=<id> --model=<id>` |
 | Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` app | `maestro/run.sh <area>` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
-| By hand on the Pixel | Real sound, overnight idle, physical buttons, real labels | `docs/pixel-checklist.md` |
+| By hand on the Pixel | Real sound, overnight idle, physical buttons, real labels, signing in with Google | `docs/pixel-checklist.md` |
 
 Every feature has processor tests for its logic, screen tests for what the user sees, and a Maestro flow for its main path. It isn't done until
 all of them pass.
@@ -64,6 +65,9 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
   for the browser, and one of the models is withdrawn.
 - `ScriptedCamera` stands in for the phone's camera app, and "takes" photos of made-up labels that `scripts/draw-scripted-labels.py` draws.
   ML Kit and the medicine register are the real ones. Screen tests can't run ML Kit: they set the lines it would read (`AppAtNoon.onLabel`).
+- The `fake` app's account is in its process, without Google or a network: signing in works at once, and the account is empty again after the
+  process ends. `otherPhone` says what another phone does (`TestControls.kt`), and screen tests use `OtherPhone` directly.
+- Maestro counts a `timeout` from the last tap or key, not from the step that has it.
 - **Real labels have names and illnesses on them. Never put a photo of one, or its text, in the repository.**
 - Don't type into the emulator from the computer: Android then hides the on-screen keyboard, and `hideKeyboard` goes back instead.
   `run.sh` undoes that before the flows.

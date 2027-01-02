@@ -47,6 +47,12 @@ class SyncStore(driver: SqlDriver) {
         queries.listDoses()
     }
 
+    /** Forgets what was sent and seen, but not who is signed in. */
+    fun startOver() = queries.transaction {
+        membership?.copy(seen = null)?.save()
+        queries.deleteAllUnsent()
+    }
+
     val hasUnsent: Boolean get() = queries.countUnsent().executeAsOne() > 0
 
     fun unsent(): List<Unsent> = queries.selectUnsent { entry, med, planned, at ->

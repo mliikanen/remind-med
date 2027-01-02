@@ -39,7 +39,7 @@ fun TodayDueWithProblems() = Today(TodayState(ringing, day.copy(groups = day.gro
 @ScreenshotTest
 @LightAndDark
 @Composable
-fun TodayWithoutMeds() = Today(TodayState(quiet, Day(monday, hasMeds = false, groups = emptyList(), hasMore = false, next = null)))
+fun TodayWithoutMeds() = Today(TodayState(quiet, Day(monday, hasMeds = false, groups = emptyList(), hasMore = false, next = null), isSignInOffered = true))
 
 @Composable
 private fun Today(state: TodayState) = RemindMedTheme { TodayContent(state, {}, { MainBar(isToday = true, onSwitch = {}) }) }

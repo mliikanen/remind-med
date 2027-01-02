@@ -48,7 +48,7 @@ import org.fuusio.kide.navigation.CollectSideEffects
 import java.time.LocalDateTime
 
 @Composable
-fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: @Composable () -> Unit) {
+fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, onShowAccount: () -> Unit, navigationBar: @Composable () -> Unit) {
     val state by processor.states.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { processor.dispatch(TodayIntent.CheckPhone) }
@@ -57,6 +57,7 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: 
             TodayEffect.AskForNotifications -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             is TodayEffect.ShowSettings -> context.startActivity(effect.problem.settings(context))
             TodayEffect.ShowMedForm -> onAddMed()
+            TodayEffect.ShowAccount -> onShowAccount()
         }
     }
     // Also after coming back from the phone's settings.
@@ -84,7 +85,12 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                 DueMeds(reminder, onAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) })
                 if (reminder.isRinging) SnoozeButton(reminder, onSnooze = { onIntent(TodayIntent.Snooze) })
             } else if (day != null) {
-                if (day.hasMeds) NothingDue(reminder, day) else NoMeds(onAddMed = { onIntent(TodayIntent.AddMed) })
+                if (day.hasMeds) {
+                    NothingDue(reminder, day)
+                } else {
+                    NoMeds(onAddMed = { onIntent(TodayIntent.AddMed) })
+                    if (state.isSignInOffered) SignInOffer(onSignIn = { onIntent(TodayIntent.SignIn) })
+                }
             }
             day?.groups?.forEach { Doses(it.rings, it.doses) }
         }
@@ -108,6 +114,12 @@ fun NoMeds(onAddMed: () -> Unit) {
     Text(stringResource(R.string.no_meds), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.no_meds_text), style = MaterialTheme.typography.bodyLarge)
     LargeButton(stringResource(R.string.add_med), onAddMed)
+}
+
+@Composable
+private fun SignInOffer(onSignIn: () -> Unit) {
+    Text(stringResource(R.string.sign_in_offer), style = MaterialTheme.typography.bodyLarge)
+    TextButton(onSignIn) { Text(stringResource(R.string.sign_in)) }
 }
 
 /** Doses of the day that ring together. */

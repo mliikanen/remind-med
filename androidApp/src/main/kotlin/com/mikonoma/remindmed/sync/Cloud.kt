@@ -17,7 +17,13 @@ data class SharedMed(val id: MedId, val editedAt: Instant, val content: Content?
 data class SharedDose(val dose: Dose, val details: DoseDetails)
 
 /** What has changed in the account, [until] its own time. */
-data class Changes(val meds: List<SharedMed> = emptyList(), val doses: List<SharedDose> = emptyList(), val until: Instant? = null)
+data class Changes(
+    val meds: List<SharedMed> = emptyList(),
+    val doses: List<SharedDose> = emptyList(),
+    val until: Instant? = null,
+    /** Whether there is more that only a newer version of the app can read. */
+    val hasUnreadable: Boolean = false,
+)
 
 class CloudException(val problem: Problem, cause: Throwable? = null) : Exception(cause) {
     enum class Problem {

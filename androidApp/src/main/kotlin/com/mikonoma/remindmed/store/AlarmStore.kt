@@ -168,14 +168,14 @@ internal fun toDose(med: String, planned: String, status: String, answeredAt: Lo
 internal fun doseId(med: String, planned: String) = DoseId(MedId(med), LocalDateTime.parse(planned))
 
 // Days as one short text: "every", "week 1 3 5" (from Monday), "interval 2" or "cycle 21 7".
-private fun Days.toText() = when (this) {
+internal fun Days.toText() = when (this) {
     Days.Every -> "every"
     is Days.OfWeek -> "week " + days.sorted().joinToString(" ") { "${it.value}" }
     is Days.Interval -> "interval $every"
     is Days.Cycle -> "cycle $on $off"
 }
 
-private fun String.toDays(): Days {
+internal fun String.toDays(): Days {
     val words = split(" ")
     val numbers = words.drop(1).map(String::toInt)
     return when (words.first()) {

@@ -71,6 +71,8 @@ class RingingService : Service() {
                     if (it.isRinging) getSystemService(NotificationManager::class.java).notify(notificationId, notification(it))
                 }
             }
+            // It may be answered on another phone.
+            scope.launch { graph.followAccount() }
         }
         // Not sticky: the scheduled alarm restarts the sound if the process dies (design decision 3).
         return START_NOT_STICKY

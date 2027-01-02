@@ -39,7 +39,7 @@ class TodayProcessorTest {
             isAhead = false
         }
     }
-    private val processor by lazy { TodayProcessor(app.reminders, phone) }
+    private val processor by lazy { TodayProcessor(app.reminders, phone, app.accounts) }
 
     private fun states() = processor.state.day?.groups.orEmpty().flatMap { it.doses }.associate { it.name to it.state }
 

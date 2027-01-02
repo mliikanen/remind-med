@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -68,6 +69,14 @@ class Reminders(
     fun edit(change: MedEditor.() -> Unit) {
         scope.launch(edits) {
             MedEditor(engine, meds.value ?: return@launch).change()
+            edited.update { it + 1 }
+        }
+    }
+
+    /** The same, and waits until it is done. */
+    suspend fun editNow(change: MedEditor.() -> Unit) {
+        withContext(edits) {
+            MedEditor(engine, meds.value ?: return@withContext).change()
             edited.update { it + 1 }
         }
     }

@@ -236,4 +236,35 @@
         <item quantity="one">About %1$d cent a note</item>
         <item quantity="other">About %1$d cents a note</item>
     </plurals>
+
+    <!-- The account -->
+    <string name="account">Account</string>
+    <string name="account_text">Sign in to have the same meds and answers on all your phones. They come along to a new phone, and an alarm answered on one phone ends on the others.</string>
+    <string name="account_privacy">Your meds, notes and answers are then stored in Google\'s Firebase, in Finland. Other users can\'t read them, but the app\'s developer can.</string>
+    <string name="sign_in">Sign in with Google</string>
+    <string name="sign_in_offer">Do you have your meds on another phone? Sign in on both to get them here.</string>
+    <string name="sign_in_failed">Signing in didn\'t work. Check your connection and try again.</string>
+    <string name="sign_in_unreachable">The account can\'t be reached now. Check your connection.</string>
+    <string name="sign_in_other_account">The meds on this phone belong to another account. Sign out of it first.</string>
+    <string name="signed_in">Signed in</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="up_to_date_at">Up to date on %1$s at %2$s</string>
+    <string name="never_up_to_date">Not up to date yet</string>
+    <string name="changes_waiting">Changes on this phone are waiting to be sent.</string>
+    <string name="sign_in_again_text">The account doesn\'t accept this phone any more, so changes aren\'t shared. Reminders go on as before.</string>
+    <string name="needs_update">Something in your account can only be read by a newer version of the app. Update the app on this phone.</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_title">Sign out?</string>
+    <string name="sign_out_text">This phone\'s reminders end, and its meds and answers are removed. They stay in your account.</string>
+    <string name="lose_changes_title">Some changes would be lost</string>
+    <string name="lose_changes_text">Changes on this phone couldn\'t be sent to your account. If you sign out now, they are lost.</string>
+    <string name="sign_out_anyway">Sign out anyway</string>
+    <string name="which_meds">Which meds do you want to keep?</string>
+    <string name="which_meds_text">If the same med is in both, keeping both would remind you of it twice.</string>
+    <string name="meds_on_phone">On this phone: %1$s</string>
+    <string name="meds_in_account">In your account: %1$s</string>
+    <string name="keep_both">Keep both</string>
+    <string name="keep_accounts">Only the account\'s</string>
+    <string name="try_again">Try again</string>
 </resources>

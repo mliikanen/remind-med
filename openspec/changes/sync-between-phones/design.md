@@ -59,7 +59,7 @@ Firestore's own disk cache is turned off. Then there is one queue instead of two
 
 - **After each change:** a WorkManager job that needs a connection, expedited so that it also runs right after the ringing screen closes. It survives restarts.
 - **About once an hour:** the same job, periodically.
-- **While the app is visible or the phone rings:** a Firestore listener, started by `MainActivity` and `RingingService`. The alarm starts first, and the listener only afterwards.
+- **While the app is visible or the phone rings:** a Firestore listener, started by `MainActivity` and `RingingService`. The alarm starts first, and the listener only afterwards. Meds and doses arrive separately, so the newest `changedAt` is only remembered after a full round of both.
 
 A phone whose reminder is paused or snoozed doesn't listen. So it may ring for a few seconds again before it hears that the dose was answered.
 
@@ -104,16 +104,16 @@ The project's owner can read everything in the console. The app says so before s
 
 | Screen | State | Intents | Side effects | Repository |
 |---|---|---|---|---|
-| Settings | `account`: unknown, signed out, signing in, choosing (both lists of names), signed in (email, last up to date, whether changes are waiting, whether to sign in again), warning about unsent changes; `signInProblem` | `SignIn`, `KeepBoth`, `KeepAccounts`, `CancelSignIn`, `SignOut`, `ConfirmSignOut`, `CancelSignOut` | `AskGoogle` | `Accounts` |
-| Today | `isSignInOffered`, when there are no meds and nobody is signed in | `SignIn` | `ShowSettings` of the account | `Accounts` |
+| Settings | `account`: unknown, signed out, signing in, choosing (both lists of names), signed in (email, last up to date, whether changes are waiting, whether to sign in again or to update the app, whether changes would be lost), each with what went wrong; `isSigningOut` | `SignIn`, `KeepBoth`, `KeepAccounts`, `AskAgain`, `CancelSignIn`, `SignOut`, `ConfirmSignOut`, `CancelSignOut` | `AskGoogle` | `Accounts` |
+| Today | `isSignInOffered`, when there are no meds and nobody is signed in | `SignIn` | `ShowAccount` | `Accounts` |
 
-`Accounts` joins `Account` and `Sync` for the processors. Today's button opens the account section, so that the explanation and the choice exist only once. `AskGoogle` is a side effect because Google's sign-in needs the activity. Its result returns as an intent without the token, as Kide's debug tools show intents.
+`Accounts` joins `Account` and `Sync` for the processors. Today's button opens the account section, so that the explanation and the choice exist only once. `AskGoogle` is a side effect because Google's sign-in needs the activity. `Accounts` takes its result, and the screen sees only the new state, as it does when it is recreated meanwhile. Google's token never reaches an intent or a state, which Kide's debug tools show.
 
 ### 11. Testing
 
 - **Two phones in one test:** two `TestApp`s with one `FakeCloud`, each with its own clock and connection. They cover the scenarios of `sync` without Android.
 - **The `fake` app** has `ScriptedAccount` and a `FakeCloud` in the process. Test controls let "the other phone" answer, add and change meds, so Maestro can check that an alarm ends.
-- **Firestore's side** of the interface runs against Firebase's emulator together with the rules. Google's own sign-in is checked by hand on the Pixel, with the emulator as the second phone.
+- **Firestore's side** of the interface runs against Firebase's emulators with the real rules, in the same tests as `FakeCloud`. Google's own sign-in is checked by hand on the Pixel, with the emulator as the second phone.
 
 ## Risks / Trade-offs
 

@@ -6,22 +6,32 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /** What the account's service keeps, in memory. Its time goes on by a second with each change. */
 class FakeAccounts {
     internal class Saved<T>(val value: T, val changedAt: Instant)
 
-    internal val meds = mutableMapOf<Pair<String, MedId>, Saved<SharedMed>>()
-    internal val doses = mutableMapOf<Pair<String, DoseId>, Saved<SharedDose>>()
+    internal val meds = ConcurrentHashMap<Pair<String, MedId>, Saved<SharedMed>>()
+    internal val doses = ConcurrentHashMap<Pair<String, DoseId>, Saved<SharedDose>>()
     internal val time = MutableStateFlow(Instant.EPOCH)
 
     internal fun nextTime(): Instant = time.value.plusSeconds(1)
+
+    fun clear() {
+        meds.clear()
+        doses.clear()
+        time.value = Instant.EPOCH
+    }
 }
 
 /** One phone's connection to [accounts]. It follows the same rules as the real service. */
 class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     /** What is wrong with the connection. */
     var problem: CloudException.Problem? = null
+
+    /** Whether the account has something from a newer version of the app. */
+    var hasUnreadable = false
 
     override suspend fun changes(user: String, since: Instant?): Changes {
         check()
@@ -54,6 +64,7 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
         accounts.meds.filter { (key, saved) -> key.first == user && saved.isAfter(since) }.values.map { it.value },
         accounts.doses.filter { (key, saved) -> key.first == user && saved.isAfter(since) }.values.map { it.value },
         accounts.time.value,
+        hasUnreadable,
     )
 
     private fun FakeAccounts.Saved<*>.isAfter(since: Instant?) = since == null || changedAt > since

@@ -26,7 +26,7 @@ silent() { ! sounding; }
 screen() { adb shell 'uiautomator dump /data/local/tmp/screen.xml >/dev/null 2>&1; cat /data/local/tmp/screen.xml'; }
 shows() { screen | grep -qF "text=\"$1\""; }
 tap() {
-  local at; at="$(screen | grep -oP "text=\"$1\".*?bounds=\"\K[^\"]+" | head -1 | tr '[],' '   ' | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }')"
+  local at; at="$(screen | grep -oP "(text|content-desc)=\"$1\".*?bounds=\"\K[^\"]+" | head -1 | tr '[],' '   ' | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }')"
   [ -n "$at" ] || fail "no \"$1\" on the screen"
   # shellcheck disable=SC2086 # two coordinates
   adb shell input tap $at
