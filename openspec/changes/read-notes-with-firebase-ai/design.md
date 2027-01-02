@@ -64,7 +64,8 @@ Online has to pass for the service to be offered. The phone's model may fail, wi
 
 ## Risks / Trade-offs
 
-- [Play Integrity may demand a Google Play Console account, as Firebase's guide links the app there] → Tried first, before anything else is built. If it does, reCAPTCHA Enterprise is the alternative, which is in preview, and the user decides.
+- [Play Integrity may not work without a Google Play Console account] → It probably does. Firebase supports it for apps only outside Google Play, where it checks the phone and the app's signing certificate, and the API can be [turned on in the Google Cloud console](https://developer.android.com/google/play/integrity/setup). But Firebase's guide goes through the Play Console without saying if that can be skipped. So it is tried first, with a release-signed build installed from a file. If it fails: a Play Console account without publishing the app, or reCAPTCHA Enterprise, which is in preview. The user decides.
+- [App Check stops working later] → Only reading notes online stops, and automatic reading uses the phone. Installing from App Distribution, sign-in, sync and reminders don't use App Check.
 - [Nano's mistakes look right] → A confirmation before choosing, the checks, the highlights, and saying that the phone read it.
 - [The terms of the free plan: only paid services for apps offered to users in the EEA, and none for consumer use or medical advice] → Only the developer uses the app. It copies what the label says and the user checks it. Written down in `docs/adding-an-engine.md`, with what must change before others get the app.
 - [Google keeps notes for a limited time to find misuse] → Said before choosing. Google doesn't use them to improve its products in the EEA.
