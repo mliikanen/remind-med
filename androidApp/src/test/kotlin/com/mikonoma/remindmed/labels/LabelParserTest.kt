@@ -36,6 +36,11 @@ class LabelParserTest {
     }
 
     @Test
+    fun `parts that overlap could lose an amount, so they aren't used`() {
+        assertNull(instructions(sticker("1 tabletti") + line("tabletti aamulla", 510, 222)))
+    }
+
+    @Test
     fun `without the line of the name, nothing tells where the instructions are`() {
         assertNull(instructions(sticker(*lines).drop(1)))
         // A digit was misread, or is missing.
@@ -65,7 +70,9 @@ class LabelParserTest {
     @Test
     fun `a name never gets into the instructions`() {
         assertNull(instructions(sticker("KARIN JOHANNA", "1 tabletti aamulla")))
+        assertNull(instructions(sticker("Karin Johanna", "1 tabletti aamulla")))
         assertNull(instructions(sticker("1 tabletti aamulla", "MAIJA")))
+        assertNull(instructions(sticker("1 tabletti aamulla", "Maija")))
         for (text in listOf("Esimerkkikatu", "ESIMERKKI", "MALLI", "Hinta")) assertEquals(false, text in instructions(sticker(*lines)).orEmpty())
     }
 

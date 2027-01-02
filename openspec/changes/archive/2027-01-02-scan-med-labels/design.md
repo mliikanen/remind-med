@@ -64,7 +64,7 @@ Nothing but the result leaves the parser. No other text is in the form's state, 
 
 The pack number is the top line's, or on a package the six digits after `Vnr`. `MedRegister` finds its trade name, strength and ingredient.
 
-One wrong digit gives another med's number in about 2 % of cases, computed from the register. Another strength of the same med is only 0.02 %. So the first word of the trade name or of the ingredient must also be somewhere in the photo's text, ignoring case and accents. Of long words the first 6 letters count, and one of them may be misread, as that is common. If not, the med is unknown.
+One wrong digit gives another med's number in about 2 % of cases, computed from the register. Another strength of the same med is only 0.02 %. So the first word of the trade name or of the ingredient must also be somewhere in the photo's text, ignoring case and accents. A long word may have one or two misread letters, as that is common. And if another med whose number is one digit away fits the label too, neither is used: names can be alike, such as those of metoprolol and methotrexate. This leaves 1.5 % of the packs without a name. In all these cases the med is unknown.
 
 ### 5. The register is a file in the app
 

@@ -52,11 +52,15 @@ The system SHALL fill in the name and strength of the med that the label's pack 
 - **THEN** the name stays empty, the instructions are filled in, and the system says that it doesn't know the med's name
 
 ### Requirement: A misread pack number doesn't name another med
-The system SHALL use the name for a pack number only if the trade name or the active ingredient is also on the label. Otherwise it SHALL act as if it didn't know the med's name.
+The system SHALL use the name for a pack number only if the trade name or the active ingredient is also on the label, and no other med with a number one digit away fits the label too. Otherwise it SHALL act as if it didn't know the med's name.
 
 #### Scenario: One digit misread
 - **WHEN** a digit is misread, so that the number is another med's, and the label has neither that med's name nor its ingredient
 - **THEN** that med isn't named anywhere, and the system says that it doesn't know the med's name
+
+#### Scenario: Meds with similar names
+- **WHEN** the label fits two meds whose numbers differ by one digit
+- **THEN** neither is named, and the system says that it doesn't know the med's name
 
 ### Requirement: Personal data on the label is left out
 The system SHALL NOT show, save, log or send the names, the address, the prescriber or any other text of a label besides the instructions, the pack's name and its strength.

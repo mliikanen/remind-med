@@ -51,6 +51,7 @@ private const val SAME_ROW = 0.5f
 private const val MISSING_ROW = 1.9f
 private const val LEFT_EDGE = 1.5f
 private const val MISSING_WORD = 2f
+private const val ROUGHLY = 0.6f
 
 /** Rows are about as far from each other, so one that is missing leaves a gap of two. */
 private const val UNEVEN_ROWS = 1.6f
@@ -72,7 +73,7 @@ private class Placed(val text: String, val left: Float, val right: Float, val mi
     val isSmallPrint get() = SMALL_PRINT.containsMatchIn(text)
 
     /** Text recognition sometimes gives a part of a line twice. */
-    fun isPartOf(other: Placed) = minOf(right, other.right) - maxOf(left, other.left) > (right - left) / 2
+    fun isPartOf(other: Placed) = left > other.left - ROUGHLY * other.height && right < other.right + ROUGHLY * other.height
 }
 
 private fun TextLine.seenFrom(top: TextLine): Placed {
@@ -107,7 +108,7 @@ private fun instructionsBelow(topLine: TextLine, others: List<TextLine>): String
         val isSmall = row.maxOf { it.height } < SMALL * (instructions.flatten().ifEmpty { listOf(top) }).map { it.height }.average()
         if (isSmall || row.any { it.isSmallPrint }) break
         distances += first.middle - previous.middle
-        if (distances.last() > MISSING_ROW * maxOf(first.height, previous.height) || row.hasGap(top.height)) return null
+        if (distances.last() > MISSING_ROW * maxOf(first.height, previous.height) || row.isBroken(top.height)) return null
         instructions += row
         previous = first
     }
@@ -130,13 +131,13 @@ private fun List<Placed>.toRows(): List<List<Placed>> {
     }
 }
 
-/** Something between or before its parts wasn't read. */
-private fun List<Placed>.hasGap(height: Float) =
-    first().left > LEFT_EDGE * height || zipWithNext().any { (one, next) -> next.left - one.right > MISSING_WORD * height }
+/** Something between or before its parts wasn't read, or the parts overlap, so that it isn't clear what the whole line is. */
+private fun List<Placed>.isBroken(height: Float) =
+    first().left > LEFT_EDGE * height || zipWithNext().any { (one, next) -> (next.left - one.right) / height !in -ROUGHLY..MISSING_WORD }
 
-/** A name that goes on below the top line. */
-private fun List<Placed>.isLikeName() = joinToString("") { it.text }.let { text -> text.none(Char::isDigit) && text.none(Char::isLowerCase) }
+/** A name that goes on below the top line: words that all begin with a capital, and no digits. */
+private fun List<Placed>.isLikeName() = flatMap { it.text.split(NOT_LETTERS_OR_DIGITS) }.filter(String::isNotEmpty).all { it.first().isUpperCase() }
 
-private fun String.hasWordOf(topLine: String) = NOT_LETTERS.split(topLine).filter { it.length > 2 }.any { it in NOT_LETTERS.split(this) }
+private fun String.hasWordOf(topLine: String) = topLine.toWords().filter { it.length > 2 }.any { it in toWords() }
 
-private val NOT_LETTERS = Regex("""[^\p{L}]+""")
+private val NOT_LETTERS_OR_DIGITS = Regex("""[^\p{L}\p{N}]+""")

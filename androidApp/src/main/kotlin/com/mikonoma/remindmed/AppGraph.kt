@@ -69,9 +69,9 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
         scope.launch { connecting.finish(state, code) }
     }
 
-    /** The user opened the app anew, so no screen is waiting for a photo any more. */
-    fun onOpened() {
-        scope.launch { labels.discardPhotos() }
+    /** The app is opened. If that [isAnew], no screen from before is waiting for a photo. */
+    fun onOpened(isAnew: Boolean) {
+        scope.launch { labels.discardPhotos(isWaiting = !isAnew) }
     }
 
     fun onUnlocked() {

@@ -78,10 +78,39 @@ class LabelReaderTest {
     @Test
     fun `the app's own register can be read`() {
         val register = MedRegister { File("src/main/assets/med-register.tsv").inputStream() }
-        assertEquals("Kefalex 500 mg", register.find("163048")?.fullName)
-        assertNull(register.find("16304"))
-        assertNull(register.find(""))
-        assertNull(register.find("000000"))
+        assertEquals("Kefalex 500 mg", register.find("163048", setOf("kefalex"))?.fullName)
+        assertNull(register.find("163048", setOf("tabletti")))
+        for (pack in listOf("16304", "", "000000")) assertNull(register.find(pack, setOf("kefalex")))
         assertEquals(true, register.asOf().year >= 2027)
+    }
+
+    @Test
+    fun `a misread digit doesn't name a med with a similar name`() {
+        val register = MedRegister { File("src/main/assets/med-register.tsv").inputStream() }
+        // One digit apart, and their ingredients begin almost the same.
+        val metoprolol = "Metoprolol Krka metoprololi".toWords().toSet()
+        assertEquals(true, register.find("137437", metoprolol)?.fullName?.startsWith("Metoprolol Krka"))
+        assertNull(register.find("137537", metoprolol))
+        // The first words are the same, so either could be the right one.
+        val near = MedRegister { "2027-01-11\n123456\tTestamed\t20 mg\ttestamiini\n123457\tTestamed Comp\t\ttestamiini ja otheriini\n".byteInputStream() }
+        for (pack in listOf("123456", "123457")) assertNull(near.find(pack, setOf("testamed")))
+    }
+
+    @Test
+    fun `a photo that Android ended the reading of is deleted, and one that a form waits for is kept`() = runBlocking {
+        val taken = app.labels.newPhoto().apply { writeText("photo") }
+        app.photos.resolve("left-over.jpg").writeText("photo")
+        app.labels.discardPhotos(isWaiting = true)
+        assertEquals(listOf(taken.name), photos)
+
+        // After a rotation, the one that is being read is needed still.
+        val lines = CompletableDeferred<List<TextLine>>()
+        app.onPhoto = { lines.await() }
+        val reading = launch(start = CoroutineStart.UNDISPATCHED) { app.labels.read() }
+        app.labels.discardPhotos(isWaiting = true)
+        assertEquals(1, photos.size)
+        lines.complete(emptyList())
+        reading.join()
+        assertEquals(emptyList(), photos)
     }
 }

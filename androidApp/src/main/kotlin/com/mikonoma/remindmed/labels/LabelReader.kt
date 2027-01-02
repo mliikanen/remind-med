@@ -8,6 +8,7 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** What a label says: its [instructions], and the [med] that its pack number means. Null is what couldn't be told. */
 @Serializable
@@ -29,6 +30,8 @@ class LabelReader(
     /** Always the same, so that a photo is found also if Android ended the process while it was taken. */
     private val taken = File(directory, "label.jpg")
 
+    private val reading: MutableSet<File> = ConcurrentHashMap.newKeySet()
+
     /** Where the camera is to save the photo. */
     suspend fun newPhoto(): File = withContext(dispatcher) {
         directory.mkdirs()
@@ -39,25 +42,30 @@ class LabelReader(
     suspend fun read(): ScannedLabel? = withContext(dispatcher) {
         // Otherwise deleting it could hit a newer one.
         val photo = File(directory, "${UUID.randomUUID()}.jpg")
+        reading += photo
         try {
             if (taken.renameTo(photo)) toLabel(recognizer.read(photo)) else null
         } catch (_: IOException) {
             null
         } finally {
             photo.delete()
+            reading -= photo
         }
     }
 
-    /** Deletes a photo that isn't needed, such as one that was taken when Android ended the process. */
-    suspend fun discardPhotos() {
-        withContext(dispatcher) { directory.listFiles()?.forEach { it.delete() } }
+    /**
+     * Deletes the photos that nobody needs, such as one that was being read when Android ended the process. One that the camera has just
+     * taken is kept if a form [isWaiting] for it.
+     */
+    suspend fun discardPhotos(isWaiting: Boolean = false) {
+        withContext(dispatcher) { directory.listFiles()?.filter { it !in reading && !(isWaiting && it == taken) }?.forEach { it.delete() } }
     }
 
     suspend fun registerDate(): LocalDate = withContext(dispatcher) { register.asOf() }
 
     private fun toLabel(lines: List<TextLine>): ScannedLabel? {
         val text = parseLabel(lines)
-        val med = text.packs.firstNotNullOfOrNull { pack -> register.find(pack)?.takeIf { it.isOn(text.words) } }
+        val med = text.packs.firstNotNullOfOrNull { pack -> register.find(pack, text.words) }
         return ScannedLabel(text.instructions, med?.fullName).takeIf { it.instructions != null || it.med != null }
     }
 }
