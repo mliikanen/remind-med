@@ -15,12 +15,12 @@
 ## 3. On the emulator
 
 - [x] 3.1 Add a script to the Maestro area `alarm` with the emulator's pretend phone calls: due during a call is silent and rings after it, and an answered call silences a ringing alarm. No lower test has a real call. Verify that it passes
-- [ ] 3.2 Update the recovery script for what rings after a restart, and verify that `recovery` passes
+- [x] 3.2 Update the recovery script for what rings after a restart, and verify that `recovery` passes
 
 ## 4. Whole change
 
 - [x] 4.1 Add checks to `docs/pixel-checklist.md`: a phone call, Google Meet, Teams, Slack and WhatsApp, each ended and followed by the alarm
-- [ ] 4.2 Run the checks in `docs/change-workflow.md` and the Maestro areas `alarm`, `snooze` and `recovery`, and verify that they pass
+- [x] 4.2 Run the checks in `docs/change-workflow.md` and the Maestro areas `alarm`, `snooze` and `recovery`, and verify that they pass
 
 ## Workflow follow-up
 
