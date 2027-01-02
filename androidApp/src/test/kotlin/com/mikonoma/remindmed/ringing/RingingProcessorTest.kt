@@ -4,6 +4,7 @@ import com.mikonoma.remindmed.Reminders
 import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.SnoozeIntent
 import com.mikonoma.remindmed.TestApp
+import com.mikonoma.remindmed.TestApp.Companion.DAY
 import com.mikonoma.remindmed.TestApp.Companion.dose
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseStatus
@@ -152,8 +153,52 @@ class RingingProcessorTest {
         isLocked = true
         processor.dispatch(iron)
         processor.dispatch(RingingIntent.Unlocked)
+        app.moveTo("08:01")
         assertEquals(DoseStatus.UNANSWERED, statusOfIron())
         assertNull(processor.state.pending)
+        isLocked = false
+        app.moveTo("08:02")
+        assertEquals(DoseStatus.UNANSWERED, statusOfIron())
+    }
+
+    @Test
+    fun `an answer is kept if Android says that the phone is unlocked a moment before it is`() {
+        isLocked = true
+        processor.dispatch(iron)
+        processor.dispatch(RingingIntent.Unlocked)
+        app.moveTo(DAY.atTime(8, 0, 1).toInstant(ZoneOffset.UTC))
+        assertEquals(iron, processor.state.pending)
+        assertEquals(DoseStatus.UNANSWERED, statusOfIron())
+        isLocked = false
+        app.moveTo(DAY.atTime(8, 0, 2).toInstant(ZoneOffset.UTC))
+        assertEquals(DoseStatus.TAKEN, statusOfIron())
+        assertNull(processor.state.pending)
+    }
+
+    @Test
+    fun `another answer replaces the one that waits, also if the phone is unlocked by then`() {
+        isLocked = true
+        processor.dispatch(iron)
+        processor.dispatch(RingingIntent.Unlocked)
+        isLocked = false
+        processor.dispatch(iron.copy(answer = Answer.SKIPPED))
+        app.moveTo("08:01")
+        assertEquals(DoseStatus.SKIPPED, statusOfIron())
+        assertNull(processor.state.pending)
+    }
+
+    @Test
+    fun `while the unlocking goes on, the user can still cancel, or choose another answer`() {
+        isLocked = true
+        processor.dispatch(iron)
+        processor.dispatch(RingingIntent.Unlocked)
+        processor.dispatch(RingingIntent.UnlockCancelled)
+        processor.dispatch(iron.copy(answer = Answer.SKIPPED))
+        isLocked = false
+        app.moveTo("08:01")
+        assertEquals(DoseStatus.UNANSWERED, statusOfIron())
+        processor.dispatch(RingingIntent.Unlocked)
+        assertEquals(DoseStatus.SKIPPED, statusOfIron())
     }
 
     @Test
