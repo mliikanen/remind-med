@@ -209,6 +209,26 @@ class SnoozeTest {
     }
 
     @Test
+    fun `when the snooze ends, what is older than 12 hours is missed`() {
+        val old = dose(B, "08:00")
+        val phone = Phone(old, a).wake(at("08:00")).runUntil(at("20:00")).press(at("20:01"))
+        assertEquals(listOf(old, a), phone.runUntil(at("20:10")).asked)
+        assertFalse(phone.rings)
+        assertTrue(phone.runUntil(at("20:11")).rings)
+        assertEquals(listOf(a), phone.asked)
+        assertEquals(DoseStatus.MISSED, phone.status(old))
+        assertEquals(1, phone.state.missedReminders)
+    }
+
+    @Test
+    fun `snoozed again and again, the newest reminder returns however old it gets`() {
+        val old = dose(B, "08:00")
+        val phone = Phone(old).wake(at("08:00")).runUntil(at("21:00")).press(at("21:01")).runUntil(at("21:11"))
+        assertTrue(phone.rings)
+        assertEquals(listOf(old), phone.asked)
+    }
+
+    @Test
     fun `nothing to snooze without a reminder`() = assertEquals(Phase.Idle, Phone(a).press(at("19:00")).state.phase)
 }
 
@@ -425,6 +445,19 @@ class CallTest {
             assertEquals(DoseStatus.MISSED, phone.status(early))
             assertEquals(1, phone.state.missedReminders)
         }
+    }
+
+    @Test
+    fun `snoozed during the call, what is older than 12 hours is missed too`() {
+        val early = dose(MedId("c"), "08:00")
+        val late = dose(B, "20:30")
+        val phone = Phone(early, late).wake(at("08:00")).runUntil(at("20:25")).call(true).wake(at("20:30")).press(at("20:35"))
+        phone.call(false).wake(at("20:40"))
+        assertEquals(listOf(early, late), phone.asked)
+        phone.runUntil(at("20:45"))
+        assertTrue(phone.rings)
+        assertEquals(listOf(late), phone.asked)
+        assertEquals(DoseStatus.MISSED, phone.status(early))
     }
 
     @Test

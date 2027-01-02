@@ -68,7 +68,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
     }
 
     /**
-     * Adds what came due. After the app couldn't run, or a call kept it quiet, it also sorts out what is too old to ring, whether that had
+     * Adds what came due. After the app couldn't run, or a call or a snooze kept it quiet, it also sorts out what is too old to ring, whether that had
      * rung before or not.
      */
     private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId, wasSilenced: Boolean): AlarmState {
@@ -183,11 +183,11 @@ private fun AlarmState.heldBy(isInCall: Boolean, longest: Duration, now: Instant
     }
 }
 
-/** Whether the reminder should have been ringing meanwhile, but the app wasn't running, or a call has kept it quiet until now. */
+/** Whether the reminder should have been ringing meanwhile, but the app wasn't running, or a call or a snooze has kept it quiet until now. */
 private fun AlarmState.wasSilenced(isInCall: Boolean, timing: Timing, now: Instant): Boolean = unanswered.isNotEmpty() && when (val phase = phase) {
     Phase.Idle -> false
     is Phase.Ringing -> phase.since + timing.ring + timing.late < now
     is Phase.Paused -> phase.until + timing.late < now
-    is Phase.Snoozed -> phase.until + timing.late < now
+    is Phase.Snoozed -> phase.until <= now
     Phase.Held -> !isInCall || (heldSince ?: now) + timing.longestHold <= now
 }

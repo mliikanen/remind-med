@@ -58,10 +58,10 @@ The ringing screen and the ringing notification SHALL each offer a button that s
 - **THEN** the alarm stops and rings again 10 minutes later
 
 ### Requirement: Snoozing never answers a dose
-Snoozing SHALL NOT mark any med as taken, skipped or missed, and a reminder SHALL be snoozable any number of times.
+Setting a snooze SHALL NOT mark any med as taken, skipped or missed, and a reminder SHALL be snoozable any number of times. When a snooze ends, doses older than 12 hours can become missed, as after any quiet period (see `alarm-recovery`).
 
 #### Scenario: Repeated snooze
-- **WHEN** a reminder is snoozed, rings again and is snoozed again
+- **WHEN** a reminder that came due within the last 12 hours is snoozed, rings again and is snoozed again
 - **THEN** all its unanswered meds are still unanswered and it rings again after the second snooze
 
 ### Requirement: A snoozed reminder can be answered early
