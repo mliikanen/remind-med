@@ -47,4 +47,4 @@ maestro/run.sh real
 Every change goes through a pull request (`docs/change-workflow.md`). Merging one that changes the app publishes it to the
 testers (`docs/distribution.md`).
 
-See also `docs/test-strategy.md`, `docs/adding-an-engine.md`, `docs/debugging.md`, `docs/firebase.md`, `docs/med-register.md` and `docs/pixel-checklist.md`. Licensed under the Apache License 2.0 (`LICENSE`).
+See also `docs/test-strategy.md`, `docs/adding-an-engine.md`, `docs/debugging.md`, `docs/dependency-updates.md`, `docs/firebase.md`, `docs/med-register.md` and `docs/pixel-checklist.md`. Licensed under the Apache License 2.0 (`LICENSE`).
