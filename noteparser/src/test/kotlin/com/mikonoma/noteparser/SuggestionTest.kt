@@ -374,6 +374,16 @@ class SuggestionTest {
         for ((note, hours) in expected) assertEquals(hours, hours(note), note)
     }
 
+    /** As Gemini Nano does. */
+    @Test
+    fun `a clock time may be left out only when the dose has none`() {
+        fun answerAt(at: String) = """{"kind":"schedule","name":null,"days":"every_day","weekdays":[],"every_days":null,"days_on":null,"days_off":null,""" +
+            """"doses":[{"at":"$at","amount":"1 tabletti"}],"times_a_day":null,"amount_each_time":null,"for_days":null,""" +
+            """"apart_from_others":false,"others_wait_minutes":null}"""
+        assertNotNull(checkedSuggestion(answerAt("morning"), "1 tabletti aamulla"))
+        refuses(answerAt("clock"), "1 tabletti klo 8")
+    }
+
     @Test
     fun `a clock time is in the note`() {
         fun time(time: String, note: String) = (schedule(answer(*at(time to null)), note)?.doses as SuggestedDoses.AtTimes?)?.doses?.single()?.at

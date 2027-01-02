@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.meds
 
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Place
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.labels.ScannedLabel
 import com.mikonoma.remindmed.notes.Connecting
@@ -38,6 +39,8 @@ data class MedFormState(
     @Transient val isScanning: Boolean = false,
     /** The service that the note would go to, or null if the user has to choose one first. */
     @Transient val service: EngineItem? = null,
+    /** All that the user can choose from. */
+    @Transient val services: List<EngineItem> = emptyList(),
     @Transient val connecting: Connecting.Progress = Connecting.Progress.None,
     @Transient val today: LocalDate? = null,
     /** It can't be saved, as the account has a newer version of it than this app can read. */
@@ -77,9 +80,9 @@ sealed interface SettingUp {
 
 @Serializable
 sealed interface FillIn {
-    /** [before] and its [highlights] are what undoing returns to. */
+    /** [before] and its [highlights] are what undoing returns to. [place] is null if the service reads in only one. */
     @Serializable
-    data class Done(val before: MedDraft, val hadOwnTimes: Boolean, val highlights: Highlights) : FillIn
+    data class Done(val before: MedDraft, val hadOwnTimes: Boolean, val highlights: Highlights, val place: Place? = null) : FillIn
 
     /** The note describes something that the app can't set up. */
     @Serializable
@@ -140,6 +143,9 @@ sealed interface MedFormIntent : ViewIntent {
     /** Something about the service changed, which may be what filling in was waiting for. */
     data object ContinueFillIn : MedFormIntent
     data object Connect : MedFormIntent
+
+    /** Between several services. Filling in then goes on with that one. */
+    data class ChooseService(val id: String) : MedFormIntent
     data object ChooseModel : MedFormIntent
     data object CancelFillIn : MedFormIntent
     data object UndoFillIn : MedFormIntent

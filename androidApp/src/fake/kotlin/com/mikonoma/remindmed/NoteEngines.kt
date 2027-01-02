@@ -8,6 +8,7 @@ import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Flaw
 import com.mikonoma.noteparser.Http
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.ListedModel
@@ -23,11 +24,13 @@ val noteEngines: List<Engine> = listOf(ScriptedEngine)
 
 val noteHttp: Http = Http(ScriptedEngine::reply)
 
+fun scriptedAnswer(note: String): String = ScriptedEngine.answerTo(note)
+
 /**
  * Answers a few notes without a network, for Maestro. [ScriptedApproval] stands in for the browser. Of other notes, `offline` has
  * no connection, `busy` is one too many, `slow` never gets an answer, and the rest have no schedule. The model "Withdrawn" is gone, and "Paid" has no credit.
  */
-private object ScriptedEngine : Engine {
+private object ScriptedEngine : HttpEngine {
     private const val URL = "scripted"
     private const val KEY_URL = "scripted-key"
     private const val LIST_URL = "scripted-list"
@@ -77,8 +80,10 @@ private object ScriptedEngine : Engine {
         if (note == "busy") return HttpResponse(0, FailureKind.TOO_MANY_REQUESTS.name)
         if (note == "offline") throw IOException("Scripted to be offline")
         if (note == "slow") delay(SLOW_MS)
-        return HttpResponse(OK, ANSWERS.entries.find { it.key in note }?.value ?: answer("no_schedule", days = "not_stated"))
+        return HttpResponse(OK, answerTo(note))
     }
+
+    fun answerTo(note: String) = ANSWERS.entries.find { it.key in note }?.value ?: answer("no_schedule", days = "not_stated")
 
     private val ANSWERS = mapOf(
         "1 tabletti aamulla ja 2 tablettia illalla" to answer(

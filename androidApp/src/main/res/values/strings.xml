@@ -167,7 +167,7 @@
     <string name="note_when_needed">The note says to take this only when needed. The app can\'t remind about such a med yet.</string>
     <string name="note_changes">The note\'s instructions change over time. The app can\'t set that up yet, so enter the times for now yourself.</string>
     <string name="note_no_schedule">The note doesn\'t say when to take this.</string>
-    <string name="no_engine">Reading notes needs a service, which you can choose in the settings.</string>
+    <string name="no_engine">What should read your notes? You can change this later in the settings.</string>
     <string name="open_settings">Open settings</string>
     <string name="failed_no_connection">No connection. You can still fill in the form yourself.</string>
     <string name="failed_key">%1$s no longer accepts the app\'s key. It may have expired or been removed.</string>
@@ -176,6 +176,31 @@
     <string name="failed_timeout">%1$s didn\'t answer in time. Try again in a moment.</string>
     <string name="failed_unreadable">The note couldn\'t be read reliably, so nothing was filled in.</string>
     <string name="failed_other">%1$s can\'t be used right now. If this goes on, the app may need an update.</string>
+
+    <string name="failed_not_signed_in">You aren\'t signed in, and this phone has no model of its own for reading notes. Sign in or download the model in the settings.</string>
+    <string name="failed_no_phone_model">This phone doesn\'t have the model for reading notes yet. You can download it in the settings.</string>
+
+    <!-- Google Gemini, which reads notes online or on the phone -->
+    <string name="gemini_text">Google\'s Gemini can read your notes online or on this phone. The phone makes more mistakes, so check what it fills in. Online, it uses the Google account you\'re signed in with. Only the note is sent, and nothing else about you or your meds. Google keeps it for a limited time to find misuse.</string>
+    <string name="choose_way">Choose how notes are read</string>
+    <string name="change_way">Change how notes are read</string>
+    <string name="reads_with_gemini">How notes are read: %1$s</string>
+    <string name="way_automatic">Online when you\'re signed in and have a connection, otherwise on this phone.</string>
+    <string name="way_only_on_phone">Notes aren\'t sent online to be read, even when you\'re signed in.</string>
+    <string name="gemini_signed_out">You aren\'t signed in, so notes aren\'t read online. You can sign in at the top of this page.</string>
+    <string name="phone_model_ready">This phone has its own model for reading notes.</string>
+    <string name="phone_model_missing">To read notes on this phone, Android has to download Gemini Nano first. It\'s big, so use Wi-Fi.</string>
+    <string name="phone_model_downloading">Downloading the phone\'s model. You can leave this page.</string>
+    <string name="phone_model_failed">The download didn\'t finish. Try again.</string>
+    <string name="phone_model_not_possible">This phone can\'t read notes by itself, so it\'s only possible online.</string>
+    <string name="download_phone_model">Download</string>
+    <string name="stop_using">Stop using Google Gemini</string>
+    <string name="fill_in_goes_to_gemini">If you\'re signed in and online, sends this note to Google Gemini, and nothing else about you or your meds. Otherwise it\'s read on this phone.</string>
+    <string name="fill_in_stays">This note is read on this phone, not online.</string>
+    <string name="read_online">Read online.</string>
+    <string name="read_on_phone">Read on this phone.</string>
+    <string name="read_on_phone_offline">Read on this phone, because there was no connection.</string>
+    <string name="read_on_phone_unusable">Read on this phone, because reading online didn\'t work.</string>
 
     <string name="settings">Settings</string>
     <string name="reading_notes">Reading notes</string>

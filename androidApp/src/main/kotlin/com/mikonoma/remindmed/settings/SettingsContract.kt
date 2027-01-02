@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.settings
 
 import com.mikonoma.noteparser.ApiKey
+import com.mikonoma.noteparser.engines.PhoneModelStatus
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineChoice
 import com.mikonoma.remindmed.sync.AccountState
@@ -19,6 +20,7 @@ data class SettingsState(
     val registerDate: LocalDate? = null,
     /** Null until it is known. */
     val account: AccountState? = null,
+    val phoneModel: PhoneModelStatus = PhoneModelStatus.Unknown,
     /** Whether the user is asked to confirm signing out. */
     val isSigningOut: Boolean = false,
 ) : ViewState
@@ -34,6 +36,9 @@ sealed interface SettingsIntent : ViewIntent {
     data class SaveKey(val key: ApiKey) : SettingsIntent
     data object ChooseModel : SettingsIntent
     data object Disconnect : SettingsIntent
+
+    /** The phone's own model, which isn't downloaded before the user asks for it. */
+    data object DownloadModel : SettingsIntent
     data object Close : SettingsIntent
 
     sealed interface OfAccount : SettingsIntent

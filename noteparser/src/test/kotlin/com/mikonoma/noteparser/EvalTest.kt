@@ -1,5 +1,6 @@
 package com.mikonoma.noteparser
 
+import com.mikonoma.noteparser.engines.GoogleGemini
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -152,17 +153,24 @@ class ResultsTest {
     /** The point of all this: a model that the app calls tested has shown that it reads instructions well, with the request it has now. */
     @Test
     fun `every tested model has saved results that pass`() {
-        for (engine in Engines.all) {
+        for (engine in evaluated) {
             for (model in engine.models.filter { it.verdict == Verdict.TESTED }) {
                 assertNull(problemWith(engine, model, readResults(File(EVALS, "results"), engine, model), cases), "${engine.id} ${model.id}")
             }
         }
     }
 
+    /** Firebase's free plan allows too few requests for the evals. */
+    @Test
+    fun `Gemini online is a model that passed through OpenRouter`() {
+        val evaluated = Engines.all.single { it.id == "openrouter" }.models.single { it.id == "google/${GoogleGemini.ONLINE_MODEL.id}" }
+        assertEquals(evaluated.verdict, GoogleGemini.ONLINE_MODEL.verdict)
+    }
+
     /** The app tells the user why, so it has to be known. */
     @Test
     fun `every model that isn't recommended has failed, and has a flaw to show`() {
-        for (engine in Engines.all) {
+        for (engine in evaluated) {
             for (model in engine.models) {
                 val isFailed = model.verdict == Verdict.NOT_RECOMMENDED
                 assertEquals(isFailed, model.flaw != null, model.id)

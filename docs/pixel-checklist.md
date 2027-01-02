@@ -125,3 +125,15 @@ emulator needs an image with Google Play. Use made-up meds.
 | 6 | Leave the Pixel idle for two hours, and then change a time on the other phone | The Pixel rings at the new time if it was online for about an hour before it | |
 | 7 | Restart the Pixel, and let a dose ring before the first unlock | It rings, and after unlocking the answer gets to the other phone | |
 | 8 | Sign out on the Pixel, and sign in again | No reminder is scheduled in between (the clock app or lock screen shows no next alarm), and then everything is back | |
+
+## Part 9: Google Gemini, with the released app
+
+From `read-notes-with-firebase-ai`. In the settings, choose Google Gemini and **Automatic**. Use a made-up note, such as
+"1 tabletti aamulla ja 2 tablettia illalla". Only 20 notes a day can be read online.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Signed in, fill in from the note | It is filled in and says "Read online" | |
+| 2 | The same in flight mode | It is read on the phone, because there was no connection | |
+| 3 | Signed out, with a connection | It is read on the phone | |
+| 4 | Signed in, with **Only on this phone** | It is read on the phone | |

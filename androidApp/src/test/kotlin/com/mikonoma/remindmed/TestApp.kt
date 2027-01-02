@@ -8,12 +8,16 @@ import com.mikonoma.noteparser.Connection
 import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
 import com.mikonoma.noteparser.NoteParser
 import com.mikonoma.noteparser.Question
 import com.mikonoma.noteparser.Verdict
+import com.mikonoma.noteparser.engines.GoogleGemini
+import com.mikonoma.noteparser.engines.PhoneModel
+import com.mikonoma.noteparser.engines.PhoneModelStatus
 import com.mikonoma.remindmed.alarm.AlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
 import com.mikonoma.remindmed.labels.LabelReader
@@ -24,6 +28,7 @@ import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.KeyCipher
 import com.mikonoma.remindmed.notes.NoteReader
+import com.mikonoma.remindmed.notes.PhoneReading
 import com.mikonoma.remindmed.notes.PrivateValues
 import com.mikonoma.remindmed.notes.SavedSetup
 import com.mikonoma.remindmed.reminder.DoseId
@@ -188,6 +193,23 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     val notes = NoteReader(engineSettings, parser)
     val connecting = Connecting(listOf(service), engineSettings, saved, parser, dispatcher) { now }
 
+    /** The phone's own model. It is there, and [onPhoneModel] answers. */
+    val phoneModel = MutableStateFlow<PhoneModelStatus>(PhoneModelStatus.Ready)
+    var onDownload: suspend () -> Unit = { error("Only the user starts it") }
+    var onPhoneModel: suspend (String) -> EngineReply = { EngineReply.Failure(FailureKind.OTHER) }
+    private val phone = object : PhoneModel {
+        override val status = phoneModel
+
+        override suspend fun refresh() = Unit
+
+        override suspend fun download() = onDownload()
+
+        override suspend fun ask(question: Question) = onPhoneModel(question.note)
+    }
+    val phoneReading = PhoneReading(phone, scope)
+    var onOnlineModel: suspend (String) -> EngineReply = { error("Nothing may be sent") }
+    val gemini = GoogleGemini({ onOnlineModel(it.note) }, phone) { accounts.isSignedIn }
+
     /** Where the photos of labels are, and what is read from one. */
     val photos: File = createTempDirectory("labels").toFile()
     var onPhoto: suspend (File) -> List<TextLine> = { throw IOException("No photo in this test") }
@@ -254,7 +276,7 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
         override val id: String = "one",
         override val models: List<Model> = listOf(Model("tested", "Tested 1", Verdict.TESTED), Model("candidate", "Candidate 1", Verdict.CANDIDATE)),
         override val catalogue: Catalogue? = null,
-    ) : Engine {
+    ) : HttpEngine {
         override val name = "Service $id"
         override val connection = object : Connection.SignIn {
             override val keysPage = "https://$id.example/keys"

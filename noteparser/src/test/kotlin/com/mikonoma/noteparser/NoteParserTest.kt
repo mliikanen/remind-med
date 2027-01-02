@@ -29,7 +29,7 @@ private const val SECRET = "sk-secret-0123456789"
 private val PLAIN = Model("plain-1", "Plain 1", Verdict.CANDIDATE)
 
 /** Its answer is the response's body. */
-private class PlainEngine(private val url: String = "https://localhost/") : Engine {
+private class PlainEngine(private val url: String = "https://localhost/") : HttpEngine {
     override val id = "plain"
     override val name = "Plain"
     override val models = listOf(PLAIN)

@@ -1,6 +1,7 @@
 package com.mikonoma.remindmed.meds
 
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Place
 import com.mikonoma.noteparser.Reading
 import com.mikonoma.noteparser.Suggestion
 import com.mikonoma.remindmed.Reminders
@@ -63,6 +64,11 @@ class MedFormProcessor(
         MedFormIntent.ContinueFillIn -> if (state.service?.let { state.settingUp?.isDone(it) } == true) fillIn() else null
 
         MedFormIntent.Connect -> connect()
+
+        is MedFormIntent.ChooseService -> {
+            settings.choose(intent.id)
+            fillIn()
+        }
 
         MedFormIntent.ChooseModel -> chooseModel
 
@@ -141,6 +147,7 @@ class MedFormProcessor(
     /** What comes of it arrives through the settings, as the user is in the browser meanwhile. */
     private suspend fun connect(): Action<MedFormState, MedFormEffect>? {
         val service = settings.current().current ?: return null
+        if (service.usesAppAccount) return chooseModel
         val page = connecting.start(service) ?: return sideEffect { MedFormEffect.ShowSettings }
         return composite(reduce { copy(settingUp = SettingUp.Connection(service.keyEnding)) }, sideEffect { MedFormEffect.OpenPage(page) })
     }
@@ -161,7 +168,7 @@ class MedFormProcessor(
             }
         }
         observe(SERVICE, settings.choice) { choice ->
-            reduce { copy(service = choice.current) }
+            reduce { copy(service = choice.current, services = choice.engines) }
             dispatch(MedFormIntent.ContinueFillIn)
         }
         observe(CONNECTING, connecting.progress) { reduce { copy(connecting = it) } }
@@ -180,18 +187,18 @@ class MedFormProcessor(
 
         is Reading.Read -> when (val suggestion = reading.suggestion) {
             is Suggestion.None -> copy(fillIn = FillIn.NotPossible(suggestion))
-            is Suggestion.Schedule -> filledIn(suggestion)
+            is Suggestion.Schedule -> filledIn(suggestion, reading.place)
         }
     }
 
-    private fun MedFormState.filledIn(suggestion: Suggestion.Schedule): MedFormState {
+    private fun MedFormState.filledIn(suggestion: Suggestion.Schedule, place: Place?): MedFormState {
         val (before, today) = (draft ?: return this) to (today ?: return this)
         val hasOwnTimes = med != null || before.hasOtherTimesThan(original)
         val filled = before.filledIn(suggestion, today, hasOwnTimes) ?: return copy(fillIn = FillIn.Failed(FailureKind.UNREADABLE))
         return copy(
             draft = filled,
             highlights = highlights.filledIn(before, filled, hasOwnTimes),
-            fillIn = FillIn.Done(before, hasOwnTimes, highlights),
+            fillIn = FillIn.Done(before, hasOwnTimes, highlights, place),
         )
     }
 

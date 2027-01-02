@@ -65,11 +65,16 @@ abstract class Eval : JavaExec() {
     var atOnce: String? = null
 
     @get:Input
+    @get:Optional
+    @set:Option(option = "replies", description = "A file with replies that were collected on a phone, instead of asking the engine")
+    var replies: String? = null
+
+    @get:Input
     @set:Option(option = "save", description = "Saves the results, which an engine needs before the app offers it")
     var save: Boolean = false
 
     override fun exec() {
-        val options = mapOf("engine" to engine, "model" to model, "cases" to cases, "runs" to runs, "at-once" to atOnce)
+        val options = mapOf("engine" to engine, "model" to model, "cases" to cases, "runs" to runs, "at-once" to atOnce, "replies" to replies)
         args(options.mapNotNull { (name, value) -> value?.let { "--$name=$it" } } + listOfNotNull("--save".takeIf { save }))
         super.exec()
     }

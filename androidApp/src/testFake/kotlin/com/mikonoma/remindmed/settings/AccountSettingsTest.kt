@@ -36,7 +36,9 @@ class AccountSettingsTest {
     @get:Rule
     val app = TestApp(cloud)
 
-    private val settings by lazy { SettingsProcessor(app.engineSettings, app.connecting, app.labels, app.accounts).apply { dispatch(SettingsIntent.Show) } }
+    private val settings by lazy {
+        SettingsProcessor(app.engineSettings, app.connecting, app.labels, app.accounts, app.phoneReading).apply { dispatch(SettingsIntent.Show) }
+    }
     private val account get() = settings.state.account
 
     @Test

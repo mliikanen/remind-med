@@ -4,6 +4,7 @@ import com.mikonoma.remindmed.labels.LabelReader
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineItem
 import com.mikonoma.remindmed.notes.EngineSettings
+import com.mikonoma.remindmed.notes.PhoneReading
 import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.sync.Accounts
 import org.fuusio.kide.presentation.Action
@@ -16,6 +17,7 @@ class SettingsProcessor(
     private val connecting: Connecting,
     private val labels: LabelReader,
     private val accounts: Accounts,
+    private val phoneReading: PhoneReading,
 ) : PresentationProcessor<SettingsIntent, SettingsState, SettingsEffect>(SettingsState()) {
 
     override suspend fun map(intent: SettingsIntent): Action<SettingsState, SettingsEffect>? = when (intent) {
@@ -24,7 +26,9 @@ class SettingsProcessor(
                 observe(CHOICE, settings.choice) { reduce { copy(choice = it) } }
                 observe(CONNECTING, connecting.progress) { reduce { copy(connecting = it) } }
                 observe(ACCOUNT, accounts.state) { reduce { copy(account = it) } }
+                observe(PHONE_MODEL, phoneReading.status) { reduce { copy(phoneModel = it) } }
             }
+            phoneReading.refresh()
             val date = labels.registerDate()
             reduce { copy(registerDate = date) }
         }
@@ -45,6 +49,11 @@ class SettingsProcessor(
 
         SettingsIntent.Disconnect -> {
             current?.let { settings.disconnect(it.id) }
+            null
+        }
+
+        SettingsIntent.DownloadModel -> {
+            phoneReading.download()
             null
         }
 
@@ -80,5 +89,6 @@ class SettingsProcessor(
         const val CHOICE = "choice"
         const val CONNECTING = "connecting"
         const val ACCOUNT = "account"
+        const val PHONE_MODEL = "phone-model"
     }
 }

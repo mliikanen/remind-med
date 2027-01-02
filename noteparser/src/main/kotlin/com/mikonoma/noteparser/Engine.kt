@@ -3,11 +3,8 @@ package com.mikonoma.noteparser
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/**
- * A service with language models that read instructions. It only translates between the app's question and the provider's API: sending, checking the
- * answer and everything else is the same for all. docs/adding-an-engine.md has the steps for adding one.
- */
-interface Engine {
+/** Something with language models that read instructions: an [HttpEngine] or a [DirectEngine]. docs/adding-an-engine.md has the steps for adding one. */
+sealed interface Engine {
     /** Names the engine in the app's settings and in the evals' results, so it never changes. */
     val id: String
     val name: String
@@ -18,10 +15,22 @@ interface Engine {
 
     /** How to ask what models the provider has now, if it tells. */
     val catalogue: Catalogue? get() = null
+}
 
+/**
+ * A service that is used over HTTP, as most are. It only translates between the app's question and the provider's API: sending, checking the
+ * answer and everything else is the same for all.
+ */
+interface HttpEngine : Engine {
     fun request(question: Question, model: Model, key: ApiKey): HttpRequest
 
     fun answer(response: HttpResponse): EngineReply
+}
+
+/** One that can be used only through a library of its own. It needs no key, and its answers are checked like any other's. */
+interface DirectEngine : Engine {
+    /** Returns every failure as a reply. It is cancelled if it takes too long. */
+    suspend fun ask(question: Question, model: Model): EngineReply
 }
 
 /**
@@ -79,8 +88,8 @@ data class Price(val input: Double, val output: Double) {
 
 /** How the app gets a key. */
 sealed interface Connection {
-    /** Where the user sees, limits and removes their keys. */
-    val keysPage: String
+    /** Where the user sees, limits and removes their keys, if there are any. */
+    val keysPage: String? get() = null
 
     /** Where the user adds credit, if the provider has such a page. */
     val creditPage: String? get() = null
@@ -90,6 +99,8 @@ sealed interface Connection {
 
     /** The user approves the app in the browser. This is OAuth with PKCE: the code that the browser returns is useless without the verifier. */
     interface SignIn : Connection {
+        override val keysPage: String
+
         /** What to open in the browser, which then goes to [returnTo] with a `code` and the [state]. */
         fun page(challenge: String, state: String, returnTo: String): String
 
@@ -98,6 +109,9 @@ sealed interface Connection {
         /** Null if the response has no key. */
         fun key(response: HttpResponse): ApiKey?
     }
+
+    /** No key: it uses the account that the user is signed in to the app with, or none. Choosing a model is all that connecting takes. */
+    data object AppAccount : Connection
 }
 
 /** Everything an engine is told. [note] is the only thing in it that comes from the user. */
@@ -110,9 +124,20 @@ class HttpResponse(val status: Int, val body: String)
 
 sealed interface EngineReply {
     /** [json] should match the question's schema, but nothing has checked it yet. */
-    data class Text(val json: String, val usage: Usage? = null) : EngineReply
+    data class Text(val json: String, val usage: Usage? = null, val place: Place? = null) : EngineReply
 
     data class Failure(val kind: FailureKind) : EngineReply
+}
+
+/** Where a note was read, if the engine can do it in more than one place. */
+@Serializable
+sealed interface Place {
+    @Serializable
+    data object Online : Place
+
+    /** [onlineFailed] is why it wasn't read online, if that was tried. */
+    @Serializable
+    data class Phone(val onlineFailed: FailureKind? = null) : Place
 }
 
 /** How many tokens a question and its answer took. */
@@ -133,6 +158,12 @@ enum class FailureKind {
 
     /** The engine didn't answer the question, or the answer didn't pass the checks. */
     UNREADABLE,
+
+    /** It would have to be read online, and the user isn't signed in to the app. */
+    NOT_SIGNED_IN,
+
+    /** It would have to be read on the phone, which has no model. */
+    NO_PHONE_MODEL,
     OTHER,
 }
 

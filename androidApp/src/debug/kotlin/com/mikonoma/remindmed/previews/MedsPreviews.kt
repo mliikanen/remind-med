@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.Place
 import com.mikonoma.remindmed.labels.ScannedLabel
 import com.mikonoma.remindmed.meds.DaysKind
 import com.mikonoma.remindmed.meds.DraftTime
@@ -51,6 +53,14 @@ private val filledInForm = form.copy(
         "evening" to Proposal(monday.atTime(evening), listOf("Magnesium")),
     ),
 )
+
+@ScreenshotTest
+@LongLightAndDark
+@Composable
+fun MedFormReadOnPhone() = RemindMedTheme {
+    val done = FillIn.Done(empty.copy(note = filledIn.note), hadOwnTimes = false, Highlights(), Place.Phone(onlineFailed = FailureKind.NO_CONNECTION))
+    MedForm(filledInForm.copy(service = gemini, fillIn = done), isNew = true, {})
+}
 
 @ScreenshotTest
 @LightAndDark

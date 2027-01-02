@@ -1,5 +1,6 @@
 package com.mikonoma.noteparser
 
+import com.mikonoma.noteparser.engines.GoogleGemini
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -31,8 +32,11 @@ fun readResults(folder: File, engine: Engine, model: Model): Results? =
 
 /** Changes with anything that could change an engine's answers: the instructions, the schema, the model and its settings. */
 fun Engine.fingerprint(model: Model): String {
-    val request = request(NoteParser.question("1 tabletti aamulla"), model, checkNotNull(ApiKey.of("no-key")))
-    val content = request.url + request.headers.toSortedMap() + request.body
+    val question = NoteParser.question("1 tabletti aamulla")
+    val content = when (this) {
+        is HttpEngine -> request(question, model, checkNotNull(ApiKey.of("no-key"))).run { url + headers.toSortedMap() + body }
+        is DirectEngine -> model.id + GoogleGemini.promptForPhone(question)
+    }
     return MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
 }
 

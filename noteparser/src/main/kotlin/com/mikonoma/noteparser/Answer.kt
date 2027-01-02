@@ -73,8 +73,9 @@ private data class Answer(
     @SerialName("others_wait_minutes") val waitMinutes: Int?,
 )
 
+/** Gemini Nano leaves [clock] out when there is none. Without it, a dose at a clock time is refused. */
 @Serializable
-private data class AnswerDose(val at: At, val clock: String?, val amount: String?)
+private data class AnswerDose(val at: At, val clock: String? = null, val amount: String?)
 
 @Serializable
 private enum class Kind {

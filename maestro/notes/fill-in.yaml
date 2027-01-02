@@ -15,6 +15,7 @@ appId: com.mikonoma.remindmed.fake.debug
 - inputText: "10 vrk."
 - hideKeyboard
 - tapOn: "Fill in from note"
+- tapOn: "Scripted"
 - assertVisible: "When you choose .*that note is sent to Scripted.*"
 # Coming back without approving changes nothing.
 - tapOn: "Connect Scripted"

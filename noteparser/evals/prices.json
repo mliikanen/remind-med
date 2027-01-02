@@ -74,5 +74,13 @@
   "z-ai/glm-5.3:free": [
     0,
     0
+  ],
+  "gemini-3.8-flash": [
+    0,
+    0
+  ],
+  "gemini-nano": [
+    0,
+    0
   ]
 }

@@ -51,3 +51,8 @@ Done on 2027-01-02. Kept here to check or repeat it.
 - **`androidApp/src/production/google-services.json`** covers both apps. It isn't in the repository: download it from the
   console's project settings. The release gets it from the secret `GOOGLE_SERVICES_JSON_BASE64` of the environment `firebase-deployment`,
   and pull requests are built with a placeholder. Its API key works only for these two apps and certificates, so a new certificate has to be added to the key too (`gcloud services api-keys update`).
+- **AI Logic** (Gemini for reading notes): the Gemini Developer API on the free plan, only for signed-in users, with no monitoring.
+- **App Check:** both apps with Play Integrity, which asks for device integrity but not that the app comes from Google Play. It works
+  without a Google Play Console account. It is enforced for AI Logic only, whose name in the API is `firebaseml.googleapis.com`, so sync
+  doesn't depend on it. The debug app passes it on a real phone too, so there is no debug provider, whose token would let any app pass. The
+  emulator can't pass it: notes aren't read online there. Use the `fake` app instead.

@@ -112,7 +112,7 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
 class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcessor> {
     override val serialKey = "settings"
 
-    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting, graph.labels, graph.accountsOnScreen)
+    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting, graph.labels, graph.accountsOnScreen, graph.phoneReading)
 
     override val screen: @Composable (ScreenContext<SettingsProcessor>) -> Unit = { context ->
         SettingsScreen(
@@ -133,7 +133,7 @@ class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcess
 class ModelsNavKey(private val graph: AppGraph) : ScreenNavKey<ModelsProcessor> {
     override val serialKey = "models"
 
-    override fun createProcessor() = ModelsProcessor(graph.engineSettings, graph.parser) { graph.now().local(graph.zone()).toLocalDate() }
+    override fun createProcessor() = ModelsProcessor(graph.engineSettings, graph.parser, graph.phoneReading) { graph.now().local(graph.zone()).toLocalDate() }
 
     override val screen: @Composable (ScreenContext<ModelsProcessor>) -> Unit = { context ->
         ModelsScreen(context.processor, onClose = { ifOnTop(context) { onBack() } })

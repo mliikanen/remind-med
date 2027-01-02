@@ -109,7 +109,7 @@ run {
     tasks.matching { it.name.matches(Regex("package(Production|Fake)Release(Bundle)?")) }.configureEach { dependsOn(checkReleaseSigning) }
 }
 
-/** Fails if a release would contain Kide's debug server (docs/debugging.md). */
+/** Fails if a release would contain Kide's debug server (docs/debugging.md), what lets any app pass App Check, or the page for evals. */
 abstract class CheckReleaseContents : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
@@ -128,9 +128,13 @@ abstract class CheckReleaseContents : DefaultTask() {
             directories.get().flatMap { directory -> directory.asFileTree.files.map { it.relativeTo(directory.asFile).invariantSeparatorsPath } }
         // Otherwise this looked in the wrong place.
         check(classes.any { it == "org/fuusio/kide/presentation/PresentationProcessor.class" }) { "Kide itself isn't in the release." }
-        val found = classes.filter { it.startsWith("org/fuusio/kide/devtools/") }
-        if (found.isNotEmpty()) throw GradleException("The release contains Kide's debug tools, such as ${found.first()}.")
+        val found = classes.filter { name -> DEBUG_ONLY.any(name::startsWith) }
+        if (found.isNotEmpty()) throw GradleException("The release contains debug tools, such as ${found.first()}.")
         report.get().asFile.writeText("${classes.size} classes and files checked\n")
+    }
+
+    private companion object {
+        val DEBUG_ONLY = listOf("org/fuusio/kide/devtools/", "com/google/firebase/appcheck/debug/", "com/mikonoma/remindmed/evals/")
     }
 }
 
@@ -196,11 +200,14 @@ dependencies {
     implementation(libs.mlkit.text)
     implementation(libs.androidx.work)
     "productionImplementation"(platform(libs.firebase.bom))
+    "productionImplementation"(libs.firebase.ai)
+    "productionImplementation"(libs.firebase.appcheck.playintegrity)
     "productionImplementation"(libs.firebase.auth)
     "productionImplementation"(libs.firebase.firestore)
     "productionImplementation"(libs.androidx.credentials)
     "productionImplementation"(libs.androidx.credentials.play)
     "productionImplementation"(libs.googleid)
+    "productionImplementation"(libs.mlkit.genai.prompt)
     "productionImplementation"(libs.kotlinx.coroutines.play)
     implementation(libs.sqldelight.android.driver)
     testImplementation(platform(libs.compose.bom))

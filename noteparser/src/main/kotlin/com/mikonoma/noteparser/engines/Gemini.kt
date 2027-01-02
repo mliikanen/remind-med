@@ -2,9 +2,9 @@ package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Connection
-import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
@@ -18,7 +18,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** https://ai.google.dev/api/generate-content. Google's newer interactions API is left alone, because it keeps what is sent to it. */
-object Gemini : Engine {
+object Gemini : HttpEngine {
     override val id = "gemini"
     override val name = "Gemini"
     override val models = listOf(Model("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", Verdict.CANDIDATE))

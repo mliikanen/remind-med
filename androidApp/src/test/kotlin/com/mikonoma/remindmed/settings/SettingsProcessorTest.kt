@@ -32,11 +32,14 @@ class SettingsProcessorTest {
 
     private val careless = Model("careless", "Careless 1", Verdict.NOT_RECOMMENDED, flaw = Flaw.WRONG_DAYS)
 
-    private fun settings(engines: EngineSettings = app.engineSettings) = SettingsProcessor(engines, app.connecting, app.labels, app.accounts).apply {
-        dispatch(SettingsIntent.Show)
-    }
+    private fun settings(engines: EngineSettings = app.engineSettings) =
+        SettingsProcessor(engines, app.connecting, app.labels, app.accounts, app.phoneReading).apply {
+            dispatch(SettingsIntent.Show)
+        }
 
-    private fun models(engines: EngineSettings = app.engineSettings) = ModelsProcessor(engines, app.parser) { DAY }.apply { dispatch(ModelsIntent.Show) }
+    private fun models(engines: EngineSettings = app.engineSettings) = ModelsProcessor(engines, app.parser, app.phoneReading) {
+        DAY
+    }.apply { dispatch(ModelsIntent.Show) }
 
     private val SettingsProcessor.service get() = assertNotNull(state.choice?.current)
 

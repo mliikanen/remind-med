@@ -2,9 +2,9 @@ package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Connection
-import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /** https://developers.openai.com/api/docs/guides/structured-outputs */
-object OpenAi : Engine {
+object OpenAi : HttpEngine {
     override val id = "openai"
     override val name = "OpenAI"
     override val models = listOf(Model("gpt-6-luna", "GPT-6 Luna", Verdict.CANDIDATE))

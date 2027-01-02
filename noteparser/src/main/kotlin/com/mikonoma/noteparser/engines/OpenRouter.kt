@@ -2,10 +2,10 @@ package com.mikonoma.noteparser.engines
 
 import com.mikonoma.noteparser.ApiKey
 import com.mikonoma.noteparser.Connection
-import com.mikonoma.noteparser.Engine
 import com.mikonoma.noteparser.EngineReply
 import com.mikonoma.noteparser.FailureKind
 import com.mikonoma.noteparser.Flaw
+import com.mikonoma.noteparser.HttpEngine
 import com.mikonoma.noteparser.HttpRequest
 import com.mikonoma.noteparser.HttpResponse
 import com.mikonoma.noteparser.Model
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.putJsonObject
 import java.net.URLEncoder
 
 /** Passes requests on to many companies' models. https://openrouter.ai/docs/guides/features/structured-outputs */
-object OpenRouter : Engine {
+object OpenRouter : HttpEngine {
     override val id = "openrouter"
     override val name = "OpenRouter"
     override val models = listOf(
