@@ -28,6 +28,4 @@ appId: com.mikonoma.remindmed.debug
     timeout: 5000
 - tapOn: "Account and settings"
 - tapOn: "Sign in with Google"
-- extendedWaitUntil:
-    notVisible: "Sign in with Google"
-    timeout: 10000
+# real/run.sh checks that Google's window opens.
