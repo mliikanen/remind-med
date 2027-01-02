@@ -2,7 +2,7 @@ package com.mikonoma.remindmed.today
 
 import com.mikonoma.remindmed.Phone
 import com.mikonoma.remindmed.Reminders
-import com.mikonoma.remindmed.choice
+import com.mikonoma.remindmed.after
 import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.meds.DoseState
 import com.mikonoma.remindmed.meds.Overview
@@ -43,7 +43,7 @@ class TodayProcessor(private val reminders: Reminders, private val phone: Phone,
 
         is TodayIntent.Snooze -> {
             val choice = state.choosing
-            composite(reduce { copy(choosing = intent.intent.choice()) }, async { reminders.snooze(intent.intent, choice) })
+            composite(reduce { copy(choosing = choosing.after(intent.intent)) }, async { reminders.snooze(intent.intent, choice) })
         }
 
         TodayIntent.AddMed -> sideEffect { TodayEffect.ShowMedForm }

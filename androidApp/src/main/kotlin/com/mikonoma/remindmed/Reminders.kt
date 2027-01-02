@@ -81,7 +81,7 @@ class Reminders(
 
         SnoozeIntent.Confirm -> if (choice != null) engine.snooze(choice.length) else Unit
 
-        is SnoozeIntent.Pick, SnoozeIntent.Cancel -> Unit
+        is SnoozeIntent.PickHours, is SnoozeIntent.PickMinutes, SnoozeIntent.Cancel -> Unit
     }
 
     /** Changes meds, one change at a time, even if the screen that asked for it is left. */

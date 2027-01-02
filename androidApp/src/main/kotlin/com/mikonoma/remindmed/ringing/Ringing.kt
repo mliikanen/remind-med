@@ -5,7 +5,7 @@ import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.Reminders
 import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.SnoozeIntent
-import com.mikonoma.remindmed.choice
+import com.mikonoma.remindmed.after
 import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
@@ -63,7 +63,7 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
 
         is RingingIntent.Snooze -> {
             val choice = state.choosing
-            composite(reduce { copy(choosing = intent.intent.choice()) }, async { reminders.snooze(intent.intent, choice) })
+            composite(reduce { copy(choosing = choosing.after(intent.intent)) }, async { reminders.snooze(intent.intent, choice) })
         }
     }
 

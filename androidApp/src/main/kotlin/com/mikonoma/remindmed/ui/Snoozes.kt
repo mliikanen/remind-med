@@ -62,10 +62,10 @@ fun SnoozeDialog(choice: SnoozeChoice, onSnooze: OnSnooze) = AlertDialog(
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val resources = LocalResources.current
             Text(stringResource(R.string.hours), style = MaterialTheme.typography.titleSmall)
-            Numbers(SnoozeChoice.HOURS, choice.hours, { resources.hoursText(it) }) { onSnooze(SnoozeIntent.Pick(choice.withHours(it))) }
+            Numbers(SnoozeChoice.HOURS, choice.hours, { resources.hoursText(it) }) { onSnooze(SnoozeIntent.PickHours(it)) }
             Text(stringResource(R.string.minutes), style = MaterialTheme.typography.titleSmall)
             Numbers(SnoozeChoice.MINUTES, choice.minutes, { resources.minutesText(it) }, choice::canHave) {
-                onSnooze(SnoozeIntent.Pick(choice.copy(minutes = it)))
+                onSnooze(SnoozeIntent.PickMinutes(it))
             }
         }
     },

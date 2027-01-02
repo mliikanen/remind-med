@@ -191,7 +191,8 @@ class RingingProcessorTest {
         assertEquals(SnoozeChoice(), processor.state.choosing)
         assertEquals(Duration.ofMinutes(10), assertIs<Phase.Snoozed>(processor.state.phase).length)
         app.moveTo("08:05")
-        snooze(SnoozeIntent.Pick(SnoozeChoice(3, 15)))
+        snooze(SnoozeIntent.PickHours(3))
+        snooze(SnoozeIntent.PickMinutes(15))
         snooze(SnoozeIntent.Confirm)
         assertNull(processor.state.choosing)
         assertEquals(at("11:20"), assertIs<Phase.Snoozed>(processor.state.phase).until)
@@ -200,10 +201,22 @@ class RingingProcessorTest {
     @Test
     fun `a cancelled choice leaves the 10 minutes`() {
         snooze(SnoozeIntent.Choose)
-        snooze(SnoozeIntent.Pick(SnoozeChoice(3, 15)))
+        snooze(SnoozeIntent.PickHours(3))
+        snooze(SnoozeIntent.PickMinutes(15))
         snooze(SnoozeIntent.Cancel)
         assertNull(processor.state.choosing)
         assertEquals(at("08:10"), assertIs<Phase.Snoozed>(processor.state.phase).until)
+    }
+
+    @Test
+    fun `each pick builds on the one before`() {
+        snooze(SnoozeIntent.Choose)
+        snooze(SnoozeIntent.PickMinutes(45))
+        assertEquals(SnoozeChoice(2, 45), processor.state.choosing)
+        snooze(SnoozeIntent.PickHours(4))
+        assertEquals(SnoozeChoice(4, 0), processor.state.choosing)
+        snooze(SnoozeIntent.PickMinutes(5))
+        assertEquals(SnoozeChoice(4, 0), processor.state.choosing)
     }
 
     @Test

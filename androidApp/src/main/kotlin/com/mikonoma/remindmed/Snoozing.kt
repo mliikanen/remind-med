@@ -15,17 +15,20 @@ sealed interface SnoozeIntent {
     /** Opens the selector of other lengths. */
     data object Choose : SnoozeIntent
 
-    data class Pick(val choice: SnoozeChoice) : SnoozeIntent
+    data class PickHours(val hours: Int) : SnoozeIntent
+
+    data class PickMinutes(val minutes: Int) : SnoozeIntent
 
     data object Confirm : SnoozeIntent
 
     data object Cancel : SnoozeIntent
 }
 
-/** What the selector shows afterwards. Null is closed. */
-fun SnoozeIntent.choice(): SnoozeChoice? = when (this) {
+/** What the selector shows after [intent]. Null is closed. */
+fun SnoozeChoice?.after(intent: SnoozeIntent): SnoozeChoice? = when (intent) {
     SnoozeIntent.Choose -> SnoozeChoice()
-    is SnoozeIntent.Pick -> choice
+    is SnoozeIntent.PickHours -> this?.withHours(intent.hours)
+    is SnoozeIntent.PickMinutes -> this?.withMinutes(intent.minutes)
     SnoozeIntent.Press, is SnoozeIntent.For, SnoozeIntent.Confirm, SnoozeIntent.Cancel -> null
 }
 
@@ -45,6 +48,9 @@ data class SnoozeChoice(val hours: Int = 2, val minutes: Int = 0) {
         val kept = copy(hours = hours)
         return if (kept.isPossible) kept else kept.copy(minutes = MINUTES.first { kept.canHave(it) })
     }
+
+    /** Ignores minutes that the hours can't have. */
+    fun withMinutes(minutes: Int): SnoozeChoice = if (canHave(minutes)) copy(minutes = minutes) else this
 
     companion object {
         val HOURS = (0..LONGEST_SNOOZE.toHours().toInt()).toList()
