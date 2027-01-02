@@ -15,6 +15,7 @@ trap clean_up EXIT
 restart_locked() {
   adb shell locksettings set-pin 1234 >/dev/null
   start "--ei lateSeconds 1 --es reminders '12: Iron; 15: Vitamin D, Magnesium'"
+  within 10 scheduled || fail "nothing scheduled before the restart"
   reboot
   within 30 sounding || fail "not ringing after the restart"
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
@@ -22,9 +23,11 @@ restart_locked() {
   shows "1 earlier reminder was missed" || fail "the missed reminder isn't mentioned"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
   tap "Take all"
-  within 5 silent || fail "still ringing after take all"
+  sleep 2; sounding || fail "answered without the PIN"
+  enter_pin 1234
+  within 10 silent || fail "still ringing after take all and the PIN"
   clean_up
-  ok "after a restart the latest missed reminder rings, without names before the first unlock"
+  ok "after a restart the latest missed reminder rings, without names, and is answered with the PIN"
 }
 
 # A running snooze is neither shortened nor lost.
@@ -35,7 +38,6 @@ restart_snoozed() {
   within 5 silent || fail "the snooze didn't silence it"
   local due; due="$(next_alarm)"
   reboot
-  scheduled() { [ -n "$(next_alarm)" ]; }
   within 20 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the snooze moved from $due to $(next_alarm)"
   silent || fail "rings during the snooze"
@@ -52,7 +54,6 @@ restart_waiting() {
   within 5 silent || fail "the others ring during the wait"
   local due; due="$(next_alarm)"
   reboot
-  scheduled() { [ -n "$(next_alarm)" ]; }
   within 20 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the end of the wait moved from $due to $(next_alarm)"
   silent || fail "rings during the wait"

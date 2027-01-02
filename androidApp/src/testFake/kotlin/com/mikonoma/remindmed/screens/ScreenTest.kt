@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.Application
+import android.app.KeyguardManager
+import android.app.KeyguardManager.KeyguardDismissCallback
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
@@ -55,6 +57,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowKeyguardManager
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowNotificationManager
@@ -76,7 +79,7 @@ import java.util.concurrent.TimeUnit
     application = AppAtNoon::class,
     sdk = [36],
     qualifiers = "w411dp-h914dp-xxhdpi",
-    shadows = [ReversingCipher::class, NotificationsOfPhone::class],
+    shadows = [ReversingCipher::class, NotificationsOfPhone::class, KeyguardOfPhone::class],
     instrumentedPackages = ["com.mikonoma.remindmed.notes"],
 )
 abstract class ScreenTest {
@@ -85,6 +88,20 @@ abstract class ScreenTest {
     /** From the outside in: the app closes only after the screenshot of a failure. */
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
+
+    /** Whether the phone needs its PIN. If the app asked to unlock it, it is told when that happens. */
+    protected var isLocked by KeyguardOfPhone::isLocked
+
+    /** The phone is unlocked while the screen that asked for it is being replaced, so Android has no one to tell. */
+    protected fun unlockUnnoticed() = KeyguardOfPhone.reset()
+
+    /** The user goes back from the PIN. */
+    protected fun cancelUnlocking() {
+        compose.waitForIdle()
+        KeyguardOfPhone.tell { onDismissCancelled() }
+    }
+
+    protected fun idleFor(seconds: Long) = ShadowLooper.idleMainLooper(seconds, TimeUnit.SECONDS)
 
     protected val phone: Application get() = RuntimeEnvironment.getApplication()
     private val alarms get() = shadowOf(phone.getSystemService(AlarmManager::class.java))
@@ -99,9 +116,11 @@ abstract class ScreenTest {
 
     private fun setUpPhone() {
         ShadowSettings.set24HourTimeFormat(true)
-        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
+        // Not the default length of 0: a sound like that, repeated, never lets the main thread rest.
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(SOUND_MS, 0) }
         shadowOf(phone).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationsOfPhone.canUseFullScreen = true
+        KeyguardOfPhone.reset()
         phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMaxVolume(STREAM_ALARM), 0) }
     }
 
@@ -301,6 +320,7 @@ abstract class ScreenTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val STEP_MS = 20L
+        const val SOUND_MS = 10_000
     }
 }
 
@@ -362,4 +382,37 @@ class ReversingCipher {
 
     @Implementation
     fun decrypt(text: String): String? = text.reversed()
+}
+
+/** As Android does, and Robolectric doesn't, it takes several requests, and tells nothing to an activity that is gone. */
+@Implements(KeyguardManager::class)
+class KeyguardOfPhone : ShadowKeyguardManager() {
+    @Implementation
+    override fun isDeviceLocked() = isLocked
+
+    @Implementation
+    override fun requestDismissKeyguard(activity: Activity, callback: KeyguardDismissCallback) {
+        if (isLocked) requests += activity to callback else callback.onDismissError()
+    }
+
+    companion object {
+        private val requests = mutableListOf<Pair<Activity, KeyguardDismissCallback>>()
+
+        var isLocked = false
+            set(value) {
+                field = value
+                if (!value) tell { onDismissSucceeded() }
+            }
+
+        fun tell(message: KeyguardDismissCallback.() -> Unit) {
+            val told = requests.filterNot { (activity, _) -> activity.isDestroyed }
+            requests.clear()
+            told.forEach { (_, callback) -> callback.message() }
+        }
+
+        fun reset() {
+            requests.clear()
+            isLocked = false
+        }
+    }
 }

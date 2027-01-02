@@ -12,7 +12,7 @@ ok() { echo "ok: $*"; }
 start() {
   adb shell pm clear "$APP" >/dev/null
   adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
-  # Written at once: otherwise a restart brings back what an earlier test had set.
+  # Written without the usual delay: otherwise a restart brings back what an earlier test had set (see reboot).
   adb shell appops reset "$APP" >/dev/null; adb shell appops write-settings
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
   adb shell "am start -W -n $MAIN $*" >/dev/null
@@ -31,9 +31,20 @@ tap() {
   # shellcheck disable=SC2086 # two coordinates
   adb shell input tap $at
 }
+# Android saves a permission given by adb up to 2 seconds later, in the background, so a restart right after `start` would
+# lose it: no notification, or no ringing screen. And the old session can answer for a moment after `adb reboot`, so this
+# waits for another boot ID.
 reboot() {
-  adb reboot; adb wait-for-device
-  within 90 booted || fail "the device didn't restart"
+  local before; before="$(boot_id)"
+  [ -n "$before" ] || fail "no boot ID"
+  restarted() { local now; now="$(boot_id)"; [ -n "$now" ] && [ "$now" != "$before" ] && booted; }
+  sleep 4
+  adb reboot
+  within 90 restarted || fail "the device didn't restart"
 }
+boot_id() { adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
+# enter_pin <pin>: when Android asks for it. Its screen can't be read.
+enter_pin() { sleep 1; adb shell input text "$1"; adb shell input keyevent ENTER; }
 booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+scheduled() { [ -n "$(next_alarm)" ]; }
 next_alarm() { adb shell dumpsys alarm | grep -A1 'Next alarm clock' | grep -oP '= \K[0-9-]+ [0-9:]+' | head -1 || true; }

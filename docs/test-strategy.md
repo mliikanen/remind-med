@@ -59,4 +59,6 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
 
 - Source `maestro/device.sh`. It refuses to run on a phone, because the scripts clear the app and restart the device.
 - Undo settings in an `EXIT` trap, so that a failed check doesn't leave a PIN or a denied permission behind.
+- With a PIN set, an answer on the ringing screen opens Android's PIN screen, which can't be read or captured. `enter_pin` fills it in, and
+  `BACK` cancels it. The flows run without a screen lock, so no answer asks there.
 - Before the first unlock `/sdcard` isn't available. Use `/data/local/tmp`.
