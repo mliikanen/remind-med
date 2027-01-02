@@ -58,10 +58,3 @@ Days without recorded doses that follow each other SHALL be one entry with their
 #### Scenario: Month without records
 - **WHEN** nothing was recorded in a month between two that have records
 - **THEN** the list has one entry for the whole month
-
-### Requirement: A day of the list opens on the calendar
-Choosing a day in the list SHALL show the calendar with that day chosen and its doses listed.
-
-#### Scenario: How late was it
-- **WHEN** the user taps January 10 in the list
-- **THEN** the calendar of January shows with the 10th chosen, and its doses with their amounts and the times of the answers

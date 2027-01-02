@@ -14,13 +14,15 @@ import org.fuusio.kide.presentation.ViewState
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** The month and the day are kept when Android ends the process. */
+/** The month, the day and the choice between calendar and list are kept when Android ends the process. */
 @Serializable
 data class HistoryState(
     /** The month that the user went to. Null is the present one, whichever that is. */
     @Serializable(YearMonthSerializer::class) val month: YearMonth? = null,
     /** Null is today, whichever day that is. */
     @Serializable(LocalDateSerializer::class) val chosen: LocalDate? = null,
+    /** Whether the days are a list, and not a calendar. */
+    val isList: Boolean = false,
     /** Null until it is known. While another month is read, it is still the one before. */
     @Transient val shown: HistoryMonth? = null,
     @Transient val account: AccountState = AccountState.SignedOut(),
@@ -47,6 +49,7 @@ sealed interface HistoryIntent : ViewIntent {
     data object Show : HistoryIntent
     data object ShowEarlier : HistoryIntent
     data object ShowLater : HistoryIntent
+    data class ShowAs(val isList: Boolean) : HistoryIntent
     data class Choose(val day: LocalDate) : HistoryIntent
     data object OpenSettings : HistoryIntent
 }

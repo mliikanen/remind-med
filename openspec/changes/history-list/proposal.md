@@ -10,7 +10,7 @@ The calendar shows at a glance how regularly the meds are taken, but it opens on
 - The list has the days of the month, **the latest first**, from today back to the first dose on record. Coming days are only on the calendar.
 - Each day says how many of its doses were taken, and names its meds in groups: **missed first, then skipped, then taken**, each with the time it was due. So a few missed doses aren't lost among many taken ones.
 - Days without recorded doses are one line together, such as "January 3 – 5: no doses recorded", so that a gap is clear but short.
-- **Tapping a day** opens it on the calendar, with the amounts and the times of the answers.
+- The list is only for reading. Amounts and the times of the answers are on the calendar.
 
 Roughly:
 

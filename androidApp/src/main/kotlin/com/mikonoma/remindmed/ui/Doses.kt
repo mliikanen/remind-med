@@ -49,7 +49,7 @@ val DoseState.label get() = when (this) {
     DoseState.MISSED -> R.string.state_missed
 }
 
-private val DoseState.icon get() = when (this) {
+val DoseState.icon get() = when (this) {
     DoseState.TAKEN -> R.drawable.ic_check
     DoseState.SKIPPED, DoseState.MISSED -> R.drawable.ic_close
     DoseState.UPCOMING, DoseState.DUE, DoseState.WAITING -> R.drawable.ic_clock

@@ -33,6 +33,8 @@ class HistoryProcessor(private val history: History, private val accounts: Accou
 
         HistoryIntent.ShowLater -> goTo { it.plusMonths(1) }
 
+        is HistoryIntent.ShowAs -> reduce { copy(isList = intent.isList) }
+
         is HistoryIntent.Choose -> reduce {
             if (shown == null || YearMonth.from(intent.day) != shown.month) this else copy(chosen = intent.day.takeIf { it != shown.today })
         }

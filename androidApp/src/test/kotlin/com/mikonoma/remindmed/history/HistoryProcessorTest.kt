@@ -134,6 +134,22 @@ class HistoryProcessorTest {
     }
 
     @Test
+    fun `the calendar and the list show the same month, and the chosen day stays`() {
+        app.add("Iron", "08:00")
+        record("Iron", LocalDate.of(2026, 11, 20))
+        processor.dispatch(HistoryIntent.Choose(january.atDay(5)))
+        processor.dispatch(HistoryIntent.ShowAs(isList = true))
+        processor.dispatch(HistoryIntent.ShowAs(isList = false))
+        assertEquals(january.atDay(5), processor.state.chosen)
+        processor.dispatch(HistoryIntent.ShowEarlier)
+        processor.dispatch(HistoryIntent.ShowAs(isList = true))
+        assertEquals(YearMonth.of(2026, 12), shown.month)
+        processor.dispatch(HistoryIntent.ShowEarlier)
+        processor.dispatch(HistoryIntent.ShowAs(isList = false))
+        assertEquals(YearMonth.of(2026, 11), shown.month)
+    }
+
+    @Test
     fun `at midnight today moves on, and another chosen day stays`() {
         app.add("Iron", "08:00")
         assertEquals(DAY, shown.today)
@@ -151,6 +167,7 @@ class HistoryProcessorTest {
         record("Iron", LocalDate.of(2026, 12, 20))
         processor.dispatch(HistoryIntent.ShowEarlier)
         processor.dispatch(HistoryIntent.Choose(LocalDate.of(2026, 12, 3)))
+        processor.dispatch(HistoryIntent.ShowAs(isList = true))
         val saved = Json.encodeToString(HistoryState.serializer(), processor.state)
         val restored = HistoryProcessor(app.history, app.accounts)
         restored.restoreState(Json.decodeFromString(HistoryState.serializer(), saved))

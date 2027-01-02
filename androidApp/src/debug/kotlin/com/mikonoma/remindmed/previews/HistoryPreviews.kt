@@ -79,6 +79,17 @@ fun HistoryPastDay() = History(HistoryState(chosen = month.atDay(5), shown = sho
 @Composable
 fun HistoryLargeText() = History(HistoryState(shown = shown))
 
+/** With days that have no doses on record. */
+@ScreenshotTest
+@LongLightAndDark
+@Composable
+fun HistoryList() = History(HistoryState(isList = true, shown = shown.copy(days = shown.days.filterKeys { it.dayOfMonth !in 3..4 && it.dayOfMonth != 9 })))
+
+@ScreenshotTest
+@Preview(name = "large text", heightDp = LONG, fontScale = 2f)
+@Composable
+fun HistoryListLargeText() = History(HistoryState(isList = true, shown = shown))
+
 @ScreenshotTest
 @LightAndDark
 @Composable
