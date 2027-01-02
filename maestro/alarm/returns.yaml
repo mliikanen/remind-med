@@ -13,22 +13,26 @@ appId: com.mikonoma.remindmed.fake
 - assertVisible: "Nothing due"
 - pressKey: power
 - extendedWaitUntil:
-    visible: "Or press the volume.*"
+    visible:
+      id: "ringing-screen"
     timeout: 20000
 - tapOn:
     text: "Taken"
     below: "Vitamin D"
 - extendedWaitUntil:
-    notVisible: "Or press the volume.*"
+    notVisible:
+      id: "ringing-screen"
     timeout: 20000
 - assertVisible: "Rings again at .*"
 - pressKey: power
 - extendedWaitUntil:
-    visible: "Or press the volume.*"
+    visible:
+      id: "ringing-screen"
     timeout: 20000
 - assertVisible: "Magnesium"
 - assertNotVisible: "Vitamin D"
 - tapOn: "Taken"
 - extendedWaitUntil:
-    notVisible: "Or press the volume.*"
+    notVisible:
+      id: "ringing-screen"
     timeout: 20000

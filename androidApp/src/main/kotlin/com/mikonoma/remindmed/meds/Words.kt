@@ -26,7 +26,7 @@ class Words(
     private val locale: Locale,
     private val today: LocalDate,
 ) {
-    fun time(time: LocalTime): String = timeFormat.format(time)
+    fun time(time: LocalTime): String = timeFormat.format(time).onOneLine()
 
     fun day(day: LocalDate): String = when (day) {
         today -> texts.text(R.string.day_today)
@@ -92,3 +92,6 @@ class Words(
         is Days.Cycle -> listOf(texts.count(R.plurals.days_on, days.on), texts.count(R.plurals.days_off, days.off)).joinToString()
     }
 }
+
+/** For a time: "8:00 PM" isn't broken before "PM". */
+fun String.onOneLine() = replace(' ', '\u00A0')

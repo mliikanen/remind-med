@@ -73,7 +73,6 @@ class CallTest : ScreenTest() {
         dueDuring(MODE_IN_CALL)
         val ringing = openReminder()
         see(WAITS)
-        dontSee(Regex("Or press the volume.*"))
         ringing.onActivity { it.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP)) }
         idleFor(seconds = 1)
         see(WAITS)

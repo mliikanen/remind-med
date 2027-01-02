@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.DueMed
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
+import com.mikonoma.remindmed.meds.onOneLine
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
@@ -34,21 +35,28 @@ import java.util.Date
 
 typealias OnAnswer = (Set<DoseId>, Answer) -> Unit
 
-/** The unanswered meds with their answers: the part the ringing screen and the home screen share. */
+/** The unanswered meds, each with its answers. */
 @Composable
-fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer, modifier: Modifier = Modifier) {
+fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer) {
+    val meds = reminder.meds
     val count = reminder.doses.size
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val meds = reminder.meds
-        if (meds == null) {
-            Text(pluralStringResource(R.plurals.meds_due, count, count), style = MaterialTheme.typography.headlineMedium)
-        } else {
+    if (meds == null) {
+        Text(pluralStringResource(R.plurals.meds_due, count, count), style = MaterialTheme.typography.headlineMedium)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             meds.forEach { med -> MedCard(med, dueText(med.id.planned, reminder.today), onAnswer = { onAnswer(setOf(med.id), it) }) }
         }
-        if (meds == null || count > 1) {
-            LargeButton(stringResource(R.string.take_all)) { onAnswer(reminder.doses, Answer.TAKEN) }
-        }
-        if (meds == null) {
+    }
+}
+
+/** One answer for all the meds. A single med has its own, unless it can't be shown yet. */
+@Composable
+fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
+    val areMedsHidden = reminder.meds == null
+    if (!areMedsHidden && reminder.doses.size <= 1) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LargeButton(stringResource(R.string.take_all)) { onAnswer(reminder.doses, Answer.TAKEN) }
+        if (areMedsHidden) {
             OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.skip_all))
             }
@@ -59,11 +67,14 @@ fun DueMeds(reminder: ReminderView, onAnswer: OnAnswer, modifier: Modifier = Mod
 @Composable
 private fun MedCard(med: DueMed, due: String, onAnswer: (Answer) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Column {
                 Text(med.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(med.amount, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(due, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.amount_and_due, med.amount, due),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f)) { Text(stringResource(R.string.taken)) }
@@ -127,7 +138,7 @@ fun LargeButton(text: String, onClick: () -> Unit) {
 
 /** In the user's 12 or 24 hour format. */
 @Composable
-fun timeText(time: Instant): String = DateFormat.getTimeFormat(LocalContext.current).format(Date.from(time))
+fun timeText(time: Instant): String = DateFormat.getTimeFormat(LocalContext.current).format(Date.from(time)).onOneLine()
 
 @Composable
 fun timeText(time: LocalDateTime): String = timeText(time.atZone(ZoneId.systemDefault()).toInstant())

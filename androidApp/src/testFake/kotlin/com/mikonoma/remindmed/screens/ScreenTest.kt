@@ -26,6 +26,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -250,6 +251,9 @@ abstract class ScreenTest {
         return shadowOf(phone).nextStartedActivity
     }
 
+    /** The screen with this test tag is open. */
+    protected fun seeScreen(tag: String) = see(hasTestTag(tag), "the screen '$tag'")
+
     protected fun see(text: String) = see(hasWhole(text), "'$text'")
 
     protected fun see(text: Regex) = see(hasWhole(text), "$text")
@@ -317,6 +321,8 @@ abstract class ScreenTest {
         compose.onAllNodes(hasWhole(text) and hasClickAction())[index].captureToImage().run { toPixelMap()[fromLeft, height / 2] }
 
     protected fun widthOf(text: String): Int = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().size.width
+
+    protected fun topOf(text: String): Float = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().positionInRoot.y
 
     /** Counted from where reading starts, for things as wide as this one. */
     protected fun columnOf(text: String): Int {

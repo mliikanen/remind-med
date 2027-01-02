@@ -6,8 +6,11 @@ import android.content.Intent
 import android.os.VibratorManager
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
+import com.mikonoma.remindmed.ui.RINGING_SCREEN
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 
@@ -27,7 +30,7 @@ class RingingScreenTest : ScreenTest() {
     /** Opens the app with these meds due, and lets the alarm ring. */
     private fun ringFor(reminders: String): ActivityScenario<Activity> {
         openApp(reminders).close()
-        return ring().also { see(HINT) }
+        return ring().also { seeScreen(RINGING_SCREEN) }
     }
 
     /** As [ringFor], but the user hasn't allowed full-screen alarms. */
@@ -79,7 +82,7 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `the alarm rings for what is due`() {
         ringFor("-1: Iron; 900: Zinc")
-        see("Due 11:59")
+        see("1 tablet · Due 11:59")
         see("Iron")
         dontSee("Zinc")
         check(notification().extras.getString(Notification.EXTRA_TEXT) == "Iron")
@@ -88,14 +91,14 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `each med shows when it was due`() {
         ringFor("-1: Iron; -7200: Zinc")
-        see("Due 10:00")
-        see("Due 11:59")
+        see("1 tablet · Due 10:00")
+        see("1 tablet · Due 11:59")
     }
 
     @Test
     fun `a med from the day before says so`() {
         ringFor("-50000: Iron")
-        see("Due yesterday at 22:06")
+        see("1 tablet · Due yesterday at 22:06")
     }
 
     @Test
@@ -106,7 +109,7 @@ class RingingScreenTest : ScreenTest() {
             see("Signed in as anna@example.com")
         }.close()
         val ringing = ring()
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         runBlocking { otherPhone.take("Iron") }
         ringing.awaitClosed()
         openApp()
@@ -139,6 +142,43 @@ class RingingScreenTest : ScreenTest() {
         seeAlarmAt("13:30")
         see("Snoozed 1 hour 30 minutes")
         ringing.awaitClosed()
+    }
+
+    /** What is outside the scrolling part is only seen if it is in view (`see`). */
+    private fun seeAnswersAndSnoozes() = listOf("Take all", "Snooze 10 minutes", "Snooze 30 minutes", "Snooze 1 hour", "Other").forEach(::see)
+
+    @Test
+    fun `with many meds on a small phone, each can be answered and the rest stays in view`() {
+        RuntimeEnvironment.setQualifiers(SMALL)
+        ringFor("-1: ${MANY.joinToString()}")
+        MANY.dropLast(1).forEach {
+            seeAnswersAndSnoozes()
+            tap("Taken", under = it)
+            dontSee(it)
+        }
+        see(MANY.last())
+    }
+
+    @Test
+    fun `a snooze doesn't move the buttons`() {
+        RuntimeEnvironment.setQualifiers(SMALL)
+        val ringing = ringFor("-1: ${MANY.joinToString()}")
+        val before = listOf("Take all", "Other").map(::topOf)
+        ringing.press(KeyEvent.KEYCODE_VOLUME_UP)
+        see("Snoozed 10 minutes")
+        seeAnswersAndSnoozes()
+        assertEquals(before, listOf("Take all", "Other").map(::topOf))
+    }
+
+    @Test
+    fun `large text on a small phone leaves room for the meds`() {
+        RuntimeEnvironment.setQualifiers(SMALL)
+        RuntimeEnvironment.setFontScale(2f)
+        ringFor("-1: Vitamin D, Magnesium")
+        seeAnswersAndSnoozes()
+        tap("Skip", under = "Magnesium")
+        dontSee("Magnesium")
+        see("Vitamin D")
     }
 
     @Test
@@ -207,7 +247,7 @@ class RingingScreenTest : ScreenTest() {
     fun `without full-screen alarms a tap on the notification opens the ringing screen, where the keys snooze`() {
         ringAsNotification("-1: Iron")
         val ringing = open<Activity>(shadowOf(notification().contentIntent).savedIntent)
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
@@ -255,7 +295,7 @@ class RingingScreenTest : ScreenTest() {
         tap("Taken")
         cancelUnlocking()
         see("Iron")
-        see(HINT)
+        seeScreen(RINGING_SCREEN)
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
@@ -310,6 +350,7 @@ class RingingScreenTest : ScreenTest() {
     }
 
     private companion object {
-        const val HINT = "Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
+        const val SMALL = "w360dp-h640dp"
+        val MANY = listOf("Vitamin D", "Magnesium", "Iron", "Zinc", "Calcium", "Folic acid")
     }
 }

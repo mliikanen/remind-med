@@ -47,6 +47,7 @@ the app away from recent apps and lock the phone. For check 2, give it a time in
 | 4 | Three presses of volume up snooze for 20 minutes, and one of volume down after them makes it 15 | |
 | 5 | Power snoozes for 10 minutes, and the screen stays off | |
 | 6 | Holding a volume key counts as one press | |
+| 7 | With five meds due together, the meds scroll under the panel with **Take all** and the snoozes, and its buttons don't move when a volume press snoozes | |
 
 ## Part 3: real schedules, with the released app
 

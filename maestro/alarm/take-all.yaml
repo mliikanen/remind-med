@@ -11,11 +11,13 @@ appId: com.mikonoma.remindmed.fake
 - assertVisible: "Nothing due"
 - pressKey: power
 - extendedWaitUntil:
-    visible: "Time for your meds"
+    visible:
+      id: "ringing-screen"
     timeout: 15000
 - assertVisible: "Vitamin D"
 - assertVisible: "Magnesium"
 - tapOn: "Take all"
 - extendedWaitUntil:
-    notVisible: "Time for your meds"
+    notVisible:
+      id: "ringing-screen"
     timeout: 15000

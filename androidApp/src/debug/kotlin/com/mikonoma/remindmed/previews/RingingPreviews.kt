@@ -29,33 +29,15 @@ fun RingingBeforeUnlock() = Ringing(ringing.copy(meds = null, missedReminders = 
 @Composable
 fun RingingSnoozed() = Ringing(ringing.copy(phase = snoozed(20)))
 
-/** Halfway to settling. The screen's own pictures show it settled. */
-@ScreenshotTest
-@LightAndDark
-@Composable
-fun SnoozeBarHalfway() = RemindMedTheme { Surface { SnoozeBar(snoozed(225)) { 0.5f } } }
-
-/** The same local time in every time zone. */
-private fun snoozed(minutes: Long): Phase.Snoozed {
-    val until = monday.atTime(evening).plusMinutes(minutes).atZone(ZoneId.systemDefault()).toInstant()
-    return Phase.Snoozed(until, Duration.ofMinutes(minutes), Instant.EPOCH, ringing.doses)
-}
-
 @ScreenshotTest
 @LightAndDark
 @Composable
 fun RingingHeldByCall() = Ringing(ringing.copy(phase = Phase.Held))
 
-/** The meds scroll, and the ways to snooze stay. */
 @ScreenshotTest
 @Preview(fontScale = 2f)
 @Composable
-fun RingingWithLargeText() = Ringing(ringing)
-
-@ScreenshotTest
-@LightAndDark
-@Composable
-fun SnoozeSelector() = RemindMedTheme { SnoozeDialog(SnoozeChoice(hours = 1, minutes = 30)) {} }
+fun RingingWithLargeText() = Ringing(ringingForMany)
 
 /** After a night with the phone off. */
 @ScreenshotTest
@@ -67,5 +49,22 @@ fun RingingSinceYesterday() {
     Ringing(ringing.copy(doses = meds.mapTo(mutableSetOf()) { it.id }, meds = meds, missedReminders = 1))
 }
 
+/** Halfway to settling. The screen's own pictures show it settled. */
+@ScreenshotTest
+@LightAndDark
 @Composable
-private fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null) = RemindMedTheme { RingingScreen(reminder, choosing, { _, _ -> }, {}) }
+fun SnoozeBarHalfway() = RemindMedTheme { Surface { SnoozeBar(snoozed(225)) { 0.5f } } }
+
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun SnoozeSelector() = RemindMedTheme { SnoozeDialog(SnoozeChoice(hours = 1, minutes = 30)) {} }
+
+/** The same local time in every time zone. */
+internal fun snoozed(minutes: Long): Phase.Snoozed {
+    val until = monday.atTime(evening).plusMinutes(minutes).atZone(ZoneId.systemDefault()).toInstant()
+    return Phase.Snoozed(until, Duration.ofMinutes(minutes), Instant.EPOCH, ringing.doses)
+}
+
+@Composable
+internal fun Ringing(reminder: ReminderView, choosing: SnoozeChoice? = null) = RemindMedTheme { RingingScreen(reminder, choosing, { _, _ -> }, {}) }

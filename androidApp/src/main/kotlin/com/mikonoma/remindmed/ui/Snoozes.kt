@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,25 +32,38 @@ import java.time.Duration
 private val HALF_HOUR = Duration.ofMinutes(30)
 private val HOUR = Duration.ofHours(1)
 
+/** The least width of a button, which has room for "30 min". */
+private const val BUTTON_LETTERS = 4.5f
+
 typealias OnSnooze = (SnoozeIntent) -> Unit
 
 /** The common snoozes with one tap, and a way to the others. [step] is the shortest of them. */
 @Composable
-fun SnoozeButtons(step: Duration, onSnooze: OnSnooze) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.snooze), style = MaterialTheme.typography.titleMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun SnoozeButtons(step: Duration, onSnooze: OnSnooze, modifier: Modifier = Modifier) {
+    // Grows with the text, so that the buttons go to more rows instead of breaking their words. The size of the text itself is
+    // used, as Android enlarges longer measures less.
+    val letter = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.fontSize.toDp() }
+    val button = Modifier.sizeIn(minWidth = letter * BUTTON_LETTERS, minHeight = 64.dp)
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(step, HALF_HOUR, HOUR).forEach { length ->
             val description = stringResource(R.string.snooze_for, LocalResources.current.lengthText(length))
             FilledTonalButton(
                 onClick = { onSnooze(SnoozeIntent.For(length)) },
-                Modifier.weight(1f).heightIn(min = 64.dp),
+                button.weight(1f),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(shortText(length), Modifier.semantics { contentDescription = description }, style = MaterialTheme.typography.titleMedium)
             }
         }
+        OutlinedButton(
+            onClick = { onSnooze(SnoozeIntent.Choose) },
+            button.weight(1f),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            val description = stringResource(R.string.snooze_other_description)
+            Text(stringResource(R.string.snooze_other), Modifier.semantics { contentDescription = description }, style = MaterialTheme.typography.titleMedium)
+        }
     }
-    OutlinedButton(onClick = { onSnooze(SnoozeIntent.Choose) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.snooze_other)) }
 }
 
 /** Any length, in two taps. */
