@@ -24,7 +24,7 @@ fun RingingBeforeUnlock() = Ringing(ringing.copy(meds = null, missedReminders = 
 fun RingingSnoozed() {
     // The same local time in every time zone.
     val until = monday.atTime(evening).plusMinutes(20).atZone(ZoneId.systemDefault()).toInstant()
-    Ringing(ringing.copy(phase = Phase.Snoozed(until, 2, Instant.EPOCH)))
+    Ringing(ringing.copy(phase = Phase.Snoozed(until, 2, Instant.EPOCH, ringing.doses)))
 }
 
 @ScreenshotTest
