@@ -5,7 +5,8 @@ appId: com.mikonoma.remindmed.fake
     clearState: true
     permissions:
       all: unset
-- assertVisible: "Allow reminders"
+- assertVisible:
+    id: "notifications-dialog"
 - tapOn: "Continue"
 - tapOn: "Allow"
 - assertVisible: "No meds yet"

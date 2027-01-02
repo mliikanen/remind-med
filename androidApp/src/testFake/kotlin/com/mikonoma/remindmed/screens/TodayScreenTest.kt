@@ -20,7 +20,7 @@ class TodayScreenTest : ScreenTest() {
     fun `the day's doses show what became of them`() {
         openApp(reminders = "-1: Iron, Salt; 900: Zinc")
         see("Time for your meds")
-        tap("Taken", under = "Iron")
+        tapIn("due-med", "Iron", "due-med-taken")
         tap("Skip")
         see("Nothing due")
         see("Next reminder: today at 12:15")
@@ -42,7 +42,7 @@ class TodayScreenTest : ScreenTest() {
     @Test
     fun `the meds that are left are skipped in one go`() {
         openApp(reminders = "-1: Vitamin D, Iron, Zinc")
-        tap("Taken", under = "Iron")
+        tapIn("due-med", "Iron", "due-med-taken")
         // Now in the list of the day, and no longer in what is held.
         see("11:59")
         hold("Skip all")
@@ -76,7 +76,7 @@ class TodayScreenTest : ScreenTest() {
     fun `full-screen alarms that aren't allowed show a warning that leads to the setting`() {
         NotificationsOfPhone.canUseFullScreen = false
         openApp()
-        tap("Fix", under = FULL_SCREEN)
+        tapIn("problem", FULL_SCREEN, "problem-fix")
         openedOutside()
     }
 
@@ -85,7 +85,7 @@ class TodayScreenTest : ScreenTest() {
         shadowOf(phone.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
         openApp()
         see("Notifications are off, so you may not see reminders.")
-        tap("Fix", under = "Notifications are off, so you may not see reminders.")
+        tapIn("problem", "Notifications are off, so you may not see reminders.", "problem-fix")
         openedOutside()
     }
 

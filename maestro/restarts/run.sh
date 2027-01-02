@@ -22,7 +22,7 @@ restart_locked() {
   silent || fail "rings before the restart"
   reboot
   within 60 sounding || fail "not ringing after the restart"
-  within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
+  within 15 is_open "ringing-screen" || fail "the ringing screen doesn't show"
   shows "3 meds due" || fail "the number of meds doesn't show"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
   hold "Take all"

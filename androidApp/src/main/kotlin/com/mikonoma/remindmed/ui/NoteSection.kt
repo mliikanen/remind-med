@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -57,7 +58,7 @@ private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft)
         OutlinedTextField(
             draft.note,
             onValueChange = { onChange(draft.copy(note = it)) },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().testTag("note"),
             label = { Text(stringResource(R.string.note)) },
             supportingText = { Text(stringResource(R.string.note_hint)) },
             minLines = 2,
@@ -67,12 +68,12 @@ private fun NoteField(draft: MedDraft, state: MedFormState, onChange: (MedDraft)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(24.dp))
                 Text(stringResource(R.string.filling_in, state.service.readerName), Modifier.weight(1f))
-                TextButton(onClick = { onIntent(MedFormIntent.CancelFillIn) }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { onIntent(MedFormIntent.CancelFillIn) }, Modifier.testTag("fill-in-cancel")) { Text(stringResource(R.string.cancel)) }
             }
         } else {
             FilledTonalButton(onClick = {
                 onIntent(MedFormIntent.FillInFromNote)
-            }, enabled = draft.note.isNotBlank()) { Text(stringResource(R.string.fill_in)) }
+            }, Modifier.testTag("fill-in"), enabled = draft.note.isNotBlank()) { Text(stringResource(R.string.fill_in)) }
         }
         // Until then, connecting tells it.
         if (state.service?.isConnected == true) {
@@ -146,7 +147,9 @@ private fun FillInCard(state: MedFormState, fillIn: FillIn, words: Words, onInte
                     FillIn.NoService -> {
                         Text(stringResource(R.string.no_engine))
                         state.services.forEach { service ->
-                            FilledTonalButton(onClick = { onIntent(MedFormIntent.ChooseService(service.id)) }) { Text(service.name) }
+                            FilledTonalButton(onClick = {
+                                onIntent(MedFormIntent.ChooseService(service.id))
+                            }, Modifier.testTag("service")) { Text(service.name) }
                         }
                     }
 
@@ -173,8 +176,12 @@ private fun ColumnScope.Changes(changes: List<DraftChange>, words: Words, onInte
         changes.forEach { Text(words.change(it)) }
     }
     Row(Modifier.align(Alignment.End)) {
-        if (changes.isNotEmpty()) TextButton(onClick = { onIntent(MedFormIntent.UndoFillIn) }) { Text(stringResource(R.string.undo)) }
-        TextButton(onClick = { onIntent(MedFormIntent.GotIt) }) { Text(stringResource(R.string.got_it)) }
+        if (changes.isNotEmpty()) {
+            TextButton(onClick = {
+                onIntent(MedFormIntent.UndoFillIn)
+            }, Modifier.testTag("fill-in-undo")) { Text(stringResource(R.string.undo)) }
+        }
+        TextButton(onClick = { onIntent(MedFormIntent.GotIt) }, Modifier.testTag("fill-in-close")) { Text(stringResource(R.string.got_it)) }
     }
 }
 

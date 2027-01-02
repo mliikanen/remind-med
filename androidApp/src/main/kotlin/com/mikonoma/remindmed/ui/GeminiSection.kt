@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikonoma.noteparser.FailureKind
@@ -29,17 +30,17 @@ internal fun GeminiSection(service: EngineItem, state: SettingsState, onIntent: 
         val way = service.model ?: return@Column AboutGemini { onIntent(SettingsIntent.ChooseModel) }
         Text(stringResource(R.string.reads_with_gemini, way.name))
         wayText(way.id)?.let { Small(it) }
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }) { Text(stringResource(R.string.change_way)) }
+        FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }, Modifier.testTag("choose-model")) { Text(stringResource(R.string.change_way)) }
         if (way.id == GoogleGemini.AUTOMATIC.id && state.account !is AccountState.SignedIn) Text(stringResource(R.string.gemini_signed_out))
         PhoneModelSection(state.phoneModel, onIntent)
-        TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }) { Text(stringResource(R.string.stop_using)) }
+        TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }, Modifier.testTag("disconnect")) { Text(stringResource(R.string.stop_using)) }
     }
 
 /** What is sent and to whom, before it is used. */
 @Composable
 internal fun AboutGemini(onChooseWay: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text(stringResource(R.string.gemini_text))
-    FilledTonalButton(onChooseWay) { Text(stringResource(R.string.choose_way)) }
+    FilledTonalButton(onChooseWay, Modifier.testTag("choose-way")) { Text(stringResource(R.string.choose_way)) }
 }
 
 @Composable
@@ -53,7 +54,9 @@ private fun PhoneModelSection(status: PhoneModelStatus, onIntent: (SettingsInten
     is PhoneModelStatus.CanBeDownloaded -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (status.hasFailed) Text(stringResource(R.string.phone_model_failed), color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.phone_model_missing))
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.DownloadModel) }) { Text(stringResource(R.string.download_phone_model)) }
+        FilledTonalButton(onClick = {
+            onIntent(SettingsIntent.DownloadModel)
+        }, Modifier.testTag("download-phone-model")) { Text(stringResource(R.string.download_phone_model)) }
     }
 
     is PhoneModelStatus.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

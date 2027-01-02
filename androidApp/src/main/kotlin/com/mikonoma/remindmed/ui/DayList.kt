@@ -14,6 +14,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,9 +36,9 @@ import java.time.LocalDate
 /** The two ways to look at a month. */
 @Composable
 fun CalendarOrList(isList: Boolean, onShow: (isList: Boolean) -> Unit) = SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-    val choices = listOf(R.string.history_calendar to false, R.string.history_list to true)
-    choices.forEachIndexed { index, (label, choice) ->
-        SegmentedButton(isList == choice, onClick = { onShow(choice) }, SegmentedButtonDefaults.itemShape(index, choices.size)) {
+    val choices = listOf(Triple(R.string.history_calendar, false, "history-calendar"), Triple(R.string.history_list, true, "history-list"))
+    choices.forEachIndexed { index, (label, choice, tag) ->
+        SegmentedButton(isList == choice, onClick = { onShow(choice) }, SegmentedButtonDefaults.itemShape(index, choices.size), Modifier.testTag(tag)) {
             Text(stringResource(label))
         }
     }

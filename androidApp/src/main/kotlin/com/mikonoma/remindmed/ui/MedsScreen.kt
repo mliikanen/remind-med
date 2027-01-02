@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ fun MedsScreen(processor: MedsProcessor, onShowForm: (MedId?) -> Unit, onShowSet
 internal fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (today, meds, question) = state
     Scaffold(
+        Modifier.screenTag("meds-screen"),
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.meds)) },
@@ -77,6 +79,7 @@ internal fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navig
                     // Screen readers get the icon's description: the button hides its text from them.
                     icon = { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add_med)) },
                     onClick = { onIntent(MedsIntent.Add) },
+                    modifier = Modifier.testTag("add-med"),
                 )
             }
         },
@@ -112,7 +115,7 @@ private fun Question(question: MedQuestion?, today: LocalDate, onIntent: (MedsIn
 @Composable
 private fun MedCard(item: MedItem, today: LocalDate, onIntent: (MedsIntent) -> Unit) {
     val words = rememberWords(today)
-    Card(onClick = { onIntent(MedsIntent.Open(item.med.id)) }, Modifier.fillMaxWidth()) {
+    Card(onClick = { onIntent(MedsIntent.Open(item.med.id)) }, Modifier.fillMaxWidth().testTag("med")) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 16.dp)) {
             Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.med.name, style = MaterialTheme.typography.titleLarge)
@@ -130,18 +133,26 @@ private fun MedMenu(item: MedItem, today: LocalDate, onIntent: (MedsIntent) -> U
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val (med, schedule) = item
     Box {
-        IconButton(onClick = { isOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_for, med.name)) }
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+        IconButton(onClick = {
+            isOpen = true
+        }, Modifier.testTag("med-more")) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_for, med.name)) }
+        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }, Modifier.screenTag("med-menu")) {
             val choose = { intent: MedsIntent ->
                 isOpen = false
                 onIntent(intent)
             }
             if (schedule.isPaused(today)) {
-                DropdownMenuItem({ Text(stringResource(R.string.resume)) }, onClick = { choose(MedsIntent.Resume(med.id)) })
+                DropdownMenuItem({
+                    Text(stringResource(R.string.resume))
+                }, onClick = { choose(MedsIntent.Resume(med.id)) }, Modifier.testTag("med-menu-resume"))
             } else {
-                DropdownMenuItem({ Text(stringResource(R.string.pause)) }, onClick = { choose(MedsIntent.Ask(MedQuestion.Pause(med.id, med.name))) })
+                DropdownMenuItem({
+                    Text(stringResource(R.string.pause))
+                }, onClick = { choose(MedsIntent.Ask(MedQuestion.Pause(med.id, med.name))) }, Modifier.testTag("med-menu-pause"))
             }
-            DropdownMenuItem({ Text(stringResource(R.string.delete)) }, onClick = { choose(MedsIntent.Ask(MedQuestion.Delete(med.id, med.name))) })
+            DropdownMenuItem({
+                Text(stringResource(R.string.delete))
+            }, onClick = { choose(MedsIntent.Ask(MedQuestion.Delete(med.id, med.name))) }, Modifier.testTag("med-menu-delete"))
         }
     }
 }
@@ -153,20 +164,22 @@ private fun PauseDialog(question: MedQuestion.Pause, today: LocalDate, onChange:
     val hasDate = until != Schedule.UNTIL_FURTHER_NOTICE
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.screenTag("pause-dialog"),
         title = { Text(stringResource(R.string.pause_title, question.name)) },
         text = {
             Column {
-                Choice(stringResource(R.string.until_further_notice), isSelected = !hasDate) {
+                Choice(stringResource(R.string.until_further_notice), "pause-until-notice", isSelected = !hasDate) {
                     onChange(question.copy(until = Schedule.UNTIL_FURTHER_NOTICE))
                 }
                 Choice(
                     if (hasDate) stringResource(R.string.resumes_on, rememberWords(today).day(until)) else stringResource(R.string.until_a_date),
+                    "pause-until-date",
                     isSelected = hasDate,
                 ) { isChoosingDate = true }
             }
         },
-        confirmButton = { TextButton(onPause) { Text(stringResource(R.string.pause)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onPause, Modifier.testTag("pause-dialog-confirm")) { Text(stringResource(R.string.pause)) } },
+        dismissButton = { TextButton(onDismiss, Modifier.testTag("pause-dialog-cancel")) { Text(stringResource(R.string.cancel)) } },
     )
     if (isChoosingDate) {
         val tomorrow = today.plusDays(1)
@@ -180,8 +193,9 @@ private fun PauseDialog(question: MedQuestion.Pause, today: LocalDate, onChange:
 @Composable
 private fun DeleteDialog(name: String, onDismiss: () -> Unit, onDelete: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
+    modifier = Modifier.screenTag("delete-dialog"),
     title = { Text(stringResource(R.string.delete_title, name)) },
     text = { Text(stringResource(R.string.delete_text)) },
-    confirmButton = { TextButton(onDelete) { Text(stringResource(R.string.delete)) } },
-    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    confirmButton = { TextButton(onDelete, Modifier.testTag("delete-dialog-confirm")) { Text(stringResource(R.string.delete)) } },
+    dismissButton = { TextButton(onDismiss, Modifier.testTag("delete-dialog-cancel")) { Text(stringResource(R.string.cancel)) } },
 )

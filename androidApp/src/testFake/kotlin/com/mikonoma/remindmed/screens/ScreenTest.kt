@@ -23,6 +23,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -305,11 +306,22 @@ abstract class ScreenTest {
         show(wanted).performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    /** [under] is a text in the same card or row, if there are several to tap. */
-    protected fun tap(text: String, under: String? = null) {
-        val all = hasWhole(text) and hasClickAction()
-        val wanted = if (under == null) all else all and hasAnyAncestor(SemanticsMatcher("with '$under' beside it") { it.hasBeside(under) })
+    protected fun tap(text: String) {
+        val wanted = hasWhole(text) and hasClickAction()
         awaitOne(wanted, "'$text'")
+        show(wanted).performClick()
+    }
+
+    /** By its test tag, as its text is also elsewhere. */
+    protected fun tapTagged(tag: String) {
+        awaitOne(hasTestTag(tag), "'$tag'")
+        show(hasTestTag(tag)).performClick()
+    }
+
+    /** What has the test tag [tag] in the [item] of a list that shows [text]. */
+    protected fun tapIn(item: String, text: String, tag: String) {
+        val wanted = hasTestTag(tag) and hasAnyAncestor(hasTestTag(item) and (hasWhole(text) or hasAnyDescendant(hasWhole(text))))
+        awaitOne(wanted, "'$tag' of '$text'")
         show(wanted).performClick()
     }
 
@@ -402,8 +414,19 @@ abstract class ScreenTest {
     }
 
     /** What was tapped before may still be changing the screen. */
-    private fun awaitOne(wanted: SemanticsMatcher, name: String) =
+    private fun awaitOne(wanted: SemanticsMatcher, name: String) {
         waitUntil("one $name to tap") { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        checkTags()
+    }
+
+    /** Whatever the user can tap or type in has a test tag (docs/test-strategy.md). What is inside Material's pickers can't get one. */
+    private fun checkTags() {
+        val inPicker = hasAnyAncestor(hasTestTag("time-picker") or hasTestTag("date-picker"))
+        val hasTag = SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag)
+        val untagged = (hasClickAction() or hasSetTextAction()) and !hasTag and !inPicker
+        val found = compose.onAllNodes(untagged).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.allTexts() }
+        check(found.isEmpty()) { "without a test tag: $found" }
+    }
 
     private fun exists(wanted: SemanticsMatcher) = compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
 
@@ -446,8 +469,6 @@ private fun isSaidToBe(description: String) = SemanticsMatcher(description) { no
 private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
     listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text) +
     config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-
-private fun SemanticsNode.hasBeside(text: String) = (text in texts() || children.any { text in it.texts() }) && SemanticsActions.ScrollBy !in config
 
 private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allTexts() }).filter(String::isNotEmpty).joinToString(" | ")
 

@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +50,7 @@ fun SnoozeButtons(step: Duration, onSnooze: OnSnooze, modifier: Modifier = Modif
             val description = stringResource(R.string.snooze_for, LocalResources.current.lengthText(length))
             FilledTonalButton(
                 onClick = { onSnooze(SnoozeIntent.For(length)) },
-                button.weight(1f),
+                button.weight(1f).testTag("snooze"),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(shortText(length), Modifier.semantics { contentDescription = description }, style = MaterialTheme.typography.titleMedium)
@@ -57,7 +58,7 @@ fun SnoozeButtons(step: Duration, onSnooze: OnSnooze, modifier: Modifier = Modif
         }
         OutlinedButton(
             onClick = { onSnooze(SnoozeIntent.Choose) },
-            button.weight(1f),
+            button.weight(1f).testTag("snooze-other"),
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
             val description = stringResource(R.string.snooze_other_description)
@@ -70,30 +71,36 @@ fun SnoozeButtons(step: Duration, onSnooze: OnSnooze, modifier: Modifier = Modif
 @Composable
 fun SnoozeDialog(choice: SnoozeChoice, onSnooze: OnSnooze) = AlertDialog(
     onDismissRequest = { onSnooze(SnoozeIntent.Cancel) },
+    modifier = Modifier.screenTag("snooze-dialog"),
     title = { Text(stringResource(R.string.snooze_for, LocalResources.current.lengthText(choice.length))) },
     text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val resources = LocalResources.current
             Text(stringResource(R.string.hours), style = MaterialTheme.typography.titleSmall)
-            Numbers(SnoozeChoice.HOURS, choice.hours, { resources.hoursText(it) }) { onSnooze(SnoozeIntent.PickHours(it)) }
+            Numbers("snooze-hours", SnoozeChoice.HOURS, choice.hours, { resources.hoursText(it) }) { onSnooze(SnoozeIntent.PickHours(it)) }
             Text(stringResource(R.string.minutes), style = MaterialTheme.typography.titleSmall)
-            Numbers(SnoozeChoice.MINUTES, choice.minutes, { resources.minutesText(it) }, choice::canHave) {
+            Numbers("snooze-minutes", SnoozeChoice.MINUTES, choice.minutes, { resources.minutesText(it) }, choice::canHave) {
                 onSnooze(SnoozeIntent.PickMinutes(it))
             }
         }
     },
-    confirmButton = { TextButton(onClick = { onSnooze(SnoozeIntent.Confirm) }) { Text(stringResource(R.string.snooze)) } },
-    dismissButton = { TextButton(onClick = { onSnooze(SnoozeIntent.Cancel) }) { Text(stringResource(R.string.cancel)) } },
+    confirmButton = {
+        TextButton(onClick = { onSnooze(SnoozeIntent.Confirm) }, Modifier.testTag("snooze-dialog-confirm")) { Text(stringResource(R.string.snooze)) }
+    },
+    dismissButton = {
+        TextButton(onClick = { onSnooze(SnoozeIntent.Cancel) }, Modifier.testTag("snooze-dialog-cancel")) { Text(stringResource(R.string.cancel)) }
+    },
 )
 
 @Composable
-private fun Numbers(numbers: List<Int>, chosen: Int, describe: (Int) -> String, canChoose: (Int) -> Boolean = { true }, onChoose: (Int) -> Unit) =
+private fun Numbers(tag: String, numbers: List<Int>, chosen: Int, describe: (Int) -> String, canChoose: (Int) -> Boolean = { true }, onChoose: (Int) -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         numbers.forEach { number ->
             FilterChip(
                 number == chosen,
                 onClick = { onChoose(number) },
                 label = { Text("$number", Modifier.semantics { contentDescription = describe(number) }) },
+                modifier = Modifier.testTag(tag),
                 enabled = canChoose(number),
             )
         }

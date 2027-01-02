@@ -50,16 +50,16 @@ locked() { adb shell dumpsys window | grep -q 'isKeyguardShowing=true'; }
 within 25 sounding || fail "silent on a locked phone"
 adb shell input keyevent WAKEUP
 within 10 shows "Time for your meds" || fail "the notification isn't on the lock screen"
-! shows "Take all" && ! shows "Taken" || fail "the ringing screen opened by itself"
+! is_open "ringing-screen" || fail "the ringing screen opened by itself"
 adb shell input keyevent VOLUME_DOWN; adb shell input keyevent VOLUME_UP; sleep 1
 sounding || fail "a volume key snoozed without the ringing screen"
 tap "Time for your meds"
-within 10 shows "Taken" || fail "the notification doesn't open the ringing screen"
+within 10 is_open "ringing-screen" || fail "the notification doesn't open the ringing screen"
 locked || fail "the phone was unlocked"
 tap "Taken"
 sleep 2; sounding || fail "answered without the PIN"
 adb shell input keyevent BACK
-within 10 shows "Taken" || fail "the ringing screen isn't back after cancelling"
+within 10 is_open "ringing-screen" || fail "the ringing screen isn't back after cancelling"
 sounding || fail "cancelling ended the alarm"
 adb shell input keyevent VOLUME_DOWN
 within 5 silent || fail "a volume key doesn't snooze on the ringing screen"
@@ -70,7 +70,7 @@ within 25 sounding || fail "silent after the snooze"
 adb shell input keyevent WAKEUP
 within 10 shows "Time for your meds" || fail "the notification isn't back"
 tap "Time for your meds"
-within 10 shows "Taken" || fail "the ringing screen doesn't open again"
+within 10 is_open "ringing-screen" || fail "the ringing screen doesn't open again"
 tap "Taken"
 enter_pin 1234
 within 10 silent || fail "still ringing after the answer and the PIN"

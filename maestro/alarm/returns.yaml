@@ -17,8 +17,11 @@ appId: com.mikonoma.remindmed.fake
       id: "ringing-screen"
     timeout: 20000
 - tapOn:
-    text: "Taken"
-    below: "Vitamin D"
+    id: "due-med-taken"
+    childOf:
+      id: "due-med"
+      containsDescendants:
+        - text: "Vitamin D"
 - extendedWaitUntil:
     notVisible:
       id: "ringing-screen"

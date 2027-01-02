@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -108,7 +109,7 @@ private fun Day(day: LocalDate, taken: Taken?, today: LocalDate, isChosen: Boole
         taken?.run { pluralStringResource(R.plurals.taken_of, all, count, all) } ?: stringResource(R.string.no_doses),
     ).joinToString()
     Box(
-        modifier.heightIn(min = 48.dp).clip(CORNERS)
+        modifier.testTag("day").heightIn(min = 48.dp).clip(CORNERS)
             .background(if (isToday) colors.tertiaryContainer else Color.Transparent)
             .then(if (isChosen) Modifier.border(2.dp, if (isToday) colors.onTertiaryContainer else colors.primary, CORNERS) else Modifier)
             .selectable(isChosen, onClick = onChoose).semantics { contentDescription = description }.padding(vertical = 4.dp),
@@ -144,14 +145,16 @@ private fun Number(day: LocalDate, color: Color, modifier: Modifier) = Box(modif
 @Composable
 fun MonthSwitcher(shown: HistoryMonth, onEarlier: () -> Unit, onLater: () -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onEarlier, enabled = shown.month > shown.first) { Icon(painterResource(R.drawable.ic_earlier), stringResource(R.string.month_before)) }
+        IconButton(onEarlier, Modifier.testTag("month-earlier"), enabled = shown.month > shown.first) {
+            Icon(painterResource(R.drawable.ic_earlier), stringResource(R.string.month_before))
+        }
         Text(
             monthText(shown.month),
             Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        IconButton(onLater, enabled = shown.month < YearMonth.from(shown.today)) {
+        IconButton(onLater, Modifier.testTag("month-later"), enabled = shown.month < YearMonth.from(shown.today)) {
             Icon(painterResource(R.drawable.ic_later), stringResource(R.string.month_after))
         }
     }

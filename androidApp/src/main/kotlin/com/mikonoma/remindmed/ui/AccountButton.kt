@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,7 +35,7 @@ fun AccountButton(account: AccountState, onClick: () -> Unit) {
     val initial = signedIn?.email?.take(1)?.uppercase()
     // A few kilobytes: read at once, the initial doesn't flash by first.
     val photo = remember(signedIn?.photo) { signedIn?.photo?.let { BitmapFactory.decodeFile(it.path) }?.asImageBitmap() }
-    IconButton(onClick, Modifier.semantics { contentDescription = description }) {
+    IconButton(onClick, Modifier.testTag("account").semantics { contentDescription = description }) {
         if (photo != null) {
             Image(photo, contentDescription = null, Modifier.size(32.dp).clip(CircleShape), contentScale = ContentScale.Crop)
         } else if (initial == null) {

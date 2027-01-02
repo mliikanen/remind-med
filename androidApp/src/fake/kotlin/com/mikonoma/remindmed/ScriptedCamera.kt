@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.IntentCompat
 import com.mikonoma.remindmed.ui.RemindMedTheme
 
@@ -28,7 +29,7 @@ class ScriptedCamera : ComponentActivity() {
             RemindMedTheme {
                 Column(Modifier.safeDrawingPadding()) {
                     Text("Scripted camera")
-                    LABELS.forEach { label -> Button(onClick = { take(label) }) { Text(label) } }
+                    LABELS.forEach { label -> Button(onClick = { take(label) }, Modifier.testTag("scripted-label")) { Text(label) } }
                 }
             }
         }

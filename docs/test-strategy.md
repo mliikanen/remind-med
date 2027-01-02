@@ -89,9 +89,13 @@ Checked on 2027-01-01 with Maestro 2.10.0 and the Android 17 (37.2) emulator, wi
 - Start from an unlocked phone. If it is locked, the app opens behind the lock screen and nothing is found.
 - Every `launchApp` has `permissions: { all: unset }`, followed by the permissions the flow needs. Otherwise Maestro
   grants all of them, and a missing request goes unnoticed.
-- To tell which screen is open, look for its test tag, as in `id: "ringing-screen"`, and in screen tests `seeScreen`. Texts change, and the
-  home screen shares many with the ringing screen. Look for texts to check what the user reads. Only the ringing screen has a tag so far
-  (#70).
+- To tell which screen or dialog is open, look for its test tag, as in `id: "ringing-screen"`, and in screen tests `seeScreen`. Texts
+  change, and screens share many. Look for texts to check what the user reads.
+- **Test tags:** every screen, dialog and menu has one (`screenTag`), and so has whatever the user can tap or type in. Screen tests fail at
+  the first thing without one.
+- In a list, every item has the same tags: `due-med`, and in it `due-med-taken`. Choose the item by what it shows, as in `tapIn("due-med",
+  "Iron", "due-med-taken")`, or in a flow with `childOf` and `containsDescendants` (`alarm/returns.yaml`). Tags never have IDs, names of
+  meds or positions in them.
 - `reminders` adds real meds that are due once. They appear in Today and Meds like any other, also after they are answered.
 - The `fake` app's only engine is Scripted, which answers a few notes without a network (`NoteEngines.kt`). `ScriptedApproval` stands in
   for the browser, and one of the models is withdrawn.

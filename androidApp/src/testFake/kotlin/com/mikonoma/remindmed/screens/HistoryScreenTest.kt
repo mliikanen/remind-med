@@ -14,7 +14,7 @@ class HistoryScreenTest : ScreenTest() {
     @Test
     fun `today is listed with the time of each answer, and its circle fills`() {
         openApp(reminders = "-1: Iron, Salt; 900: Zinc")
-        tap("Taken", under = "Iron")
+        tapIn("due-med", "Iron", "due-med-taken")
         tap("Skip")
         tap("History")
         see("January 2027")
@@ -36,7 +36,7 @@ class HistoryScreenTest : ScreenTest() {
     @Test
     fun `the list names the meds of each day by what became of them`() {
         val app = openApp(reminders = "-1: Iron, Salt")
-        tap("Taken", under = "Iron")
+        tapIn("due-med", "Iron", "due-med-taken")
         tap("Skip")
         tap("History")
         tap("List")

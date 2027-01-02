@@ -6,6 +6,8 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
@@ -18,6 +20,7 @@ fun MainBar(shown: MainScreen, onShow: (MainScreen) -> Unit) = ShortNavigationBa
             selected = screen == shown,
             onClick = { if (screen != shown) onShow(screen) },
             icon = { Icon(painterResource(screen.icon), contentDescription = null) },
+            modifier = Modifier.testTag(screen.tag),
             label = { Text(stringResource(screen.title)) },
         )
     }

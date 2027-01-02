@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.core.net.toUri
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.ui.RemindMedTheme
@@ -23,7 +24,7 @@ class ScriptedApproval : ComponentActivity() {
             RemindMedTheme {
                 Column(Modifier.safeDrawingPadding()) {
                     Text("Scripted sign-in")
-                    Button(onClick = ::approve) { Text("Approve") }
+                    Button(onClick = ::approve, Modifier.testTag("scripted-approve")) { Text("Approve") }
                 }
             }
         }

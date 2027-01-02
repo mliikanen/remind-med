@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,6 +62,7 @@ fun DaysSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormHi
             val isChosen = draft.kind == kind
             Choice(
                 stringResource(kind.label),
+                "days-kind",
                 isChosen,
                 highlights.of(Field.DAYS, isChosen),
             ) { onChange(draft.copy(kind = kind)) }
@@ -77,13 +79,17 @@ private fun WhichDays(draft: MedDraft, highlights: FormHighlights, words: Words,
 
         DaysKind.WEEKDAYS -> Weekdays(draft.weekdays, highlights, words) { onChange(draft.copy(weekdays = it)) }
 
-        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, highlights.of(Field.DAYS), Modifier.fillMaxWidth()) {
+        DaysKind.INTERVAL -> NumberField(R.string.interval_label, draft.interval, highlights.of(Field.DAYS), Modifier.fillMaxWidth().testTag("days-interval")) {
             onChange(draft.copy(interval = it))
         }
 
         DaysKind.CYCLE -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField(R.string.days_on_label, draft.daysOn, highlights.of(Field.DAYS), Modifier.weight(1f)) { onChange(draft.copy(daysOn = it)) }
-            NumberField(R.string.days_off_label, draft.daysOff, highlights.of(Field.DAYS), Modifier.weight(1f)) { onChange(draft.copy(daysOff = it)) }
+            NumberField(R.string.days_on_label, draft.daysOn, highlights.of(Field.DAYS), Modifier.weight(1f).testTag("days-on")) {
+                onChange(draft.copy(daysOn = it))
+            }
+            NumberField(R.string.days_off_label, draft.daysOff, highlights.of(Field.DAYS), Modifier.weight(1f).testTag("days-off")) {
+                onChange(draft.copy(daysOff = it))
+            }
         }
     }
 }
@@ -100,7 +106,7 @@ private fun Weekdays(chosen: Set<DayOfWeek>, highlights: FormHighlights, words: 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
             val isChosen = day in chosen
-            ValueChip(words.weekday(day), isChosen, highlights.of(Field.DAYS, isChosen)) { onChange(if (isChosen) chosen - day else chosen + day) }
+            ValueChip(words.weekday(day), "weekday", isChosen, highlights.of(Field.DAYS, isChosen)) { onChange(if (isChosen) chosen - day else chosen + day) }
         }
     }
 }
@@ -126,10 +132,11 @@ fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormH
     var edited by rememberSaveable { mutableStateOf<EditedDate?>(null) }
     val words = rememberWords(today)
     Column {
-        DateRow(R.string.first_day, words.day(draft.start), onChoose = { edited = EditedDate.FIRST })
+        DateRow(R.string.first_day, "first-day", words.day(draft.start), onChoose = { edited = EditedDate.FIRST })
         val end = draft.end
         DateRow(
             R.string.last_day,
+            "last-day",
             end?.let { words.day(it) } ?: stringResource(R.string.no_last_day),
             highlights.of(Field.LAST_DAY),
             onChoose = { edited = EditedDate.LAST },
@@ -155,6 +162,7 @@ fun DatesSection(draft: MedDraft, problems: Set<DraftProblem>, highlights: FormH
 @Composable
 private fun DateRow(
     @StringRes label: Int,
+    tag: String,
     date: String,
     highlight: ValueHighlight = rememberHighlight(isOn = false) {},
     onChoose: () -> Unit,
@@ -162,8 +170,14 @@ private fun DateRow(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        ValueButton(date, highlight, onClick = onChoose)
-        if (onRemove != null) IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_last_day)) }
+        ValueButton(date, tag, highlight, onClick = onChoose)
+        if (onRemove !=
+            null
+        ) {
+            IconButton(onRemove, Modifier.testTag("last-day-remove")) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_last_day))
+            }
+        }
     }
 }
 
@@ -172,7 +186,7 @@ fun AloneSection(draft: MedDraft, highlights: FormHighlights, onChange: (MedDraf
     val highlight = highlights.of(Field.ALONE)
     Highlight(highlight.level) {
         Row(
-            Modifier.fillMaxWidth().toggleable(draft.isAlone, highlight.interactions, LocalIndication.current, role = Role.Switch) {
+            Modifier.fillMaxWidth().testTag("take-alone").toggleable(draft.isAlone, highlight.interactions, LocalIndication.current, role = Role.Switch) {
                 highlight.turningTo { onChange(draft.copy(isAlone = it)) }()
             },
             verticalAlignment = Alignment.CenterVertically,
@@ -194,7 +208,7 @@ fun AloneSection(draft: MedDraft, highlights: FormHighlights, onChange: (MedDraf
                 // A note can give another wait than these.
                 (MedDraft.WAITS + draft.waitMinutes).distinct().sorted().forEach { minutes ->
                     val label = if (minutes == 0L) stringResource(R.string.no_wait) else stringResource(R.string.wait_minutes, minutes)
-                    ValueChip(label, draft.waitMinutes == minutes, highlights.of(Field.ALONE, draft.waitMinutes == minutes)) {
+                    ValueChip(label, "wait", draft.waitMinutes == minutes, highlights.of(Field.ALONE, draft.waitMinutes == minutes)) {
                         onChange(draft.copy(waitMinutes = minutes))
                     }
                 }

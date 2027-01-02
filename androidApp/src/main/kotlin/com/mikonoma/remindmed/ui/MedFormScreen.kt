@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -86,14 +87,20 @@ fun MedFormScreen(processor: MedFormProcessor, isNew: Boolean, onClose: () -> Un
 @Composable
 internal fun MedForm(state: MedFormState, isNew: Boolean, onIntent: (MedFormIntent) -> Unit) {
     Scaffold(
-        Modifier.imePadding(),
+        Modifier.imePadding().screenTag("med-form-screen"),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (isNew) R.string.add_med else R.string.edit_med)) },
                 navigationIcon = {
-                    IconButton(onClick = { onIntent(MedFormIntent.Leave) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+                    IconButton(onClick = {
+                        onIntent(MedFormIntent.Leave)
+                    }, Modifier.testTag("med-form-close")) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
                 },
-                actions = { TextButton(onClick = { onIntent(MedFormIntent.Save) }, enabled = !state.needsUpdate) { Text(stringResource(R.string.save)) } },
+                actions = {
+                    TextButton(onClick = {
+                        onIntent(MedFormIntent.Save)
+                    }, Modifier.testTag("med-form-save"), enabled = !state.needsUpdate) { Text(stringResource(R.string.save)) }
+                },
             )
         },
     ) { insets ->
@@ -129,7 +136,7 @@ private fun NameField(name: String, highlight: ValueHighlight, isMissing: Boolea
     OutlinedTextField(
         name,
         onChange,
-        Modifier.fillMaxWidth().filledInState(highlight),
+        Modifier.fillMaxWidth().testTag("name").filledInState(highlight),
         label = { Text(stringResource(R.string.name)) },
         suffix = highlightIcon(highlight),
         interactionSource = highlight.interactions,
@@ -156,7 +163,7 @@ private fun TimesSection(draft: MedDraft, state: MedFormState, highlights: FormH
                 )
             }
         }
-        TextButton(onClick = { onChange(draft.withAnotherTime()) }) {
+        TextButton(onClick = { onChange(draft.withAnotherTime()) }, Modifier.testTag("add-time")) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = null)
             Text(stringResource(R.string.add_time), Modifier.padding(start = 8.dp))
         }
@@ -167,17 +174,19 @@ private fun TimesSection(draft: MedDraft, state: MedFormState, highlights: FormH
 @Composable
 private fun TimeCard(time: DraftTime, timeText: String, highlights: FormHighlights, proposal: String?, onChange: (DraftTime) -> Unit, onRemove: (() -> Unit)?) {
     var isChoosing by rememberSaveable(time.id) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().testTag("dose-time")) {
         Column(Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ValueButton(timeText, highlights.ofClockTime(time.id), MaterialTheme.typography.headlineSmall) { isChoosing = true }
+                ValueButton(timeText, "dose-time-clock", highlights.ofClockTime(time.id), MaterialTheme.typography.headlineSmall) { isChoosing = true }
                 AmountField(
                     time.amount,
                     highlights.ofAmount(time.id),
                     Modifier.weight(1f).padding(start = 8.dp, end = if (onRemove == null) 12.dp else 0.dp),
                 ) { onChange(time.copy(amount = it)) }
                 if (onRemove != null) {
-                    IconButton(onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_time, timeText)) }
+                    IconButton(onRemove, Modifier.testTag("dose-time-remove")) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_time, timeText))
+                    }
                 }
             }
             if (time.isChosenByApp) {
@@ -211,7 +220,7 @@ private fun AmountField(amount: String, highlight: ValueHighlight, modifier: Mod
     OutlinedTextField(
         amount,
         onChange,
-        modifier.filledInState(highlight),
+        modifier.testTag("dose-time-amount").filledInState(highlight),
         label = { Text(stringResource(R.string.amount)) },
         placeholder = { Text(stringResource(R.string.amount_hint)) },
         suffix = highlightIcon(highlight),
@@ -224,7 +233,8 @@ private fun AmountField(amount: String, highlight: ValueHighlight, modifier: Mod
 @Composable
 private fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) = AlertDialog(
     onDismissRequest = onKeep,
+    modifier = Modifier.screenTag("discard-dialog"),
     title = { Text(stringResource(R.string.discard_title)) },
-    confirmButton = { TextButton(onDiscard) { Text(stringResource(R.string.discard)) } },
-    dismissButton = { TextButton(onKeep) { Text(stringResource(R.string.keep_editing)) } },
+    confirmButton = { TextButton(onDiscard, Modifier.testTag("discard-dialog-confirm")) { Text(stringResource(R.string.discard)) } },
+    dismissButton = { TextButton(onKeep, Modifier.testTag("discard-dialog-cancel")) { Text(stringResource(R.string.keep_editing)) } },
 )

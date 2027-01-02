@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.R
@@ -26,7 +27,7 @@ fun AccountSection(account: AccountState, onIntent: (SettingsIntent) -> Unit) = 
             Text(stringResource(R.string.account_text))
             Text(stringResource(R.string.account_privacy))
             account.problem?.let { Problem(it) }
-            FilledTonalButton(onClick = { onIntent(SettingsIntent.SignIn) }) { Text(stringResource(R.string.sign_in)) }
+            FilledTonalButton(onClick = { onIntent(SettingsIntent.SignIn) }, Modifier.testTag("sign-in")) { Text(stringResource(R.string.sign_in)) }
         }
 
         AccountState.SigningIn -> CircularProgressIndicator(Modifier.size(24.dp))
@@ -50,12 +51,12 @@ private fun SignedIn(account: AccountState.SignedIn, onIntent: (SettingsIntent) 
     account.problem?.let { Problem(it) }
     if (account.needsSignIn) {
         Text(stringResource(R.string.sign_in_again_text), color = MaterialTheme.colorScheme.error)
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.SignIn) }) { Text(stringResource(R.string.sign_in_again)) }
+        FilledTonalButton(onClick = { onIntent(SettingsIntent.SignIn) }, Modifier.testTag("sign-in")) { Text(stringResource(R.string.sign_in_again)) }
     }
     if (account.isSigningOut) {
         CircularProgressIndicator(Modifier.size(24.dp))
     } else {
-        TextButton(onClick = { onIntent(SettingsIntent.SignOut) }) { Text(stringResource(R.string.sign_out)) }
+        TextButton(onClick = { onIntent(SettingsIntent.SignOut) }, Modifier.testTag("sign-out")) { Text(stringResource(R.string.sign_out)) }
     }
 }
 
@@ -79,26 +80,35 @@ private fun Choosing(account: AccountState.Choosing, onIntent: (SettingsIntent) 
     val inAccount = account.inAccount
     if (inAccount == null) {
         Text(stringResource(R.string.sign_in_unreachable), color = MaterialTheme.colorScheme.error)
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseMeds(MedsChoice.ASK_AGAIN)) }) { Text(stringResource(R.string.try_again)) }
+        FilledTonalButton(onClick = {
+            onIntent(SettingsIntent.ChooseMeds(MedsChoice.ASK_AGAIN))
+        }, Modifier.testTag("meds-ask-again")) { Text(stringResource(R.string.try_again)) }
     } else {
         Text(stringResource(R.string.meds_in_account, inAccount.joinToString()))
         Text(stringResource(R.string.which_meds_text))
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseMeds(MedsChoice.KEEP_BOTH)) }) { Text(stringResource(R.string.keep_both)) }
-        FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseMeds(MedsChoice.KEEP_ACCOUNTS)) }) { Text(stringResource(R.string.keep_accounts)) }
+        FilledTonalButton(onClick = {
+            onIntent(SettingsIntent.ChooseMeds(MedsChoice.KEEP_BOTH))
+        }, Modifier.testTag("meds-keep-both")) { Text(stringResource(R.string.keep_both)) }
+        FilledTonalButton(onClick = {
+            onIntent(SettingsIntent.ChooseMeds(MedsChoice.KEEP_ACCOUNTS))
+        }, Modifier.testTag("meds-keep-accounts")) { Text(stringResource(R.string.keep_accounts)) }
     }
-    TextButton(onClick = { onIntent(SettingsIntent.ChooseMeds(MedsChoice.CANCEL)) }) { Text(stringResource(R.string.cancel)) }
+    TextButton(onClick = { onIntent(SettingsIntent.ChooseMeds(MedsChoice.CANCEL)) }, Modifier.testTag("meds-cancel")) { Text(stringResource(R.string.cancel)) }
 }
 
 /** Before signing out, and again if something would be lost. */
 @Composable
 fun SignOutDialog(losesChanges: Boolean, onIntent: (SettingsIntent) -> Unit) = AlertDialog(
     onDismissRequest = { onIntent(SettingsIntent.CancelSignOut) },
+    modifier = Modifier.screenTag("sign-out-dialog"),
     title = { Text(stringResource(if (losesChanges) R.string.lose_changes_title else R.string.sign_out_title)) },
     text = { Text(stringResource(if (losesChanges) R.string.lose_changes_text else R.string.sign_out_text)) },
     confirmButton = {
         TextButton(onClick = {
             onIntent(SettingsIntent.ConfirmSignOut)
-        }) { Text(stringResource(if (losesChanges) R.string.sign_out_anyway else R.string.sign_out)) }
+        }, Modifier.testTag("sign-out-dialog-confirm")) { Text(stringResource(if (losesChanges) R.string.sign_out_anyway else R.string.sign_out)) }
     },
-    dismissButton = { TextButton(onClick = { onIntent(SettingsIntent.CancelSignOut) }) { Text(stringResource(R.string.cancel)) } },
+    dismissButton = {
+        TextButton(onClick = { onIntent(SettingsIntent.CancelSignOut) }, Modifier.testTag("sign-out-dialog-cancel")) { Text(stringResource(R.string.cancel)) }
+    },
 )
