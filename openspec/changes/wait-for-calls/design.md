@@ -68,5 +68,6 @@ Both screens show "Waits for your call to end" where they now show when the remi
 
 - [An app doesn't tell Android about its call] → the alarm sounds, as it does today. The Pixel checklist gets Google Meet, Teams, Slack and WhatsApp.
 - [An app tells Android about a call too long] → reminders are late by 2 hours at most, once.
+- [After a call of more than 2 hours, nobody notices its end if the reminder was answered before it] → a reminder in the next call can ring during it, once. Any wake-up of the app in between prevents it.
 - [The user doesn't notice the notification during the call] → it rings right after.
 - [After a night with the phone off, several meds ring at once] → each shows when it was due and can be skipped by itself. "Take all" takes them all, as now.
