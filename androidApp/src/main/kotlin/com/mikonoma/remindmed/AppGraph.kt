@@ -21,12 +21,14 @@ import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
+import com.mikonoma.remindmed.sync.AccountPhotos
 import com.mikonoma.remindmed.sync.AccountStatus
 import com.mikonoma.remindmed.sync.Accounts
 import com.mikonoma.remindmed.sync.Sync
 import com.mikonoma.remindmed.sync.WorkManagerJobs
 import com.mikonoma.remindmed.sync.account
 import com.mikonoma.remindmed.sync.cloud
+import com.mikonoma.remindmed.sync.fetchPhoto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,7 +89,7 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
         val store = SyncStore(alarms)
         val sync = Sync(cloud, store, engine, names, now, reminders::editNow)
         val account = account(context)
-        val status = AccountStatus(account, store, engine, names, sync, zone)
+        val status = AccountStatus(account, store, engine, names, sync, AccountPhotos(File(context.cacheDir, "account"), ::fetchPhoto), zone)
         Accounts(account, cloud, store, engine, sync, status, WorkManagerJobs(context), scope, now, zone)
     }
 

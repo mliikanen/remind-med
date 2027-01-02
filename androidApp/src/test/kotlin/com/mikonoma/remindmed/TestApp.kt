@@ -39,6 +39,7 @@ import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
 import com.mikonoma.remindmed.sync.Account
+import com.mikonoma.remindmed.sync.AccountPhotos
 import com.mikonoma.remindmed.sync.AccountStatus
 import com.mikonoma.remindmed.sync.Accounts
 import com.mikonoma.remindmed.sync.Cloud
@@ -105,6 +106,10 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
 
     /** What the app asked WorkManager for. */
     val jobs = mutableListOf<String>()
+
+    /** What the server of the accounts' pictures answers. */
+    var onAccountPhoto: (String) -> ByteArray = { throw IOException("No picture in this test") }
+    val accountPhotos: File = createTempDirectory("photos").toFile().apply { deleteOnExit() }
     var accounts = newAccounts()
 
     private fun newAccounts(): Accounts {
@@ -131,7 +136,7 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
             }
         }
         val sync = Sync(cloud, syncStore, engine, unlockedMeds, { now }) { MedEditor(engine, unlockedMeds).it() }
-        val status = AccountStatus(account, syncStore, engine, unlockedMeds, sync) { ZoneOffset.UTC }
+        val status = AccountStatus(account, syncStore, engine, unlockedMeds, sync, AccountPhotos(accountPhotos) { onAccountPhoto(it) }) { ZoneOffset.UTC }
         return Accounts(account, cloud, syncStore, engine, sync, status, asked, scope, { now }, { ZoneOffset.UTC })
     }
 

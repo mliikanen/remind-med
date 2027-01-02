@@ -43,6 +43,7 @@ class Accounts(
     /** Goes on from where the app was when it ended. */
     fun start() {
         if (isStarted.getAndSet(true)) return
+        scope.launch { account.user.collect { status.updatePhoto() } }
         scope.launch {
             changing.withLock {
                 // Ended in the middle of signing in, before anything was shared.

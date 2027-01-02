@@ -22,6 +22,9 @@ import com.mikonoma.remindmed.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
 
+/** How the address of a Google picture asks for 96 pixels, which is too few for the button. */
+private val SMALL_PHOTO = Regex("=s96-c$")
+
 /** Google's own sign-in, and Firebase, which remembers who is signed in. */
 class GoogleAccount(private val context: Context) : Account {
     private val auth = FirebaseAuth.getInstance()
@@ -68,7 +71,7 @@ class GoogleAccount(private val context: Context) : Account {
         return SignIn.Failed
     }
 
-    private fun FirebaseUser?.toUser() = this?.let { User(it.uid, it.email.orEmpty()) }
+    private fun FirebaseUser?.toUser() = this?.let { User(it.uid, it.email.orEmpty(), it.photoUrl?.toString()?.replace(SMALL_PHOTO, "=s192-c")) }
 }
 
 fun account(context: Context): Account {

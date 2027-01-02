@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -259,5 +260,30 @@ class AccountsTest {
         runBlocking { assertTrue(app.accounts.sync.now()) }
         assertEquals(listOf("Iron", "Zinc"), app.medNames)
         assertEquals(listOf("soon"), app.jobs)
+    }
+
+    @Test
+    fun `the account's picture is fetched once, and deleted when signing out`() {
+        val fetched = mutableListOf<String>()
+        app.onAccountPhoto = { address -> address.encodeToByteArray().also { fetched += address } }
+        fun photo() = (app.accounts.state.value as? AccountState.SignedIn)?.photo
+        app.accounts.start()
+        app.signIn(ANNA.copy(photo = "https://example.com/anna"))
+        assertEquals("https://example.com/anna", photo()?.readText())
+        app.restartAccounts()
+        assertEquals("https://example.com/anna", photo()?.readText())
+        assertEquals(listOf("https://example.com/anna"), fetched)
+        app.accounts.signOut()
+        assertEquals(emptyList(), app.accountPhotos.list().orEmpty().toList())
+    }
+
+    @Test
+    fun `without a connection the picture is fetched at the next start`() {
+        app.accounts.start()
+        app.signIn(ANNA.copy(photo = "https://example.com/anna"))
+        assertNull(assertIs<AccountState.SignedIn>(app.accounts.state.value).photo)
+        app.onAccountPhoto = { byteArrayOf(1) }
+        app.restartAccounts()
+        assertNotNull(assertIs<AccountState.SignedIn>(app.accounts.state.value).photo)
     }
 }

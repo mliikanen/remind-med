@@ -108,7 +108,7 @@ The project's owner can read everything in the console. The app says so before s
 | Today | `account`, for the account button and for the offer to sign in when there are no meds | `OpenAccount` | `ShowAccount` | `Accounts` |
 | Meds | `account`, for the account button | `OpenSettings` | `ShowSettings` | `Accounts` |
 
-`Accounts` joins `Account` and `Sync` for the processors. The account button replaces the settings' gear, as in Google's apps: one button for both, always in the same place. It and the start screen's offer open the account section, so that the explanation and the choice exist only once. `AskGoogle` is a side effect because Google's sign-in needs the activity. `Accounts` takes its result, and the screen sees only the new state, as it does when it is recreated meanwhile. Google's token never reaches an intent or a state, which Kide's debug tools show.
+`Accounts` joins `Account` and `Sync` for the processors. The account button replaces the settings' gear, as in Google's apps: one button for both, always in the same place. The picture is fetched from Google once, kept in the app's cache and deleted at sign-out. Until it is there, the button shows the initial. It and the start screen's offer open the account section, so that the explanation and the choice exist only once. `AskGoogle` is a side effect because Google's sign-in needs the activity. `Accounts` takes its result, and the screen sees only the new state, as it does when it is recreated meanwhile. Google's token never reaches an intent or a state, which Kide's debug tools show.
 
 ### 11. Testing
 

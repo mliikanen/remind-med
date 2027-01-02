@@ -1,17 +1,25 @@
 package com.mikonoma.remindmed.previews
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.sync.SignInProblem
+import com.mikonoma.remindmed.ui.AccountButton
 import com.mikonoma.remindmed.ui.AccountSection
 import com.mikonoma.remindmed.ui.RemindMedTheme
 import com.mikonoma.remindmed.ui.SignOutDialog
+import java.io.File
 
 private val signedIn = AccountState.SignedIn("anna@example.com", monday.atTime(morning))
 
@@ -49,3 +57,24 @@ private fun Accounts(vararg accounts: AccountState) = RemindMedTheme {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) { accounts.forEach { AccountSection(it) {} } }
     }
 }
+
+/** The picture is made up. */
+@ScreenshotTest
+@LightAndDark
+@Composable
+fun AccountButtons() = RemindMedTheme {
+    val cache = LocalContext.current.cacheDir
+    val photo = remember {
+        File(cache, "preview-photo").apply {
+            val picture = createBitmap(PICTURE, PICTURE).apply { eraseColor(Color.rgb(255, 183, 77)) }
+            outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+    Surface {
+        Row {
+            listOf(AccountState.SignedOut(), signedIn, signedIn.copy(photo = photo)).forEach { AccountButton(it, onClick = {}) }
+        }
+    }
+}
+
+private const val PICTURE = 192

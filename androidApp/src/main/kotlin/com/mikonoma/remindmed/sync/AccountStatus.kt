@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -30,6 +31,8 @@ sealed interface AccountState {
         /** The user wants to sign out, but not everything could be sent. */
         val wouldLoseChanges: Boolean = false,
         val isSigningOut: Boolean = false,
+        /** Their picture, once it is on the phone. */
+        val photo: File? = null,
     ) : AccountState
 }
 
@@ -42,6 +45,7 @@ class AccountStatus(
     private val engine: ReminderEngine,
     private val meds: MedStore,
     private val sync: Sync,
+    private val photos: AccountPhotos,
     private val zone: () -> ZoneId,
 ) {
     /** Whether the service has refused this phone, until it accepts it again. */
@@ -73,6 +77,12 @@ class AccountStatus(
 
     fun changeSignedIn(change: (AccountState.SignedIn) -> AccountState.SignedIn) = current.update { if (it is AccountState.SignedIn) change(it) else it }
 
+    /** Keeps only the picture of whoever is signed in. */
+    suspend fun updatePhoto() {
+        photos.keepOnly(account.user.value?.photo)
+        refresh()
+    }
+
     fun namesOnPhone() = meds.meds(engine.state.value.schedules).map { it.name }.sorted()
 
     private fun stored(): AccountState {
@@ -84,6 +94,7 @@ class AccountStatus(
             hasUnsent = store.hasUnsent,
             needsSignIn = isRefused || account.user.value == null,
             needsUpdate = sync.needsUpdate,
+            photo = photos.saved(account.user.value?.photo),
         )
     }
 }

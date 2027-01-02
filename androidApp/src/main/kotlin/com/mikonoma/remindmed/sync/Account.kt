@@ -3,7 +3,8 @@ package com.mikonoma.remindmed.sync
 import android.app.Activity
 import kotlinx.coroutines.flow.StateFlow
 
-data class User(val id: String, val email: String)
+/** [photo] is the address of their picture. */
+data class User(val id: String, val email: String, val photo: String? = null)
 
 sealed interface SignIn {
     data class Done(val user: User) : SignIn
