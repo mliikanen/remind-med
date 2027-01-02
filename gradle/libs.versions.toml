@@ -1,5 +1,5 @@
 [versions]
-firebaseAppDistribution = "5.3.0"
+firebaseAppDistribution = "5.3.1"
 firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 credentials = "1.6.0"
