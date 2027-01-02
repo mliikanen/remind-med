@@ -7,9 +7,8 @@ A med's note often has its instructions, such as "With food, not with milk". The
 ## What Changes
 
 - On the alarm screen and on Today, **a due med that has a note gets an arrow**. A tap on the top part of its card shows the note, and another hides it. Cards without a note look as before.
-- **The note opens below "Taken" and "Skip"**, so the buttons of that med stay where they were.
-- **A med that comes due alone has its note open** from the start, as there is room for it.
-- **On a locked phone the note needs unlocking**, also when the med is alone, as it can be more private than the name. The alarm goes on ringing meanwhile.
+- **The note opens between the med and its buttons.** It opens only when the user taps, never by itself.
+- **On a locked phone the note needs unlocking**, as it can be more private than the name. The alarm goes on ringing meanwhile.
 
 Roughly:
 
@@ -22,8 +21,8 @@ Roughly:
    +--------------------------------+
    | Magnesium                    ^ |
    | 1 tablet · Due 8:00 PM         |
-   | (  Taken  )      (   Skip   )  |
    | With food, not with milk.      |
+   | (  Taken  )      (   Skip   )  |
    +--------------------------------+
 ```
 

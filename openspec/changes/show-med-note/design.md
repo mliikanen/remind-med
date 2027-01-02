@@ -21,11 +21,11 @@ See proposal.md for why. `Reminders` makes a `ReminderView` of the alarm's state
 
 Before the first unlock there are no meds to list, and so no notes.
 
-### 2. Below the buttons
+### 2. Between the med and its buttons
 
-The top part of the card, with the name, amount and time, is one thing to tap, with an arrow at its end. The note opens below the med's buttons. So they don't move under a finger that is about to tap, and a long note on a med that is due alone doesn't push them out of view. The cards below it do move down.
+The top part of the card, with the name, amount and time, is one thing to tap, with an arrow at its end. The note opens below it, and the buttons come after the note: it is read before the med is answered. The buttons move only because the user just tapped the card.
 
-*Alternative:* above the buttons, beside what it is about. It reads better, but moves the buttons.
+No note opens by itself, not even for a med that is due alone. A long one would push that med's buttons out of view, and on a locked phone, where most alarms ring, it couldn't open anyway.
 
 *Alternative:* always show the first line. It takes room from every med, and a note copied from the pharmacy's sticker often begins with what the card already says.
 
@@ -33,9 +33,6 @@ The top part of the card, with the name, amount and time, is one thing to tap, w
 
 - `RingingState` and `TodayState` get `openNotes`, the doses whose notes are shown. A dose that is no longer due is dropped from it.
 - `ToggleNote(dose)` on both screens.
-- A note opens by itself when the due doses become a single one that wasn't due before, or when the screen opens with a single one. Not when the others were answered: the card would grow just as the user looks for its buttons.
-
-What is opened by itself, and what is dropped, is the same on both screens, and is one plain function.
 
 ### 4. On a locked phone
 
@@ -53,10 +50,11 @@ The top part of a card with a note is announced as something that can be expande
 
 The new things to tap get test tags as in #70: `due-med` for the card, and `due-med-note` for its top part.
 
-Unit tests without Android cover the processors: each scenario, and the rule for opening by itself. Screen tests cover the tap, the line breaks, and a locked phone. Pictures: a ringing screen with one note open among three meds, and a med alone with a long note, light and dark. No new Maestro flow: unlocking is the same as for answers, which has one.
+Unit tests without Android cover the processors: each scenario. Screen tests cover the tap, the line breaks, and a locked phone. Pictures: a ringing screen with one note open among three meds, light and dark. No new Maestro flow: unlocking is the same as for answers, which has one.
 
 ## Risks / Trade-offs
 
 - [The arrow tells anyone that a med has a note] → Its name and amount are there already.
 - [The reminder goes quiet while the user reads, and the screen closes] → As now for everything on it. The note is then on Today.
-- [A tap meant for "Taken" opens the note] → Nothing is recorded, and the buttons stay where they are.
+- [A tap meant for "Taken" opens the note] → Nothing is recorded, and another tap hides it.
+- [A long note pushes the buttons of its med out of view] → They scroll into view, and "Take all" and the snoozes stay.
