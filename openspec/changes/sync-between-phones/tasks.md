@@ -2,17 +2,17 @@
 
 ## 1. Firebase
 
-- [ ] 1.1 With the user: turn on Google sign-in and create the Firestore database in `europe-north1`, after they confirm the location. Check both with the API, and describe the setup in `docs/firebase.md`.
-- [ ] 1.2 Register the debug app and the signing certificates of both, add `google-services.json` for `production`, and limit its API key to them. Check that the `fake` app builds without it.
-- [ ] 1.3 Add the Firebase, Credential Manager and WorkManager libraries; check that the `fake` app has nothing of Firebase except what ML Kit brings, and how much larger the release is.
-- [ ] 1.4 Write `firestore.rules` with tests against Firebase's emulator: own data, another user's, and signed out. Run them in CI, and deploy the rules once the tests pass.
+- [x] 1.1 With the user: turn on Google sign-in and create the Firestore database in `europe-north1`, after they confirm the location. Check both with the API, and describe the setup in `docs/firebase.md`.
+- [x] 1.2 Register the debug app and the signing certificates of both, add `google-services.json` for `production`, and limit its API key to them. Check that the `fake` app builds without it.
+- [x] 1.3 Add the Firebase, Credential Manager and WorkManager libraries; check that the `fake` app has nothing of Firebase except what ML Kit brings, and how much larger the release is.
+- [x] 1.4 Write `firestore.rules` with tests against Firebase's emulator: own data, another user's, and signed out. Run them in CI, and deploy the rules once the tests pass.
 
 ## 2. Combining phones
 
-- [ ] 2.1 Add `editedAt`, the unsent list and the account's state to `alarm.db`, with a migration. Unit tests: migrating keeps everything, a change and its entry are saved together, and nothing is listed without an account.
-- [ ] 2.2 Add `takeIn` to `ReminderRules`, with unit tests for answers to doses that ring, wait, are missed, and aren't due yet, and for earlier, later and simultaneous answers.
+- [x] 2.1 Add `editedAt`, the unsent list and the account's state to `alarm.db`, with a migration. Unit tests: migrating keeps everything, a change and its entry are saved together, and nothing is listed without an account.
+- [x] 2.2 Add `takeIn` to `ReminderRules`, with unit tests for answers to doses that ring, wait, are missed, and aren't due yet, and for earlier, later and simultaneous answers.
 - [ ] 2.3 Take meds in through `MedEditor`, with unit tests for a new, changed, paused and deleted med, an older change, and one that can't be read.
-- [ ] 2.4 Add `Cloud` with `FakeCloud`, and `Sync`, which sends and takes in. Cover each scenario of `sync` that doesn't need Android with tests of two phones, including lost connections and a process that ends halfway.
+- [x] 2.4 Add `Cloud` with `FakeCloud`, and `Sync`, which sends and takes in. Cover each scenario of `sync` that doesn't need Android with tests of two phones, including lost connections and a process that ends halfway.
 
 ## 3. The account
 

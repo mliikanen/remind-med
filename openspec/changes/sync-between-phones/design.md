@@ -35,7 +35,7 @@ Screens and alarms read only the phone's databases, as now. `Sync` sends what ch
 
 `changedAt` is the server's time. Each phone remembers the newest it has seen and asks only for later ones, with a minute of overlap. An hourly check of everything could use up the free plan's 50,000 reads a day with two phones and many meds.
 
-*Alternatives:* Realtime Database has no per-document queries like this. A single document for everything would make every two changes a conflict.
+*Alternatives:* Realtime Database could do this too, without a daily limit on reads, but its only European location is Belgium, and separate documents with their own rules and queries fit this data better. A single document for everything would make every two changes a conflict.
 
 ### 3. Combining needs no questions
 
@@ -96,7 +96,7 @@ If Firebase refuses the sign-in, only the sync stops (`account`, "Losing access 
 
 `firestore.rules` lets a signed-in user read and write under their own `users/{uid}`, and nothing else. They are in the repository and are tested against Firebase's emulator in CI. They are deployed by hand, like the hosting.
 
-`google-services.json` is public in the repository, as in driving-log. It names the project and isn't a secret: the rules protect the data. Its API key is limited to this app's packages and signing certificates.
+`google-services.json` stays out of the repository, as in driving-log. Pull requests are built with a placeholder, and the release gets the real one from a secret in GitHub. It is also in every installed app, so it isn't what protects the data: the rules are. Its API key is limited to this app's packages and signing certificates.
 
 The project's owner can read everything in the console. The app says so before signing in. Encrypting on the phone was rejected by the user: every new phone would need a recovery code, and losing it would lose the data.
 
@@ -123,9 +123,9 @@ The project's owner can read everything in the console. The app says so before s
 - [A phone's clock is wrong, so an older edit or answer counts] → Only if the same med was edited, or the same dose answered, on two phones between syncs.
 - [A dose was taken on one phone, and then skipped on an offline one because it was already taken] → It counts as skipped. Accepted by the user: the most recent answer counts.
 - [A newer app version saves something an older one can't read] → The older one leaves that med as it is, and the settings ask to update the app.
-- [The free plan's daily limit is reached, by many users or by misuse of the public key] → Sync stops until the next day, reminders go on, and nothing is charged, as no billing is connected.
+- [The free plan's daily limit is reached, by many users or by misuse of the key] → Sync stops until the next day, reminders go on, and nothing is charged, as no billing is connected.
 - [Health data on a server] → Rules with tests, no analytics, location in Finland, and a clear text before signing in.
-- [A larger app] → Measured in task 1.3 and told to the user before merging.
+- [A larger app] → 14 MB more (58 MB). Shrinking the release's code (R8) would take much of it back, and is a change of its own.
 - [Firebase slows the app's start or an alarm] → It is created only after the alarm has been brought up to date, off the main thread.
 
 ## Migration Plan

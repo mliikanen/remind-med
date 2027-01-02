@@ -36,6 +36,6 @@ None. The reminders' own rules stay as they are, and an answer from another phon
 ## Impact
 
 - **App:** a part of its own for the account and the sync, behind the repositories. The account section in the settings, a button on the empty start screen, and what is still to be sent in the phone's database. The alarm's rules get one addition: taking in what another phone has recorded.
-- **New dependencies,** only in the `production` app: Firebase Authentication and Firestore, and Credential Manager for Google's sign-in. WorkManager in both. The release grows, and how much is measured before merging.
+- **New dependencies,** only in the `production` app: Firebase Authentication and Firestore, and Credential Manager for Google's sign-in. WorkManager in both. They make the release 14 MB larger (58 MB, from 44). They also bring permissions that Android grants without asking, such as keeping the phone awake while syncing.
 - **Firebase project `remind-med-e8889`:** sign-in with Google is turned on, and a Firestore database is created in Finland (`europe-north1`). **Its location can't be changed later.** The free plan is enough.
-- **Repository:** `google-services.json`, which has no secrets, and the database's access rules with their tests.
+- **Repository:** the database's access rules with their tests. `google-services.json` stays out of it, and GitHub has it as a secret for releases.

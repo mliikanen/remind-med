@@ -35,6 +35,9 @@ jobs:
           restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testFakeDebugUnitTest :noteparser:test
+      # Who can read which data in the account's database. Downloads Firebase's emulator, and never touches the real project.
+      - name: Access rules
+        run: npx --yes firebase-tools@15.31.0 emulators:exec --only firestore --project demo-remind-med 'node --test scripts/firestore-rules.emulator.mjs'
       # With screenshots of the screen tests that failed, and what differs in the screenshot tests: open
       # build/reports/roborazzi/fakeDebug/index.html.
       - name: Keep the report of failed tests

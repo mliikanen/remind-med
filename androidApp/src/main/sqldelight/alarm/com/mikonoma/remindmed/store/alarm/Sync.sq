@@ -1,0 +1,53 @@
+-- What the account doesn't have yet. An entry without a planned time is a med: changed, or deleted if it has no schedule. Each change makes
+-- a new entry, so that one made while the older is being sent isn't lost.
+CREATE TABLE unsent (
+    entry INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    med TEXT NOT NULL,
+    planned TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    UNIQUE (med, planned) ON CONFLICT REPLACE
+);
+
+-- One row while signed in.
+CREATE TABLE membership (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    user TEXT NOT NULL,
+    since TEXT NOT NULL,
+    isChoosing INTEGER NOT NULL,
+    seen INTEGER,
+    upToDateAt INTEGER
+);
+
+-- Lists nothing while nobody is signed in.
+list:
+INSERT INTO unsent(med, planned, at) SELECT :med, :planned, :at FROM membership;
+
+listMeds:
+INSERT INTO unsent(med, planned, at) SELECT med, '', editedAt FROM schedule;
+
+listDoses:
+INSERT INTO unsent(med, planned, at) SELECT med, planned, 0 FROM dose WHERE status != 'UNANSWERED';
+
+selectUnsent:
+SELECT * FROM unsent ORDER BY entry;
+
+countUnsent:
+SELECT count(*) FROM unsent;
+
+deleteUnsent:
+DELETE FROM unsent WHERE entry = ?;
+
+deleteAllUnsent:
+DELETE FROM unsent;
+
+selectMembership:
+SELECT * FROM membership;
+
+replaceMembership:
+INSERT OR REPLACE INTO membership(id, user, since, isChoosing, seen, upToDateAt) VALUES (0, ?, ?, ?, ?, ?);
+
+deleteMembership:
+DELETE FROM membership;
+
+selectDose:
+SELECT * FROM dose WHERE med = ? AND planned = ?;

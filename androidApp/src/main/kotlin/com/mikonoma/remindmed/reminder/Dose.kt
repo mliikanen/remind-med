@@ -34,6 +34,12 @@ data class Dose(
     /** Only an unanswered or missed dose takes an answer: one already given stays. */
     fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
 
+    /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
+    fun combinedWith(other: Dose?): Dose {
+        val theirs = other?.answeredAt ?: return this
+        return if (answeredAt != null && answeredAt > theirs) this else copy(status = other.status, answeredAt = theirs)
+    }
+
     /** An answer given by the user is never replaced by missed. */
     fun missed(): Dose = if (isUnanswered) copy(status = DoseStatus.MISSED) else this
 }

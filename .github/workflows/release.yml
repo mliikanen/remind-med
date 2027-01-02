@@ -30,13 +30,14 @@ jobs:
     steps:
       - name: Check the release configuration
         env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           WIF_PROVIDER: ${{ vars.WIF_PROVIDER }}
           WIF_SERVICE_ACCOUNT: ${{ vars.WIF_SERVICE_ACCOUNT }}
         run: |
           missing=()
-          for name in RELEASE_KEYSTORE_BASE64 KEYSTORE_PASSWORD WIF_PROVIDER WIF_SERVICE_ACCOUNT; do
+          for name in GOOGLE_SERVICES_JSON_BASE64 RELEASE_KEYSTORE_BASE64 KEYSTORE_PASSWORD WIF_PROVIDER WIF_SERVICE_ACCOUNT; do
             [ -n "${!name}" ] || missing+=("$name")
           done
           if [ ${#missing[@]} -gt 0 ]; then
@@ -101,9 +102,11 @@ jobs:
       - name: Write the release files
         if: steps.decide.outputs.publish == 'true'
         env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > androidApp/src/production/google-services.json
           mkdir -p ~/.android-keystores
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > ~/.android-keystores/remind-med-release.jks
           # Escaped for java.util.Properties, which build.gradle.kts reads it with: any password round-trips exactly.
@@ -112,6 +115,8 @@ jobs:
 
       - if: steps.decide.outputs.publish == 'true'
         uses: ./.github/actions/setup-build
+        with:
+          placeholder-google-services: "false"
 
       # Sets GOOGLE_APPLICATION_CREDENTIALS, which the App Distribution Gradle plugin reads; no long-lived key.
       - if: steps.decide.outputs.publish == 'true'

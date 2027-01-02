@@ -1,0 +1,66 @@
+package com.mikonoma.remindmed.store
+
+import app.cash.sqldelight.db.SqlDriver
+import com.mikonoma.remindmed.reminder.Dose
+import com.mikonoma.remindmed.reminder.DoseId
+import com.mikonoma.remindmed.reminder.MedId
+import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import java.time.Instant
+import java.time.LocalDateTime
+
+/** This phone's part in the account of [user]. */
+data class Membership(
+    val user: String,
+    /** When it signed in, in local time like the doses. */
+    val since: LocalDateTime,
+    /** Whether the user still has to choose which meds to keep. Nothing is sent or taken in before that. */
+    val isChoosing: Boolean = false,
+    /** The account's time of the newest change that this phone has. */
+    val seen: Instant? = null,
+    val upToDateAt: Instant? = null,
+)
+
+/** A med, or one of its doses, that the account doesn't have yet. */
+data class Unsent(val entry: Long, val med: MedId, val planned: LocalDateTime?, val at: Instant)
+
+/** What the sync has to remember. It is in the same database as the [AlarmStore], which lists each change as it saves it. */
+class SyncStore(driver: SqlDriver) {
+    private val queries = AlarmDatabase(driver).syncQueries
+
+    var membership: Membership?
+        get() = queries.selectMembership { _, user, since, isChoosing, seen, upToDateAt ->
+            Membership(user, LocalDateTime.parse(since), isChoosing != 0L, seen?.let(Instant::ofEpochMilli), upToDateAt?.let(Instant::ofEpochMilli))
+        }.executeAsOneOrNull()
+        set(value) = if (value == null) {
+            queries.transaction {
+                queries.deleteMembership()
+                queries.deleteAllUnsent()
+            }
+        } else {
+            value.save()
+        }
+
+    /** Starts the sync with everything that is on the phone still to be sent. */
+    fun join(membership: Membership) = queries.transaction {
+        membership.save()
+        queries.listMeds()
+        queries.listDoses()
+    }
+
+    val hasUnsent: Boolean get() = queries.countUnsent().executeAsOne() > 0
+
+    fun unsent(): List<Unsent> = queries.selectUnsent { entry, med, planned, at ->
+        Unsent(entry, MedId(med), planned.ifEmpty { null }?.let(LocalDateTime::parse), Instant.ofEpochMilli(at))
+    }.executeAsList()
+
+    /** Only this entry: if it has changed again meanwhile, there is a newer one. */
+    fun remove(unsent: Unsent) {
+        queries.deleteUnsent(unsent.entry)
+    }
+
+    fun dose(id: DoseId): Dose? = queries.selectDose(id.med.value, id.planned.toString(), ::toDose).executeAsOneOrNull()
+
+    private fun Membership.save() {
+        queries.replaceMembership(user, since.toString(), if (isChoosing) 1 else 0, seen?.toEpochMilli(), upToDateAt?.toEpochMilli())
+    }
+}

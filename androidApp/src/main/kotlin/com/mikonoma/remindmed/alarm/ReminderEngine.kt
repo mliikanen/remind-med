@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.reminder.local
 import com.mikonoma.remindmed.store.AlarmStore
+import com.mikonoma.remindmed.store.Received
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,7 +52,11 @@ class ReminderEngine(
      * that state and the local time, and runs before the change is saved.
      */
     fun edit(before: (AlarmState, LocalDateTime) -> Unit = { _, _ -> }, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) =
-        update { state, now, zone ->
+        edit(Received(), before, change)
+
+    /** The same for a change that was [received] from the account. */
+    fun edit(received: Received, before: (AlarmState, LocalDateTime) -> Unit, change: ReminderRules.(AlarmState, Instant, ZoneId) -> AlarmState) =
+        update(received = received) { state, now, zone ->
             val upToDate = rules().reconcile(state, now, zone).state
             before(upToDate, now.local(zone))
             rules().change(upToDate, now, zone)
@@ -65,6 +70,9 @@ class ReminderEngine(
 
     fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
 
+    /** From when on doses are in the [state]. */
+    val keptSince: LocalDateTime @Synchronized get() = loadedSince
+
     /** Ends any ringing and forgets all reminders. */
     @Synchronized
     fun cancelAll() {
@@ -73,12 +81,12 @@ class ReminderEngine(
     }
 
     @Synchronized
-    private fun update(fromAlarm: Boolean = false, change: (AlarmState, Instant, ZoneId) -> AlarmState) {
+    private fun update(fromAlarm: Boolean = false, received: Received = Received(), change: (AlarmState, Instant, ZoneId) -> AlarmState) {
         // One moment for all steps: a dose that came due between them would be lost.
         val now = now()
         val zone = zone()
         val outcome = rules().reconcile(change(latest(now, zone), now, zone), now, zone)
-        store.save(outcome.state)
+        store.save(outcome.state, now, received)
         val mustStart = outcome.isRinging && !device.isRinging
         device.schedule(if (mustStart && !fromAlarm) now else outcome.wakeAt)
         if (mustStart && fromAlarm) device.startRinging()

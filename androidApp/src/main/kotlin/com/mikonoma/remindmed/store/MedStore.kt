@@ -33,6 +33,11 @@ class MedStore(driver: SqlDriver) {
         med.amounts.forEach { (time, amount) -> queries.insertAmount(med.id.value, med.revision, time.toString(), amount) }
     }
 
+    /** Keeps what [dose] was called on the phone where it was answered. */
+    fun setDetails(dose: DoseId, details: DoseDetails) {
+        queries.replaceDetails(dose.med.value, dose.planned.toString(), details.name, details.amount)
+    }
+
     /** Deletes everything that the [schedules] don't name. */
     fun deleteOthers(schedules: List<Schedule>) = queries.transaction {
         val revisions = schedules.revisions()

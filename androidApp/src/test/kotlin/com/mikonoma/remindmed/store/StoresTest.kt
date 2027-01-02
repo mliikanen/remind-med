@@ -254,6 +254,35 @@ class NoteMigrationTest {
     }
 }
 
+class SyncMigrationTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun `what was saved before there was an account is kept, and everything of it is sent after signing in`() {
+        val databases = Databases(folder.root)
+        val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
+        val saved = AlarmState(listOf(Schedule(id.med, listOf(DoseTime("t1", EVENING)), DAY)), listOf(Dose(id, DoseStatus.TAKEN, Instant.ofEpochMilli(5))))
+        databases.alarms { it.save(saved) }
+        val tables = databases.tables("alarm.db")
+        databases.sql(
+            "alarm.db",
+            "ALTER TABLE schedule DROP COLUMN editedAt",
+            "DROP TABLE unsent",
+            "DROP TABLE membership",
+            "PRAGMA user_version = 2",
+        )
+        assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
+        assertEquals(tables, databases.tables("alarm.db"))
+        databases.open("alarm.db", AlarmDatabase.Schema).use {
+            val store = SyncStore(it)
+            assertFalse(store.hasUnsent)
+            store.join(Membership("anna", DAY.atStartOfDay()))
+            assertEquals(listOf(null, id.planned), store.unsent().map { unsent -> unsent.planned })
+        }
+    }
+}
+
 class MedEditorTest {
     @get:Rule
     val folder = TemporaryFolder()

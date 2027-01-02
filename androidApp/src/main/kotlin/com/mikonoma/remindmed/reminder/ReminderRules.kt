@@ -32,11 +32,24 @@ class ReminderRules(private val timing: Timing = Timing()) {
     }
 
     /** Records [answer] for those of [doses] that take one. Call [reconcile] afterwards. */
-    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant, zone: ZoneId): AlarmState {
-        val asked = state.asked.mapTo(mutableSetOf()) { it.id }
-        val answered = state.copy(doses = state.doses.map { if (it.id in doses) it.answered(answer, at) else it }).withWaiting(at, zone)
+    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant, zone: ZoneId): AlarmState =
+        state.withDoses(state.doses.map { if (it.id in doses) it.answered(answer, at) else it }, at, zone)
+
+    /**
+     * Records what was answered on other phones. Of two answers the later counts. A dose that isn't due here yet may have been answered in
+     * another time zone. Call [reconcile] afterwards.
+     */
+    fun takeIn(state: AlarmState, answered: List<Dose>, now: Instant, zone: ZoneId): AlarmState {
+        val others = answered.associateBy { it.id }
+        val known = state.doses.mapTo(mutableSetOf()) { it.id }
+        return state.withDoses(state.doses.map { it.combinedWith(others[it.id]) } + answered.filter { it.id !in known }, now, zone)
+    }
+
+    private fun AlarmState.withDoses(doses: List<Dose>, now: Instant, zone: ZoneId): AlarmState {
+        val before = asked.mapTo(mutableSetOf()) { it.id }
+        val changed = copy(doses = doses).withWaiting(now, zone)
         // Meds that no longer wait are a new reminder, whatever the one before them was doing.
-        return if (answered.asked.all { it.id in asked }) answered else answered.copy(phase = Phase.Idle)
+        return if (changed.asked.all { it.id in before }) changed else changed.copy(phase = Phase.Idle)
     }
 
     /** One press of a volume key or a snooze button. Call [reconcile] afterwards. */

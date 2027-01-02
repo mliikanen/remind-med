@@ -39,8 +39,8 @@ Done on 2027-01-01. Kept here to check or repeat it.
 
 - **Firebase:** project `remind-med-e8889` (number 381836074727), the app `com.mikonoma.remindmed`, and the tester group `testers`.
   The app ID and group are in `gradle.properties`.
-- **Environment `firebase-deployment`** in GitHub, which only `main` can use. It has the secrets `RELEASE_KEYSTORE_BASE64` and
-  `KEYSTORE_PASSWORD`, and the variables `WIF_PROVIDER` and `WIF_SERVICE_ACCOUNT`.
+- **Environment `firebase-deployment`** in GitHub, which only `main` can use. It has the secrets `RELEASE_KEYSTORE_BASE64`,
+  `KEYSTORE_PASSWORD` and `GOOGLE_SERVICES_JSON_BASE64` ([firebase.md](firebase.md)), and the variables `WIF_PROVIDER` and `WIF_SERVICE_ACCOUNT`.
 - **Upload identity:** the service account `github-app-distributor`, whose only role is Firebase App Distribution Admin. It has no
   key. GitHub signs in as it through Workload Identity Federation, which accepts only this repository's
   `firebase-deployment` runs:
@@ -59,4 +59,4 @@ gcloud iam service-accounts add-iam-policy-binding $SA --project $P --role roles
   --member "principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository/$R"
 ```
 
-There is no `google-services.json` yet, because the app uses no Firebase services itself. Sign-in will need one.
+How the app itself uses Firebase is in [firebase.md](firebase.md).

@@ -35,10 +35,10 @@ selectAmounts:
 SELECT * FROM amount;
 
 insertMed:
-INSERT INTO med(id, revision, name, note) VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO med(id, revision, name, note) VALUES (?, ?, ?, ?);
 
 insertAmount:
-INSERT INTO amount(med, revision, time, amount) VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO amount(med, revision, time, amount) VALUES (?, ?, ?, ?);
 
 deleteMed:
 DELETE FROM med WHERE id = ? AND revision = ?;
@@ -52,6 +52,9 @@ INSERT OR IGNORE INTO doseDetails(med, planned, name, amount)
 SELECT med.id, :planned, med.name, coalesce(amount.amount, '')
 FROM med LEFT JOIN amount ON amount.med = med.id AND amount.revision = med.revision AND amount.time = substr(:planned, 12)
 WHERE med.id = :med AND med.revision = :revision;
+
+replaceDetails:
+INSERT OR REPLACE INTO doseDetails(med, planned, name, amount) VALUES (?, ?, ?, ?);
 
 selectUpcomingDetails:
 SELECT med, planned FROM doseDetails WHERE planned > :now;
