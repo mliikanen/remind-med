@@ -43,7 +43,10 @@ private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
         wake(now)
     }
 
-    fun press(now: Instant) = snooze(now, null)
+    fun press(now: Instant, isUp: Boolean = true) = apply {
+        outcome = Outcome(rules.press(state, now, isUp), null)
+        wake(now)
+    }
 
     fun snooze(now: Instant, length: Duration?) = apply {
         outcome = Outcome(rules.snooze(state, now, length), null)
@@ -169,23 +172,40 @@ class SnoozeTest {
         assertTrue(phone.runUntil(at("20:11")).rings)
     }
 
+    private fun press(vararg isUp: Boolean) = ringing().also { phone ->
+        isUp.forEachIndexed { i, up -> phone.press(at("20:01") + Duration.ofMillis(900L * i), up) }
+    }
+
+    private fun Phone.length() = assertIs<Phase.Snoozed>(state.phase).length
+
     @Test
-    fun `presses within 3 seconds add up from the latest one`() {
-        val phone = ringing().press(at("20:01:00")).press(at("20:01:03")).press(at("20:01:05"))
-        assertEquals(at("20:31:05"), phone.outcome.wakeAt)
+    fun `either key starts with 10 minutes, then up adds 5 and down takes off 5`() {
+        val (up, down) = true to false
+        assertEquals(minutes(10), press(down).length())
+        assertEquals(minutes(20), press(up, up, up).length())
+        assertEquals(minutes(5), press(up, down).length())
+        assertEquals(minutes(20), press(up, up, up, up, down).length())
     }
 
     @Test
+    fun `the snooze counts from the latest press`() = assertEquals(at("20:16:01"), ringing().press(at("20:01")).press(at("20:01:01")).outcome.wakeAt)
+
+    @Test
     fun `a press after the window changes nothing`() {
-        val phone = ringing().press(at("20:01:00")).press(at("20:01:04"))
+        val phone = ringing().press(at("20:01:00")).press(at("20:01:01").plusMillis(1))
         assertEquals(at("20:11:00"), phone.outcome.wakeAt)
     }
 
     @Test
-    fun `the snooze is at most 60 minutes`() {
-        val phone = ringing()
-        repeat(8) { phone.press(at("20:01") + Duration.ofSeconds(it.toLong())) }
-        assertEquals(at("21:01:07"), phone.outcome.wakeAt)
+    fun `presses stay between 5 minutes and 4 hours, and never end the snooze`() {
+        assertEquals(minutes(5), press(*BooleanArray(5)).length())
+        assertEquals(minutes(240), press(*BooleanArray(60) { true }).length())
+    }
+
+    @Test
+    fun `the power button keeps the snooze that was just set`() {
+        val phone = press(true, true)
+        assertEquals(phone.outcome, phone.snooze(at("20:01:01"), null).outcome)
     }
 
     @Test
@@ -203,10 +223,10 @@ class SnoozeTest {
     }
 
     @Test
-    fun `a press adds to a chosen length, and never shortens it`() {
-        val press = at("20:00:02")
-        assertEquals(press + minutes(40), ringing().snooze(at("20:00"), minutes(30)).press(press).outcome.wakeAt)
-        assertEquals(press + minutes(120), ringing().snooze(at("20:00"), minutes(120)).press(press).outcome.wakeAt)
+    fun `a press changes a length that was just chosen`() {
+        val press = at("20:00:01")
+        assertEquals(press + minutes(35), ringing().snooze(at("20:00"), minutes(30)).press(press).outcome.wakeAt)
+        assertEquals(press + minutes(115), ringing().snooze(at("20:00"), minutes(120)).press(press, isUp = false).outcome.wakeAt)
     }
 
     @Test

@@ -3,11 +3,13 @@ package com.mikonoma.remindmed.screens
 import android.app.Activity
 import android.app.Notification
 import android.content.Intent
+import android.os.VibratorManager
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 
 class RingingScreenTest : ScreenTest() {
     /** Waits until the ringing screen has closed itself, and removes it as Android does then. */
@@ -60,15 +62,15 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `volume presses add up, and the snoozed reminder can be answered`() {
+    fun `volume presses set the length, and the snoozed reminder can be answered`() {
         val ringing = ringFor("-1: Vitamin D, Magnesium")
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
         ringing.press(KeyEvent.KEYCODE_VOLUME_UP)
-        see("Snoozed 20 minutes")
+        see("Snoozed 15 minutes")
         ringing.awaitClosed()
         openApp()
-        see("Snoozed 20 minutes")
+        see("Snoozed 15 minutes")
         see(Regex("Rings again at .*"))
         tap("Take all")
         see("Nothing due")
@@ -158,13 +160,28 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `the power button keeps a longer snooze of the volume keys`() {
         val ringing = ringFor("-1: Iron")
-        repeat(2) { ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN) }
-        seeAlarmAt("12:20")
+        repeat(2) { ringing.press(KeyEvent.KEYCODE_VOLUME_UP) }
+        seeAlarmAt("12:15")
         phone.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         ringing.awaitClosed()
         openApp()
-        see("Snoozed 20 minutes")
-        seeAlarmAt("12:20")
+        see("Snoozed 15 minutes")
+        seeAlarmAt("12:15")
+    }
+
+    @Test
+    fun `a press that can't change the length vibrates twice`() {
+        val ringing = ringFor("-1: Iron")
+        ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
+        see("Snoozed 10 minutes")
+        vibrates(times = 1)
+        ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
+        see("Snoozed 5 minutes")
+        vibrates(times = 1)
+        AppAtNoon.afterNoon = Duration.ofMillis(500)
+        ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
+        vibrates(times = 2)
+        see("Snoozed 5 minutes")
     }
 
     @Test
@@ -271,7 +288,14 @@ class RingingScreenTest : ScreenTest() {
         see("Nothing due")
     }
 
+    private fun vibrates(times: Int) {
+        val vibrator = shadowOf(phone.getSystemService(VibratorManager::class.java).defaultVibrator)
+        waitForPhone("$times short vibrations") {
+            if (times == 1) vibrator.milliseconds == 80L else vibrator.pattern.contentEquals(longArrayOf(0, 80, 80, 80))
+        }
+    }
+
     private companion object {
-        const val HINT = "Or press the volume or power button. Each volume press adds 10 minutes."
+        const val HINT = "Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
     }
 }

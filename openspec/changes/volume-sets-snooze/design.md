@@ -39,11 +39,11 @@ Each press vibrates briefly, as now. At the shortest and longest length a press 
 ### 5. The ringing screen
 
 - **State:** unchanged.
-- **Intents:** `Snooze` for a volume press becomes `PressVolume(isUp)`.
+- **Intents:** `SnoozeIntent.Press` says which key: `Press(isUp)`.
 - **Side effects:** none new.
-- **Repository:** `Reminders.adjustSnooze(isUp)`.
+- **Repository:** `Reminders.snooze(intent, choice)`, as before.
 
-The hint says: "Or press a volume button for 10 minutes, then up or down for 5 more or less. Power snoozes too."
+The hint says: "Or press the volume or power button for 10 minutes. Then volume up adds 5 minutes, and volume down takes off 5."
 
 ## Risks / Trade-offs
 

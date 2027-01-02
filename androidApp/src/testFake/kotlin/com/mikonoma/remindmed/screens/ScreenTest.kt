@@ -73,6 +73,7 @@ import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowSettings
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -125,6 +126,7 @@ abstract class ScreenTest {
     }
 
     private fun setUpPhone() {
+        AppAtNoon.afterNoon = Duration.ZERO
         ShadowSettings.set24HourTimeFormat(true)
         // Not the default length of 0: a sound like that, repeated, never lets the main thread rest.
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(SOUND_MS, 0) }
@@ -408,15 +410,18 @@ private fun SemanticsNode.allTexts(): String = (texts() + children.map { it.allT
 
 private val NOON = LocalDateTime.of(2027, 1, 11, 12, 0)
 
-/** The app on a Monday when it is always noon. */
+/** The app on a Monday when it is always noon, or [afterNoon]. */
 class AppAtNoon : RemindMedApp() {
-    override fun now(): Instant = NOON.atZone(ZoneId.systemDefault()).toInstant()
+    override fun now(): Instant = NOON.atZone(ZoneId.systemDefault()).toInstant() + afterNoon
 
     override fun recognizer() = TextRecognizer { onLabel }
 
     companion object {
         /** What is read from any photo. */
         var onLabel: List<TextLine> = emptyList()
+
+        /** Less than a second: only to tell two moments apart. */
+        var afterNoon: Duration = Duration.ZERO
     }
 }
 

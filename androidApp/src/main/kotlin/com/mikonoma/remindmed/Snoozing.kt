@@ -7,8 +7,8 @@ import java.time.Duration
 
 /** What the user can do about snoozing. The ringing screen and the home screen share it. */
 sealed interface SnoozeIntent {
-    /** One press of a volume key. */
-    data object Press : SnoozeIntent
+    /** One press of volume up or down. */
+    data class Press(val isUp: Boolean) : SnoozeIntent
 
     data class For(val length: Duration) : SnoozeIntent
 
@@ -29,7 +29,7 @@ fun SnoozeChoice?.after(intent: SnoozeIntent): SnoozeChoice? = when (intent) {
     SnoozeIntent.Choose -> SnoozeChoice()
     is SnoozeIntent.PickHours -> this?.withHours(intent.hours)
     is SnoozeIntent.PickMinutes -> this?.withMinutes(intent.minutes)
-    SnoozeIntent.Press, is SnoozeIntent.For, SnoozeIntent.Confirm, SnoozeIntent.Cancel -> null
+    is SnoozeIntent.Press, is SnoozeIntent.For, SnoozeIntent.Confirm, SnoozeIntent.Cancel -> null
 }
 
 /** The selector closes with the snooze that it was opened in: when the reminder rings again, or was answered elsewhere. */

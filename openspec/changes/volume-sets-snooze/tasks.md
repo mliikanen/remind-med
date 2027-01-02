@@ -2,17 +2,17 @@
 
 ## 1. The rules
 
-- [ ] 1.1 Make the first press 10 minutes and the later ones 5 more or less, with the limits and the 1 second of the design. Verify with unit tests without Android: up, down, mixed, both limits, a late press, a press after a length chosen on the screen, and the power button after them
+- [x] 1.1 Make the first press 10 minutes and the later ones 5 more or less, with the limits and the 1 second of the design. Verify with unit tests without Android: up, down, mixed, both limits, a late press, a press after a length chosen on the screen, and the power button after them
 
 ## 2. The ringing screen
 
-- [ ] 2.1 Tell up from down, and close 1 second after the last press. Verify with unit tests of `RingingProcessor` without Android, and screen tests with real key events, also during a call and with a held key
-- [ ] 2.2 Vibrate twice at a limit, and change the hint. Verify with a screen test and the pictures
+- [x] 2.1 Tell up from down, and close 1 second after the last press. Verify with unit tests of `RingingProcessor` without Android, and screen tests with real key events, also during a call and with a held key
+- [x] 2.2 Vibrate twice at a limit, and change the hint. Verify with a screen test and the pictures
 
 ## 3. Whole change
 
-- [ ] 3.1 Update the Maestro flow `snooze/volume-key` if its texts change, and the checks of the volume buttons in `docs/pixel-checklist.md`
-- [ ] 3.2 Run the checks in `docs/change-workflow.md` and the Maestro area `snooze`, and verify that they pass
+- [x] 3.1 Update the Maestro flow `snooze/volume-key` if its texts change, and the checks of the volume buttons in `docs/pixel-checklist.md`
+- [x] 3.2 Run the checks in `docs/change-workflow.md` and the Maestro area `snooze`, and verify that they pass
 
 ## Workflow follow-up
 
