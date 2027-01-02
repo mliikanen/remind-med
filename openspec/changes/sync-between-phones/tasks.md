@@ -36,7 +36,7 @@
 - [x] 5.1 Add test controls for "the other phone" and the Maestro area `sync`: sign in, an alarm that ends when the other phone answers, a med from the other phone, and sign out. All pass on the emulator.
 - [x] 5.2 Add a part to `docs/pixel-checklist.md` with the Pixel and the emulator on one account: both ring and one is answered, an answer given offline, a check while the phone is idle, and a new phone.
 - [x] 5.3 Update `docs/test-strategy.md`, the README and `THIRD_PARTY_NOTICES.md`; check that the links in them work.
-- [ ] 5.4 Run the unit tests, `codeQuality`, the debug build, the release contents check and all Maestro areas. All pass.
+- [x] 5.4 Run the unit tests, `codeQuality`, the debug build, the release contents check and all Maestro areas. All pass. The account button came after the full Maestro run: after it, only the areas that use it were run again.
 
 ## Workflow follow-up
 

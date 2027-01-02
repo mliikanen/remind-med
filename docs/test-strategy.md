@@ -17,8 +17,18 @@ one with the fix. This is a guideline, not a strict rule.
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
 | By hand on the Pixel | Real sound, overnight idle, physical buttons, real labels, signing in with Google | `docs/pixel-checklist.md` |
 
-Every feature has processor tests for its logic, screen tests for what the user sees, and a Maestro flow for its main path. It isn't done until
-all of them pass.
+Every feature has processor tests for its logic and screen tests for what the user sees. It isn't done until they pass.
+
+## When to run Maestro
+
+The tests in CI have to be enough to notice that something broke. Maestro is slow, so running it is a judgement call. Run the areas that a
+change affects when
+
+- it is significant enough to test a whole flow, such as a new feature or a new way through the app, or
+- it depends on the real platform: alarms, restarts, the lock screen, buttons, permissions, the camera, or a new Android version.
+
+Otherwise, and after small fixes, the tests below it are enough. If they don't cover the change, add one there first. Run every area only when
+a change can affect them all, such as one to the alarm's engine or to how the app starts.
 
 ## Writing screen tests
 
