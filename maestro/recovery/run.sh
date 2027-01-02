@@ -21,7 +21,7 @@ restart_locked() {
   within 10 scheduled || fail "nothing scheduled before the restart"
   silent || fail "rings before the restart"
   reboot
-  within 30 sounding || fail "not ringing after the restart"
+  within 60 sounding || fail "not ringing after the restart"
   within 15 shows "Skip all" || fail "the ringing screen doesn't show"  # the notification has no such button
   shows "3 meds due" || fail "the number of meds doesn't show"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
@@ -39,34 +39,36 @@ restart_locked() {
   ok "the phone is still signed in after the restart, with nothing left to send"
 }
 
+# Android tells the app about a restart some time after it has started: on GitHub's machines over 25 seconds. So the snooze, and the
+# wait below, are long enough to be still running then.
 # A running snooze is neither shortened nor lost.
 restart_snoozed() {
-  start "--ei snoozeSeconds 50 --es reminders '3: Iron'"
+  start "--ei snoozeSeconds 120 --es reminders '3: Iron'"
   within 15 sounding || fail "not ringing"
-  tap "Snooze 0 minutes"
+  tap "Snooze 2 minutes"
   within 5 silent || fail "the snooze didn't silence it"
   local due; due="$(next_alarm)"
   reboot
-  within 20 scheduled || fail "nothing scheduled after the restart"
+  within 60 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the snooze moved from $due to $(next_alarm)"
   silent || fail "rings during the snooze"
-  within 60 sounding || fail "doesn't ring after the snooze"
+  within 130 sounding || fail "doesn't ring after the snooze"
   ok "a snooze survives a restart"
 }
 
 # Meds that wait for one taken on its own ring when the wait was to end, not later.
 restart_waiting() {
-  start "--es reminders '4: Thyroxine/50; 6: Iron, Zinc'"
+  start "--es reminders '4: Thyroxine/120; 6: Iron, Zinc'"
   within 15 sounding || fail "not ringing"
   within 10 shows "2 more meds wait until you have taken this one" || fail "the waiting meds aren't mentioned"
   tap "Taken"
   within 5 silent || fail "the others ring during the wait"
   local due; due="$(next_alarm)"
   reboot
-  within 20 scheduled || fail "nothing scheduled after the restart"
+  within 60 scheduled || fail "nothing scheduled after the restart"
   [ "$(next_alarm)" = "$due" ] || fail "the end of the wait moved from $due to $(next_alarm)"
   silent || fail "rings during the wait"
-  within 60 sounding || fail "doesn't ring after the wait"
+  within 130 sounding || fail "doesn't ring after the wait"
   ok "a wait survives a restart"
 }
 

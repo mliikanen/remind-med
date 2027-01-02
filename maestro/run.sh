@@ -13,6 +13,8 @@ EXTRA="real"
 
 usage() { echo "usage: run.sh <area>... | --all   (areas: $AREAS; by itself: $EXTRA)"; exit 2; }
 [ $# -gt 0 ] || usage
+# For CI, which gives each area a machine of its own (.github/workflows/maestro.yml).
+if [ "$1" = "--list" ]; then echo "$AREAS $EXTRA"; exit; fi
 if [ "$1" = "--all" ]; then read -ra areas <<< "$AREAS"; else areas=("$@"); fi
 for area in "${areas[@]}"; do [[ " $AREAS $EXTRA " == *" $area "* ]] || { echo "unknown area: $area"; usage; }; done
 

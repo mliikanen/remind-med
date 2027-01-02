@@ -3,8 +3,9 @@
 Dependabot proposes updates on the first day of each month (`.github/dependabot.yml`), in at most one pull request for each group. Nothing is
 merged without the owner.
 
-CI runs the tests, the code checks and the shrunk builds on them. It doesn't run Maestro, and can't notice that R8 broke something
-when the app runs. So each group needs something of its own before it is merged:
+CI runs the tests, the code checks and the shrunk builds on them. It can't notice that R8 broke something
+when the app runs, as Maestro runs only when asked. So each group needs something of its own before it is merged. CI can run Maestro's part
+of it too (`test-strategy.md`, "Maestro in CI"):
 
 | Group | Before merging |
 |---|---|

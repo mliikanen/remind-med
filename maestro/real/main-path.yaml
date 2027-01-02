@@ -18,9 +18,10 @@ appId: com.mikonoma.remindmed.debug
       - tapOn: "Don’t allow"
 - tapOn: "Shutter"
 - tapOn: "Done"
+# Without a graphics card, as in CI, ML Kit needs over 20 seconds for a whole photo.
 - extendedWaitUntil:
     visible: "Name: Kefalex 500 mg"
-    timeout: 20000
+    timeout: 90000
 - assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan.*"
 - tapOn: "Save"
 - extendedWaitUntil:

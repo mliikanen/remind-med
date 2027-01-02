@@ -38,7 +38,7 @@ released is described in `docs/`.
 | `change-archived` | No change is left unarchived (`scripts/ci/change-archived.sh`). Passes on a draft | Yes |
 | `release-notes` | Shows in its summary what merging would publish | No |
 
-Maestro isn't run in CI. Run it locally when a change calls for it.
+Maestro runs only when asked, in CI or locally (`test-strategy.md`, "Maestro in CI"). It isn't required.
 
 ## GitHub settings
 
