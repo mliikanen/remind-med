@@ -2,6 +2,8 @@ package com.mikonoma.remindmed.screens
 
 import android.Manifest
 import android.app.NotificationManager
+import android.media.AudioManager
+import android.media.AudioManager.STREAM_ALARM
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -62,7 +64,7 @@ class TodayScreenTest : ScreenTest() {
     fun `full-screen alarms that aren't allowed show a warning that leads to the setting`() {
         NotificationsOfPhone.canUseFullScreen = false
         openApp()
-        tap("Fix", under = "Full-screen alarms are not allowed, so reminders can't show over the lock screen.")
+        tap("Fix", under = FULL_SCREEN)
         openedOutside()
     }
 
@@ -73,5 +75,22 @@ class TodayScreenTest : ScreenTest() {
         see("Notifications are off, so you may not see reminders.")
         tap("Fix", under = "Notifications are off, so you may not see reminders.")
         openedOutside()
+    }
+
+    @Test
+    fun `what can make the user miss a reminder comes first, and looks more serious`() {
+        NotificationsOfPhone.canUseFullScreen = false
+        shadowOf(phone.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        phone.getSystemService(AudioManager::class.java).run { setStreamVolume(STREAM_ALARM, getStreamMinVolume(STREAM_ALARM), 0) }
+        openApp()
+        seeInOrder(Regex("Notifications are off.*"), Regex("The alarm volume is at its lowest.*"), Regex("Full-screen alarms are not allowed.*"))
+        val (notifications, volume, fullScreen) = List(3) { colorBehind("Fix", it) }
+        check(notifications == volume) { "$notifications and $volume differ" }
+        check(notifications != fullScreen) { "both are $fullScreen" }
+    }
+
+    private companion object {
+        const val FULL_SCREEN = "Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons " +
+            "don't snooze until you tap the notification."
     }
 }

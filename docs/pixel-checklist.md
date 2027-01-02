@@ -75,3 +75,13 @@ From `add-note-fill-in`. Needs an OpenRouter account, with credit for a paid mod
 | 5 | Restart the phone, unlock it, and fill in again | It works, without signing in | |
 | 6 | Delete the key at openrouter.ai/keys, and fill in again | It says that the key is no longer accepted, and **Connect again** works. The model is still chosen | |
 | 7 | In the settings, **Disconnect** | Filling in asks to connect | |
+
+## Part 5: without full-screen alarms, with the released app
+
+From `ring-without-full-screen`. In the phone's settings, turn off full-screen notifications for the app. Turn them on again afterwards.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Open the app | It warns that the screen stays dark and that the buttons don't snooze, in a softer color than an error | |
+| 2 | Add a med for a minute or two ahead, and lock the phone | It sounds and vibrates. The notification is on the lock screen, or on the always-on display | |
+| 3 | Tap the notification | The ringing screen opens without unlocking, and a volume press snoozes | |

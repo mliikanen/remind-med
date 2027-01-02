@@ -93,6 +93,8 @@ class NotesScreensTest : ScreenTest() {
         see("Mon", FILLED_IN)
         dontSee("Tue", FILLED_IN)
         fillInFrom("1 tabletti aamulla ja illalla joka kolmas päivä")
+        // Until the answer is there, a time can still be added, which the answer then replaces.
+        see("20:00", FILLED_IN)
 
         tap("Add a time")
         tap("00:00")

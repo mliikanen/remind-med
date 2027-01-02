@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class RingingScreenTest : ScreenTest() {
     /** Waits until the ringing screen has closed itself, and removes it as Android does then. */
@@ -24,6 +25,13 @@ class RingingScreenTest : ScreenTest() {
     private fun ringFor(reminders: String): ActivityScenario<Activity> {
         openApp(reminders).close()
         return ring().also { see(HINT) }
+    }
+
+    /** As [ringFor], but the user hasn't allowed full-screen alarms. */
+    private fun ringAsNotification(reminders: String) {
+        NotificationsOfPhone.canUseFullScreen = false
+        openApp(reminders).close()
+        soundAlarm()
     }
 
     @Test
@@ -96,6 +104,34 @@ class RingingScreenTest : ScreenTest() {
         check(button.title == "Snooze 10 minutes")
         button.actionIntent.send()
         see("Snoozed 10 minutes")
+    }
+
+    @Test
+    fun `without full-screen alarms the notification rings and snoozes`() {
+        ringAsNotification("-1: Iron, Zinc")
+        check(notification().extras.getString(Notification.EXTRA_TEXT) == "Iron, Zinc")
+        check(notification().flags and Notification.FLAG_ONGOING_EVENT != 0)
+        notification().actions.single().actionIntent.send()
+        openApp()
+        see("Snoozed 10 minutes")
+    }
+
+    @Test
+    fun `without full-screen alarms a tap on the notification opens the ringing screen, where the keys snooze`() {
+        ringAsNotification("-1: Iron")
+        val ringing = open<Activity>(shadowOf(notification().contentIntent).savedIntent)
+        see(HINT)
+        ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
+        see("Snoozed 10 minutes")
+    }
+
+    @Test
+    fun `without the ringing screen, turning the screen off doesn't snooze`() {
+        ringAsNotification("-1: Iron")
+        phone.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        openApp()
+        see("Time for your meds")
+        see("Snooze 10 minutes")
     }
 
     private companion object {

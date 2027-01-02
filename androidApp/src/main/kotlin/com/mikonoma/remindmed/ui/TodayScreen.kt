@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -143,11 +145,13 @@ private val DoseState.icon get() = when (this) {
 
 @Composable
 private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-    Card(Modifier.fillMaxWidth(), colors = colors) {
+    val color = with(MaterialTheme.colorScheme) { if (problem.canMissReminder) errorContainer else secondaryContainer }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(color)) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)) {
             Text(stringResource(problem.text), style = MaterialTheme.typography.bodyLarge)
-            TextButton(onFix, Modifier.align(Alignment.End)) { Text(stringResource(R.string.fix)) }
+            // The theme's own button color can't be read on every card.
+            val buttonColors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
+            TextButton(onFix, Modifier.align(Alignment.End), colors = buttonColors) { Text(stringResource(R.string.fix)) }
         }
     }
 }

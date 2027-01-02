@@ -154,11 +154,16 @@ abstract class ScreenTest {
 
     /** The scheduled alarm goes off, and Android opens the ringing screen over the lock screen. */
     protected fun ring(): ActivityScenario<Activity> {
+        soundAlarm()
+        return open(shadowOf(notification().fullScreenIntent).savedIntent)
+    }
+
+    /** The scheduled alarm goes off, and Android shows only the notification. */
+    protected fun soundAlarm() {
         waitForPhone("an alarm that is due") { nextAlarm()?.let { it <= NOON.atZone(ZoneId.systemDefault()).toInstant() } == true }
         alarms.fireAlarm(checkNotNull(alarms.peekNextScheduledAlarm()))
         waitForPhone("the ringing service") { shadowOf(phone).peekNextStartedService() != null }
         ringing = Robolectric.buildService(RingingService::class.java, shadowOf(phone).nextStartedService).create().startCommand(0, 1)
-        return open(shadowOf(notification().fullScreenIntent).savedIntent)
     }
 
     protected fun notification() = shadowOf(phone.getSystemService(NotificationManager::class.java)).allNotifications.last()
@@ -181,6 +186,13 @@ abstract class ScreenTest {
     protected fun dontSee(text: String) = waitUntil("no '$text'") { !exists(hasWhole(text)) }
 
     protected fun dontSee(text: Regex) = waitUntil("no $text") { !exists(hasWhole(text)) }
+
+    /** Each of these below the one before it. */
+    protected fun seeInOrder(vararg texts: Regex) {
+        texts.forEach(::see)
+        val tops = texts.map { compose.onNode(hasWhole(it)).fetchSemanticsNode().positionInRoot.y }
+        check(tops == tops.sorted()) { "${texts.asList()} are at $tops" }
+    }
 
     protected fun tap(text: Regex) {
         val wanted = hasWhole(text) and hasClickAction()
