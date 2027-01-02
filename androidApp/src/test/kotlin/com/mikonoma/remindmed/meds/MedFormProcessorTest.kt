@@ -60,7 +60,7 @@ class MedFormProcessorTest {
 
     @Test
     fun `a note is kept exactly as entered`() {
-        val note = " 1 tabletti aamulla,\n2 illalla.\n\nRuoan kanssa. "
+        val note = listOf(" 1 tabletti aamulla,", "2 illalla.", "", "Ruoan kanssa. ").joinToString("\n")
         app.add("Iron", "08:00")
         val form = form("Iron")
         assertEquals("", form.draft.note)

@@ -92,7 +92,13 @@ class LabelReaderTest {
         assertEquals(true, register.find("137437", metoprolol)?.fullName?.startsWith("Metoprolol Krka"))
         assertNull(register.find("137537", metoprolol))
         // The first words are the same, so either could be the right one.
-        val near = MedRegister { "2027-01-11\n123456\tTestamed\t20 mg\ttestamiini\n123457\tTestamed Comp\t\ttestamiini ja otheriini\n".byteInputStream() }
+        val lines =
+            """
+            2027-01-11
+            123456|Testamed|20 mg|testamiini
+            123457|Testamed Comp||testamiini ja otheriini
+            """.trimIndent().replace('|', '\t')
+        val near = MedRegister { lines.byteInputStream() }
         for (pack in listOf("123456", "123457")) assertNull(near.find(pack, setOf("testamed")))
     }
 

@@ -20,7 +20,7 @@ private val BETWEEN_TIMES = Regex("""[,;+&\n]|\.(?!\d)|(?<!\p{L})(?:ja|sekä|and
 
 private val BEFORE_TIME = Regex("""(?<!\p{L})(?:klo|kello|kl|at|@)[.:]?\s*$""")
 private val AFTER_TIME = Regex("""\s*o['’]?clock""")
-private const val PARTS = "aamu\\p{L}*|ilta\\p{L}*|illa\\p{L}*|illoin|morning|evening|afternoon"
+private const val PARTS = """aamu\p{L}*|ilta\p{L}*|illa\p{L}*|illoin|morning|evening|afternoon"""
 private val PART_BEFORE = Regex("""(?<!\p{L})(?:$PARTS)\s+$""")
 private val PART_AFTER = Regex("""\s+(?:in the )?(?:$PARTS)""")
 

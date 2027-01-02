@@ -299,7 +299,12 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
 
     companion object {
         /** Made up. The numbers differ by one digit. */
-        private const val REGISTER = "2027-01-11\n123456\tTestamed\t20 mg\ttestamiini\n123457\tOtherol\t5 mg\totheriini\n"
+        private val REGISTER =
+            """
+            2027-01-11
+            123456|Testamed|20 mg|testamiini
+            123457|Otherol|5 mg|otheriini
+            """.trimIndent().replace('|', '\t')
         val ANNA = User("anna", "anna@example.com")
         const val KEY = "sk-secret-0123456789"
 

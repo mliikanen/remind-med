@@ -98,7 +98,10 @@ private fun collected(plan: Plan, model: Model, replies: List<NoteResult>) =
 private fun showMistakes(results: Results, cases: List<Case>) {
     println("\n${results.model}: every answer that isn't right")
     for (scored in results.scored(cases).filter { it.score != Score.RIGHT }) {
-        println("${scored.score}\n  ${scored.case.note}\n  want ${scored.case.want}\n  got  ${scored.reply.json}")
+        println(scored.score)
+        println("  ${scored.case.note}")
+        println("  want ${scored.case.want}")
+        println("  got  ${scored.reply.json}")
     }
 }
 

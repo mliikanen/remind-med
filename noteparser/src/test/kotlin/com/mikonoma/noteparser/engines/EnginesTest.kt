@@ -80,7 +80,7 @@ class EnginesTest {
 
     @Test
     fun `the request has the question, encrypted, and the key only in a header`() {
-        val question = NoteParser.question("1 \"tabletti\"\naamulla")
+        val question = NoteParser.question("""1 "tabletti"""" + "\naamulla")
         for (engine in engines) {
             val request = engine.request(question, engine.models.first(), key)
             assertTrue(request.url.startsWith("https://"), request.url)
