@@ -10,6 +10,7 @@ import com.mikonoma.remindmed.store.DoseDetails
 import com.mikonoma.remindmed.store.Med
 import com.mikonoma.remindmed.store.toDays
 import com.mikonoma.remindmed.store.toText
+import com.mikonoma.remindmed.store.toZone
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
@@ -47,6 +48,7 @@ fun SharedDose.toDocument(): Map<String, Any?> = mapOf(
     "planned" to "${dose.id.planned}",
     "answer" to dose.status.name.takeIf { dose.answeredAt != null },
     "answeredAt" to dose.answeredAt?.toEpochMilli(),
+    "answeredZone" to dose.answeredZone?.id,
     "rings" to "${dose.rings}",
     "waitAfter" to dose.waitAfter?.toMillis(),
     "name" to details.name,
@@ -68,6 +70,7 @@ fun Map<String, Any?>.toSharedDose(): SharedDose? = ifKnown {
         answer?.let { Instant.ofEpochMilli(number("answeredAt")) },
         LocalDateTime.parse(text("rings")),
         (this["waitAfter"] as Long?)?.let(Duration::ofMillis),
+        answeredZone = (this["answeredZone"] as String?)?.toZone(),
     )
     SharedDose(dose, DoseDetails(text("name"), text("amount")))
 }

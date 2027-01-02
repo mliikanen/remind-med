@@ -11,12 +11,14 @@ import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 /** What came from the account, and so isn't to be sent there. [older] are doses too old to be in the state. */
 data class Received(val meds: Set<MedId> = emptySet(), val doses: Set<DoseId> = emptySet(), val older: List<Dose> = emptyList())
@@ -78,6 +80,7 @@ class AlarmStore(driver: SqlDriver) {
                     it.rings.toString(),
                     it.waitAfter?.toMillis(),
                     it.waitFrom?.toEpochMilli(),
+                    it.answeredZone?.id,
                 )
             }
             savePhase(state.phase, state.missedReminders.toLong(), state.heldSince?.toEpochMilli())
@@ -178,7 +181,16 @@ private fun String.toDoseIds() = lines().filter { it.isNotEmpty() }.mapTo(mutabl
 /** What a snooze from before it was saved is for. */
 private fun List<Dose>.unanswered() = filter { it.isUnanswered }.mapTo(mutableSetOf()) { it.id }
 
-internal fun toDose(med: String, planned: String, status: String, answeredAt: Long?, rings: String?, waitAfter: Long?, waitFrom: Long?): Dose {
+internal fun toDose(
+    med: String,
+    planned: String,
+    status: String,
+    answeredAt: Long?,
+    rings: String?,
+    waitAfter: Long?,
+    waitFrom: Long?,
+    answeredZone: String?,
+): Dose {
     val id = doseId(med, planned)
     return Dose(
         id,
@@ -187,7 +199,15 @@ internal fun toDose(med: String, planned: String, status: String, answeredAt: Lo
         rings?.let(LocalDateTime::parse) ?: id.planned,
         waitAfter?.let(Duration::ofMillis),
         waitFrom?.let(Instant::ofEpochMilli),
+        answeredZone?.toZone(),
     )
+}
+
+/** Null if this phone doesn't know a time zone of that name. */
+internal fun String.toZone(): ZoneId? = try {
+    ZoneId.of(this)
+} catch (_: DateTimeException) {
+    null
 }
 
 internal fun doseId(med: String, planned: String) = DoseId(MedId(med), LocalDateTime.parse(planned))

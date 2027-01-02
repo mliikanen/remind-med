@@ -31,11 +31,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val DAY = LocalDate.of(2027, 1, 11)
@@ -282,6 +284,7 @@ class SyncMigrationTest {
             "DROP TABLE newerMed",
             "ALTER TABLE dose DROP COLUMN waitFrom",
             *BEFORE_LENGTHS,
+            DROP_ZONE,
             "ALTER TABLE phase DROP COLUMN heldSince",
             "ALTER TABLE phase DROP COLUMN snoozed",
             "PRAGMA user_version = 2",
@@ -309,6 +312,7 @@ class CallMigrationTest {
         databases.sql(
             "alarm.db",
             *BEFORE_LENGTHS,
+            DROP_ZONE,
             "ALTER TABLE phase DROP COLUMN heldSince",
             "ALTER TABLE phase DROP COLUMN snoozed",
             "PRAGMA user_version = 5",
@@ -319,6 +323,39 @@ class CallMigrationTest {
 
 /** Turns the length of a snooze back into presses of 10 minutes. */
 private val BEFORE_LENGTHS = arrayOf("UPDATE phase SET length = length / 600000", "ALTER TABLE phase RENAME COLUMN length TO presses")
+
+/** An answer didn't have its time zone yet. */
+private const val DROP_ZONE = "ALTER TABLE dose DROP COLUMN answeredZone"
+
+class HistoryStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+    private val databases by lazy { Databases(folder.root) }
+
+    private fun taken(med: String, day: LocalDate, zone: ZoneId? = ZoneId.of("Asia/Tokyo")) =
+        Dose(DoseId(MedId(med), day.atTime(EVENING)), DoseStatus.TAKEN, Instant.ofEpochMilli(3), answeredZone = zone)
+
+    private fun <T> history(use: (HistoryStore) -> T): T = databases.open("alarm.db", AlarmDatabase.Schema).use { use(HistoryStore(it)) }
+
+    @Test
+    fun `a month has the doses of its first and last day, and no others`() {
+        val (first, last) = LocalDate.of(2026, 2, 1) to LocalDate.of(2026, 2, 28)
+        val doses = listOf(first.minusDays(1), first, last, last.plusDays(1)).map { taken("m1", it) }
+        assertNull(history { it.firstDay() })
+        databases.alarms { it.save(AlarmState(doses = doses)) }
+        assertEquals(doses.slice(1..2), history { it.doses(first, last.plusDays(1)) })
+        assertEquals(first.minusDays(1), history { it.firstDay() })
+    }
+
+    @Test
+    fun `answers from before their time zone was saved are kept`() {
+        databases.alarms { it.save(AlarmState(doses = listOf(taken("m1", DAY)))) }
+        val tables = databases.tables("alarm.db")
+        databases.sql("alarm.db", DROP_ZONE, "PRAGMA user_version = 8")
+        assertEquals(listOf(taken("m1", DAY, zone = null)), history { it.doses(DAY, DAY.plusDays(1)) })
+        assertEquals(tables, databases.tables("alarm.db"))
+    }
+}
 
 class SnoozeMigrationTest {
     @get:Rule
@@ -335,7 +372,7 @@ class SnoozeMigrationTest {
                 phase = Phase.Snoozed(Instant.ofEpochMilli(9), Duration.ofMinutes(20), Instant.ofEpochMilli(5), setOf(id)),
             )
         databases.alarms { it.save(saved) }
-        databases.sql("alarm.db", *BEFORE_LENGTHS, "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 6")
+        databases.sql("alarm.db", *BEFORE_LENGTHS, DROP_ZONE, "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 6")
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
     }
 }
@@ -472,3 +509,6 @@ class MedEditorTest {
         assertEquals(0, databases.count("med.db", "med"))
     }
 }
+
+/** As the app asks for everything in the state. */
+private fun MedStore.detailsOf(state: AlarmState) = detailsOf(state.doses.map { it.id }, state.schedules)

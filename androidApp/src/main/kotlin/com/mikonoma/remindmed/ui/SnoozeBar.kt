@@ -70,7 +70,8 @@ fun SnoozeBar(snooze: Phase.Snoozed, left: () -> Float) {
     }
 }
 
-private fun DrawScope.clipToStart(part: Float, draw: () -> Unit) {
+/** Draws only this [part], from the side where reading starts. */
+internal fun DrawScope.clipToStart(part: Float, draw: () -> Unit) {
     val width = size.width * part
     if (layoutDirection == LayoutDirection.Ltr) clipRect(right = width) { draw() } else clipRect(left = size.width - width) { draw() }
 }

@@ -2,6 +2,8 @@ package com.mikonoma.remindmed.ui
 
 import androidx.compose.runtime.Composable
 import com.mikonoma.remindmed.AppGraph
+import com.mikonoma.remindmed.history.HistoryProcessor
+import com.mikonoma.remindmed.history.HistoryState
 import com.mikonoma.remindmed.meds.MedFormProcessor
 import com.mikonoma.remindmed.meds.MedFormState
 import com.mikonoma.remindmed.meds.MedsProcessor
@@ -27,10 +29,22 @@ fun ScreenNavKey<*>.ifOnTop(context: ScreenContext<*>, navigate: ScreenContext<*
     if (context.backStack.currentNavKey() == this) context.navigate()
 }
 
+/** Today is always below the other main screens, so that going back leads there. */
+private fun ScreenContext<*>.switchTo(screen: MainScreen, graph: AppGraph) {
+    val key = when (screen) {
+        MainScreen.TODAY -> return onBack()
+        MainScreen.MEDS -> MedsNavKey(graph)
+        MainScreen.HISTORY -> HistoryNavKey(graph)
+    }
+    if (backStack.currentNavKey() !is TodayNavKey) backStack.removeAt(backStack.lastIndex)
+    navigateTo(key)
+}
+
 /** Must run before the first screen shows, which may be one that Android restores. */
 fun registerScreens(graph: AppGraph) = listOf(
     TodayNavKey(graph),
     MedsNavKey(graph),
+    HistoryNavKey(graph),
     MedFormNavKey(graph, null),
     SettingsNavKey(graph),
     ModelsNavKey(graph),
@@ -46,7 +60,7 @@ class TodayNavKey(private val graph: AppGraph) : ScreenNavKey<TodayProcessor> {
             context.processor,
             onAddMed = { ifOnTop(context) { navigateTo(MedFormNavKey(graph, null)) } },
             onShowAccount = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
-            navigationBar = { MainBar(isToday = true) { ifOnTop(context) { navigateTo(MedsNavKey(graph)) } } },
+            navigationBar = { MainBar(MainScreen.TODAY) { ifOnTop(context) { switchTo(it, graph) } } },
         )
     }
 
@@ -69,7 +83,7 @@ class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
             context.processor,
             onShowForm = { med -> ifOnTop(context) { navigateTo(MedFormNavKey(graph, med)) } },
             onShowSettings = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
-            navigationBar = { MainBar(isToday = false) { ifOnTop(context) { onBack() } } },
+            navigationBar = { MainBar(MainScreen.MEDS) { ifOnTop(context) { switchTo(it, graph) } } },
         )
     }
 
@@ -78,6 +92,28 @@ class MedsNavKey(private val graph: AppGraph) : ScreenNavKey<MedsProcessor> {
     override fun hashCode() = serialKey.hashCode()
 
     override fun toString() = "MedsNavKey"
+}
+
+class HistoryNavKey(private val graph: AppGraph) : ScreenNavKey<HistoryProcessor> {
+    override val serialKey = "history"
+
+    override val stateSerializer get() = HistoryState.serializer()
+
+    override fun createProcessor() = HistoryProcessor(graph.history, graph.accountsOnScreen)
+
+    override val screen: @Composable (ScreenContext<HistoryProcessor>) -> Unit = { context ->
+        HistoryScreen(
+            context.processor,
+            onShowSettings = { ifOnTop(context) { navigateTo(SettingsNavKey(graph)) } },
+            navigationBar = { MainBar(MainScreen.HISTORY) { ifOnTop(context) { switchTo(it, graph) } } },
+        )
+    }
+
+    override fun equals(other: Any?) = other is HistoryNavKey
+
+    override fun hashCode() = serialKey.hashCode()
+
+    override fun toString() = "HistoryNavKey"
 }
 
 /** The form of [med], or of a new one if it is null. */

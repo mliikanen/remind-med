@@ -20,6 +20,7 @@ import com.mikonoma.remindmed.meds.Proposal
 import com.mikonoma.remindmed.meds.Scan
 import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.ui.MainBar
+import com.mikonoma.remindmed.ui.MainScreen
 import com.mikonoma.remindmed.ui.MedForm
 import com.mikonoma.remindmed.ui.MedsContent
 import com.mikonoma.remindmed.ui.RemindMedTheme
@@ -80,7 +81,7 @@ fun Meds() = RemindMedTheme {
             account = AccountState.SignedIn("anna@example.com"),
         ),
         {},
-        { MainBar(isToday = false, onSwitch = {}) },
+        { MainBar(MainScreen.MEDS, onShow = {}) },
     )
 }
 
@@ -89,7 +90,7 @@ fun Meds() = RemindMedTheme {
 @Composable
 fun MedsNeedsUpdate() = RemindMedTheme {
     val item = MedItem(filledIn.toMed(), filledIn.toSchedule(), monday.atTime(evening))
-    MedsContent(MedsState(monday, listOf(item.copy(needsUpdate = true))), {}, { MainBar(isToday = false, onSwitch = {}) })
+    MedsContent(MedsState(monday, listOf(item.copy(needsUpdate = true))), {}, { MainBar(MainScreen.MEDS, onShow = {}) })
 }
 
 @ScreenshotTest

@@ -118,3 +118,5 @@ class Reminders(
         const val MINUTE = 60_000L
     }
 }
+
+private fun MedStore.detailsOf(state: AlarmState) = detailsOf(state.doses.map { it.id }, state.schedules)

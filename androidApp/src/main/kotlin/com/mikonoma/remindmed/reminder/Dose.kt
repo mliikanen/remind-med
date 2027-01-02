@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 @JvmInline
 @Serializable
@@ -30,11 +31,14 @@ data class Dose(
     val waitAfter: Duration? = null,
     /** When that wait counts from, if it isn't [answeredAt]: the clock was moved back after the answer. */
     val waitFrom: Instant? = null,
+    /** The time zone of the phone where it was answered. Null if that isn't known: older versions of the app didn't save it. */
+    val answeredZone: ZoneId? = null,
 ) {
     val isUnanswered get() = status == DoseStatus.UNANSWERED
 
     /** Only an unanswered or missed dose takes an answer: one already given stays. */
-    fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
+    fun answered(answer: Answer, at: Instant, zone: ZoneId): Dose =
+        if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at, answeredZone = zone) else this
 
     /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
     fun combinedWith(other: Dose?): Dose = when {

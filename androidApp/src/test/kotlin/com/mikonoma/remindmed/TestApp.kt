@@ -38,6 +38,7 @@ import com.mikonoma.remindmed.reminder.ReminderRules
 import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.reminder.Timing
 import com.mikonoma.remindmed.store.AlarmStore
+import com.mikonoma.remindmed.store.HistoryStore
 import com.mikonoma.remindmed.store.Med
 import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.SyncStore
@@ -108,6 +109,8 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     private val unlockedMeds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
     private val meds = MutableStateFlow<MedStore?>(unlockedMeds)
     val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, syncStore.newerMeds, dispatcher) }
+
+    val history by lazy { History(HistoryStore(alarms), engine, meds, reminders.overview, dispatcher) }
 
     val user = MutableStateFlow<User?>(null)
     val syncStore = SyncStore(alarms)

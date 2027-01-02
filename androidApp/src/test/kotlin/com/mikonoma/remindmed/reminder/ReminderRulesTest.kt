@@ -135,7 +135,7 @@ class RingingTest {
     @Test
     fun `an answer keeps the planned time and the time of the answer`() {
         val phone = Phone(a).wake(at("20:00")).answer(at("20:25"), Answer.TAKEN, a)
-        assertEquals(Dose(a, DoseStatus.TAKEN, at("20:25")), phone.state.doses.single())
+        assertEquals(Dose(a, DoseStatus.TAKEN, at("20:25"), answeredZone = HELSINKI), phone.state.doses.single())
     }
 }
 
@@ -144,17 +144,25 @@ class DoseTest {
 
     @Test
     fun `missed never replaces an answer`() {
-        val taken = dose.answered(Answer.TAKEN, at("20:01"))
+        val taken = dose.answered(Answer.TAKEN, at("20:01"), HELSINKI)
         assertEquals(taken, taken.missed())
     }
 
     @Test
-    fun `an answer replaces missed`() = assertEquals(DoseStatus.TAKEN, dose.missed().answered(Answer.TAKEN, at("21:00")).status)
+    fun `an answer has the time zone of the phone that gave it`() {
+        val phone = Phone(dose.id, zone = ZoneId.of("Asia/Tokyo")).wake(at("20:00")).answer(at("20:01"), Answer.TAKEN, dose.id)
+        assertEquals(ZoneId.of("Asia/Tokyo"), phone.state.doses.single().answeredZone)
+        val later = dose.answered(Answer.SKIPPED, at("20:02"), HELSINKI)
+        assertEquals(later, phone.state.doses.single().combinedWith(later))
+    }
+
+    @Test
+    fun `an answer replaces missed`() = assertEquals(DoseStatus.TAKEN, dose.missed().answered(Answer.TAKEN, at("21:00"), HELSINKI).status)
 
     @Test
     fun `a given answer stays`() {
-        val taken = dose.answered(Answer.TAKEN, at("20:01"))
-        assertEquals(taken, taken.answered(Answer.SKIPPED, at("20:02")))
+        val taken = dose.answered(Answer.TAKEN, at("20:01"), HELSINKI)
+        assertEquals(taken, taken.answered(Answer.SKIPPED, at("20:02"), HELSINKI))
     }
 }
 
