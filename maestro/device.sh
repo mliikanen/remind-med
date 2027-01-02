@@ -31,9 +31,16 @@ tap() {
   # shellcheck disable=SC2086 # two coordinates
   adb shell input tap $at
 }
+# The old session can answer for a moment after `adb reboot`, so this waits for another boot ID.
 reboot() {
-  adb reboot; adb wait-for-device
-  within 90 booted || fail "the device didn't restart"
+  local before; before="$(boot_id)"
+  [ -n "$before" ] || fail "no boot ID"
+  restarted() { local now; now="$(boot_id)"; [ -n "$now" ] && [ "$now" != "$before" ] && booted; }
+  adb reboot
+  within 90 restarted || fail "the device didn't restart"
 }
+boot_id() { adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
+# enter_pin <pin>: when Android asks for it. Its screen can't be read.
+enter_pin() { sleep 1; adb shell input text "$1"; adb shell input keyevent ENTER; }
 booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 next_alarm() { adb shell dumpsys alarm | grep -A1 'Next alarm clock' | grep -oP '= \K[0-9-]+ [0-9:]+' | head -1 || true; }

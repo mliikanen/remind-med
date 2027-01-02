@@ -85,3 +85,15 @@ From `ring-without-full-screen`. In the phone's settings, turn off full-screen n
 | 1 | Open the app | It warns that the screen stays dark and that the buttons don't snooze, in a softer color than an error | |
 | 2 | Add a med for a minute or two ahead, and lock the phone | It sounds and vibrates. The notification is on the lock screen, or on the always-on display | |
 | 3 | Tap the notification | The ringing screen opens without unlocking, and a volume press snoozes | |
+
+## Part 6: answering on a locked phone, with the released app
+
+From `unlock-to-answer`. Needs a PIN, a fingerprint and, if the phone has it, face unlock. For each check, add a med for a minute or two
+ahead, and lock the phone.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Hold the phone so that it can't see your face, and tap **Taken** | It asks to unlock and goes on ringing. After your fingerprint it stops, without another tap, and Today shows the med as taken | |
+| 2 | Tap **Taken**, and go back | The ringing screen is back, still ringing. Nothing is recorded | |
+| 3 | Look at the phone so that it unlocks by face, and tap **Taken** | It is recorded at once | |
+| 4 | Snooze with the volume button, without unlocking | It snoozes | |

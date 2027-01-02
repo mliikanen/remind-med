@@ -41,7 +41,7 @@ within 5 silent || fail "still ringing after the answer"
 ok "a reminder sounds and can be answered without the permissions"
 
 # Locked, without full-screen alarms: only the notification shows. The keys snooze once it has opened the ringing screen.
-start "--ei snoozeSeconds 60 --es reminders '7: Iron'"
+start "--ei snoozeSeconds 12 --es reminders '7: Iron'"
 adb shell appops set $APP USE_FULL_SCREEN_INTENT deny
 adb shell locksettings set-disabled false >/dev/null
 adb shell locksettings set-pin 1234 >/dev/null
@@ -56,7 +56,25 @@ sounding || fail "a volume key snoozed without the ringing screen"
 tap "Time for your meds"
 within 10 shows "Taken" || fail "the notification doesn't open the ringing screen"
 locked || fail "the phone was unlocked"
+tap "Taken"
+sleep 2; sounding || fail "answered without the PIN"
+adb shell input keyevent BACK
+within 10 shows "Taken" || fail "the ringing screen isn't back after cancelling"
+sounding || fail "cancelling ended the alarm"
 adb shell input keyevent VOLUME_DOWN
 within 5 silent || fail "a volume key doesn't snooze on the ringing screen"
 ok "without full-screen alarms the notification opens the ringing screen on a locked phone"
+
+# It returns, and the PIN records the answer.
+within 25 sounding || fail "silent after the snooze"
+adb shell input keyevent WAKEUP
+within 10 shows "Time for your meds" || fail "the notification isn't back"
+tap "Time for your meds"
+within 10 shows "Taken" || fail "the ringing screen doesn't open again"
+tap "Taken"
+enter_pin 1234
+within 10 silent || fail "still ringing after the answer and the PIN"
+open_app
+within 10 shows "Nothing due" || fail "the answer wasn't recorded"
+ok "a locked phone takes an answer with the PIN, and not without"
 adb shell pm clear $APP >/dev/null

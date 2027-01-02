@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
@@ -85,6 +86,24 @@ abstract class ScreenTest {
     /** From the outside in: the app closes only after the screenshot of a failure. */
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(PhoneWithApp()).around(ScreenshotOfFailure()).around(compose)
+
+    private val keyguard get() = shadowOf(phone.getSystemService(KeyguardManager::class.java))
+
+    /** Whether the phone needs its PIN. If the app asked to unlock it, it is told when that happens. */
+    protected var isLocked = false
+        set(value) {
+            field = value
+            keyguard.setIsDeviceLocked(value)
+            keyguard.setKeyguardLocked(value)
+        }
+
+    /** The user goes back from the PIN. */
+    protected fun cancelUnlocking() {
+        compose.waitForIdle()
+        keyguard.setKeyguardLocked(true)
+    }
+
+    protected fun idleFor(seconds: Long) = ShadowLooper.idleMainLooper(seconds, TimeUnit.SECONDS)
 
     protected val phone: Application get() = RuntimeEnvironment.getApplication()
     private val alarms get() = shadowOf(phone.getSystemService(AlarmManager::class.java))

@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.alarm
 
+import android.app.KeyguardManager
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.VibrationAttributes
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import com.mikonoma.remindmed.graph
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.SNOOZE_WINDOW
+import com.mikonoma.remindmed.ringing.RingingEffect
 import com.mikonoma.remindmed.ringing.RingingIntent
 import com.mikonoma.remindmed.ringing.RingingProcessor
 import com.mikonoma.remindmed.ui.RemindMedTheme
@@ -24,13 +26,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.fuusio.kide.navigation.CollectSideEffects
 
 /** Shown over the lock screen while a reminder rings, and for a moment after a snooze so that more presses can add to it. */
 class RingingActivity : ComponentActivity() {
     private val scope = MainScope()
-    private val processor by lazy { RingingProcessor(graph.reminders) }
+    private val processor by lazy { RingingProcessor(graph.reminders, graph.lock) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,10 +47,17 @@ class RingingActivity : ComponentActivity() {
                     is Phase.Snoozed -> confirmSnooze()
                     Phase.Idle, is Phase.Paused -> Unit
                 }
+                // An answer that waits for the PIN is still to be recorded.
+                processor.states.first { it.pending == null }
                 finishAndRemoveTask()
             }
         }
         setContent {
+            CollectSideEffects(processor) { effect ->
+                when (effect) {
+                    RingingEffect.AskToUnlock -> askToUnlock()
+                }
+            }
             val state by processor.states.collectAsState()
             RemindMedTheme {
                 RingingScreen(
@@ -56,6 +67,18 @@ class RingingActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun askToUnlock() {
+        val callback = object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = processor.dispatch(RingingIntent.Unlocked)
+
+            override fun onDismissCancelled() = processor.dispatch(RingingIntent.UnlockCancelled)
+
+            // There was nothing to unlock. The processor looks for itself.
+            override fun onDismissError() = processor.dispatch(RingingIntent.Unlocked)
+        }
+        getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, callback)
     }
 
     override fun onResume() {

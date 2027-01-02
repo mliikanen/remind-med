@@ -56,6 +56,8 @@ class AppGraph(private val context: Context, val now: () -> Instant, val zone: (
 
     val phone: Phone by lazy { AndroidPhone(context) }
 
+    val lock: PhoneLock = AndroidPhoneLock(context)
+
     /** The browser came back from a sign-in. It is finished here, as the activity may be recreated meanwhile. */
     fun onSignedIn(state: String?, code: String?) {
         scope.launch { connecting.finish(state, code) }

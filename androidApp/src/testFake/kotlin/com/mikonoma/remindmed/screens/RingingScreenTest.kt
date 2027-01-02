@@ -134,6 +134,47 @@ class RingingScreenTest : ScreenTest() {
         see("Snooze 10 minutes")
     }
 
+    @Test
+    fun `on a locked phone an answer is recorded once it is unlocked`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron, Zinc")
+        tap("Take all")
+        see("Iron")
+        see("Zinc")
+        isLocked = false
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+    }
+
+    @Test
+    fun `an answer is forgotten when unlocking is cancelled`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Taken")
+        cancelUnlocking()
+        see("Iron")
+        see(HINT)
+        ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
+        see("Snoozed 10 minutes")
+    }
+
+    @Test
+    fun `the ringing screen waits for the PIN even if the reminder goes quiet`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Taken")
+        notification().actions.single().actionIntent.send()
+        see("Snoozed 10 minutes")
+        // Longer than the screen stays after a snooze.
+        idleFor(seconds = 10)
+        ringing.onActivity { check(!it.isFinishing) { "the ringing screen closed with an answer waiting" } }
+        isLocked = false
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+    }
+
     private companion object {
         const val HINT = "Or press the volume or power button. Each volume press adds the same again."
     }

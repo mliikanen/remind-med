@@ -22,9 +22,11 @@ restart_locked() {
   shows "1 earlier reminder was missed" || fail "the missed reminder isn't mentioned"
   ! screen | grep -qE 'Vitamin|Magnesium|Iron' || fail "med names show before the first unlock"
   tap "Take all"
-  within 5 silent || fail "still ringing after take all"
+  sleep 2; sounding || fail "answered without the PIN"
+  enter_pin 1234
+  within 10 silent || fail "still ringing after take all and the PIN"
   clean_up
-  ok "after a restart the latest missed reminder rings, without names before the first unlock"
+  ok "after a restart the latest missed reminder rings, without names, and is answered with the PIN"
 }
 
 # A running snooze is neither shortened nor lost.
