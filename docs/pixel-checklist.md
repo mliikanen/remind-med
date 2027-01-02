@@ -97,3 +97,15 @@ ahead, and lock the phone.
 | 2 | Tap **Taken**, and go back | The ringing screen is back, still ringing. Nothing is recorded | |
 | 3 | Look at the phone so that it unlocks by face, and tap **Taken** | It is recorded at once | |
 | 4 | Snooze with the volume button, without unlocking | It snoozes | |
+
+## Part 7: scanning labels, with the released app
+
+From `scan-med-labels`. Use real stickers, from more than one pharmacy if you can. Don't write here what they say.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | In flight mode, add a med and **Scan label** | The camera opens without asking for a permission. The note has all the instructions on the sticker and nothing else, and the name is right | |
+| 2 | Scan a package with its pack number (Vnr) | The name is right, and the note stays | |
+| 3 | Scan the new sticker of a med that is there already, and **Undo** | The note changes, and then is as before | |
+| 4 | Look in Google Photos, also in the camera's own folder | The photos of the labels aren't there | |
+| 5 | Scan a sticker on a round bottle, and one in poor light | It is right, or the app says that it couldn't be read. Nothing is half there | |

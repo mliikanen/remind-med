@@ -1,13 +1,15 @@
 package com.mikonoma.remindmed.settings
 
+import com.mikonoma.remindmed.labels.LabelReader
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineItem
 import com.mikonoma.remindmed.notes.EngineSettings
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
+import org.fuusio.kide.presentation.reduce
 import org.fuusio.kide.presentation.sideEffect
 
-class SettingsProcessor(private val settings: EngineSettings, private val connecting: Connecting) :
+class SettingsProcessor(private val settings: EngineSettings, private val connecting: Connecting, private val labels: LabelReader) :
     PresentationProcessor<SettingsIntent, SettingsState, SettingsEffect>(SettingsState()) {
 
     override suspend fun map(intent: SettingsIntent): Action<SettingsState, SettingsEffect>? = when (intent) {
@@ -16,7 +18,8 @@ class SettingsProcessor(private val settings: EngineSettings, private val connec
                 observe(CHOICE, settings.choice) { reduce { copy(choice = it) } }
                 observe(CONNECTING, connecting.progress) { reduce { copy(connecting = it) } }
             }
-            null
+            val date = labels.registerDate()
+            reduce { copy(registerDate = date) }
         }
 
         is SettingsIntent.Choose -> {

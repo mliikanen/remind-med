@@ -30,6 +30,6 @@ None. `note-fill-in` stays as it is: only the note is sent, and only when the us
 ## Impact
 
 - The med form in `androidApp` (contract, processor, screen), a section in the settings, and new code that reads a label. What is saved stays the same.
-- New dependency: ML Kit text recognition, with its model in the app. It should make the release about 5 MB larger (26 MB now), if that has only the code for the Pixels' kind of processor.
+- New dependency: ML Kit text recognition, with its model in the app. It makes the release 18 MB larger (44 MB, from 26), with only the code for the Pixels' kind of processor.
 - New data: 10,600 packs from Fimea's open register (CC BY 4.0), 150 KB in the app, and a script that updates it.
-- No new permission: the phone's own camera app takes the photo.
+- No camera permission: the phone's own camera app takes the photo. ML Kit adds the permission to see whether the phone is online (`ACCESS_NETWORK_STATE`), which Android grants without asking.

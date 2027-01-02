@@ -44,9 +44,9 @@ internal val service = EngineItem(
 fun SettingsConnected() = Settings(service)
 
 @ScreenshotTest
-@LightAndDark
+@LongLightAndDark
 @Composable
 fun SettingsNotConnected() = Settings(service.copy(keyEnding = null, model = null))
 
 @Composable
-private fun Settings(service: EngineItem) = RemindMedTheme { Settings(SettingsState(EngineChoice(listOf(service), service.id)), {}) }
+private fun Settings(service: EngineItem) = RemindMedTheme { Settings(SettingsState(EngineChoice(listOf(service), service.id), registerDate = monday), {}) }

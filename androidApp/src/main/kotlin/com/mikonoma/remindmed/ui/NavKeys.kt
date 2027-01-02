@@ -85,7 +85,7 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
 
     override val stateSerializer get() = MedFormState.serializer()
 
-    override fun createProcessor() = MedFormProcessor(med, graph.reminders, graph.notes, graph.engineSettings, graph.connecting)
+    override fun createProcessor() = MedFormProcessor(med, graph.reminders, graph.notes, graph.engineSettings, graph.connecting, graph.labels)
 
     override val screen: @Composable (ScreenContext<MedFormProcessor>) -> Unit = { context ->
         MedFormScreen(
@@ -111,7 +111,7 @@ class MedFormNavKey(private val graph: AppGraph, private val med: MedId?) : Scre
 class SettingsNavKey(private val graph: AppGraph) : ScreenNavKey<SettingsProcessor> {
     override val serialKey = "settings"
 
-    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting)
+    override fun createProcessor() = SettingsProcessor(graph.engineSettings, graph.connecting, graph.labels)
 
     override val screen: @Composable (ScreenContext<SettingsProcessor>) -> Unit = { context ->
         SettingsScreen(

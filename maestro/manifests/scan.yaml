@@ -1,0 +1,7 @@
+# Reading made-up labels with the real ML Kit, without a connection. Run with: maestro/run.sh scan
+flows:
+  - "scan/*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - scan-labels

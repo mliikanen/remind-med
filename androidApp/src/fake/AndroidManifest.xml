@@ -14,5 +14,10 @@
                     android:scheme="remindmed-scripted" />
             </intent-filter>
         </activity>
+
+        <!-- Opened only by the app itself, in place of the phone's camera app. -->
+        <activity
+            android:name=".ScriptedCamera"
+            android:exported="false" />
     </application>
 </manifest>

@@ -15,7 +15,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) applyTestControls(this, graph, intent)
+        if (savedInstanceState == null) {
+            applyTestControls(this, graph, intent)
+            graph.onOpened()
+        }
         onLink(intent)
         setContent {
             // Today is always the first screen, so that going back leads there.

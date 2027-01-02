@@ -6,12 +6,15 @@ import com.mikonoma.remindmed.notes.EngineChoice
 import org.fuusio.kide.presentation.SideEffect
 import org.fuusio.kide.presentation.ViewIntent
 import org.fuusio.kide.presentation.ViewState
+import java.time.LocalDate
 
 /** It never has a key: Kide's debug tools show the state. */
 data class SettingsState(
     /** Null until it is known. */
     val choice: EngineChoice? = null,
     val connecting: Connecting.Progress = Connecting.Progress.None,
+    /** As of when the app knows the names of meds. Null until it is known. */
+    val registerDate: LocalDate? = null,
 ) : ViewState
 
 sealed interface SettingsIntent : ViewIntent {

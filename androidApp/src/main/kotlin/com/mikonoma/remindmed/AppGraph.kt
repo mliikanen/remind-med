@@ -6,6 +6,9 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.mikonoma.noteparser.NoteParser
 import com.mikonoma.remindmed.alarm.AndroidAlarmDevice
 import com.mikonoma.remindmed.alarm.ReminderEngine
+import com.mikonoma.remindmed.labels.LabelReader
+import com.mikonoma.remindmed.labels.MedRegister
+import com.mikonoma.remindmed.labels.TextRecognizer
 import com.mikonoma.remindmed.notes.Connecting
 import com.mikonoma.remindmed.notes.EngineSettings
 import com.mikonoma.remindmed.notes.KeystoreCipher
@@ -22,11 +25,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
 /** Builds the parts of the app that live as long as its process. Each screen's processor is given what it needs from here. */
-class AppGraph(private val context: Context, val now: () -> Instant, val zone: () -> ZoneId) {
+class AppGraph(private val context: Context, private val recognizer: () -> TextRecognizer, val now: () -> Instant, val zone: () -> ZoneId) {
     private val readableBeforeUnlock = context.createDeviceProtectedStorageContext()
 
     /** Null until the phone is first unlocked after a restart. */
@@ -54,6 +58,8 @@ class AppGraph(private val context: Context, val now: () -> Instant, val zone: (
 
     val connecting by lazy { Connecting(noteEngines, engineSettings, savedSetup, parser, now = now) }
 
+    val labels by lazy { LabelReader(File(context.cacheDir, "labels"), recognizer(), MedRegister { context.assets.open("med-register.tsv") }) }
+
     val phone: Phone by lazy { AndroidPhone(context) }
 
     val lock: PhoneLock = AndroidPhoneLock(context)
@@ -61,6 +67,11 @@ class AppGraph(private val context: Context, val now: () -> Instant, val zone: (
     /** The browser came back from a sign-in. It is finished here, as the activity may be recreated meanwhile. */
     fun onSignedIn(state: String?, code: String?) {
         scope.launch { connecting.finish(state, code) }
+    }
+
+    /** The user opened the app anew, so no screen is waiting for a photo any more. */
+    fun onOpened() {
+        scope.launch { labels.discardPhotos() }
     }
 
     fun onUnlocked() {

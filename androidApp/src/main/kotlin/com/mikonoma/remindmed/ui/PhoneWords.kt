@@ -11,6 +11,13 @@ import com.mikonoma.remindmed.meds.Words
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** For a date that isn't about today. */
+@Composable
+fun dateWithYear(date: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMMy"), locale))
+}
+
 /** Words in the phone's language and formats, as said on the day [today]. */
 @Composable
 fun rememberWords(today: LocalDate): Words {

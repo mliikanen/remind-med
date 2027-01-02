@@ -42,7 +42,7 @@ class FillInFromNoteTest {
     }
 
     private fun form(med: String? = "Iron", note: String = this.note) =
-        MedFormProcessor(med?.let(::MedId), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
+        MedFormProcessor(med?.let(::MedId), app.reminders, app.notes, app.engineSettings, app.connecting, app.labels).apply {
             dispatch(MedFormIntent.Show)
             dispatch(MedFormIntent.Change(draft.copy(note = note)))
         }
@@ -51,7 +51,7 @@ class FillInFromNoteTest {
     private fun restored(form: MedFormProcessor): MedFormProcessor {
         val saved = Json.encodeToString(MedFormState.serializer(), form.state)
         form.close()
-        return MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting).apply {
+        return MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting, app.labels).apply {
             restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
             dispatch(MedFormIntent.Show)
         }
@@ -359,7 +359,7 @@ class FillInFromNoteTest {
         form.close()
         app.setUpEngine()
         assertEquals(emptyList(), sent)
-        val restored = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting)
+        val restored = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting, app.labels)
         restored.restoreState(Json.decodeFromString(MedFormState.serializer(), saved))
         restored.dispatch(MedFormIntent.Show)
         assertEquals(listOf(note), sent)

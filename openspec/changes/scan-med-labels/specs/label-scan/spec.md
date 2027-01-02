@@ -65,6 +65,10 @@ The system SHALL NOT show, save, log or send the names, the address, the prescri
 - **WHEN** the user scans a sticker with a name on the line above the instructions, and an address beside them
 - **THEN** neither is in the note or anywhere else in the app
 
+#### Scenario: A line of the instructions wasn't read
+- **WHEN** there is a gap between the lines that could be read
+- **THEN** none of them is filled in, and the system says that it found no instructions
+
 #### Scenario: Instructions can't be told apart
 - **WHEN** the sticker's text is readable, but the system can't tell where the instructions begin
 - **THEN** none of the text is filled in, and the system says that it found no instructions
@@ -78,7 +82,7 @@ The system SHALL read the photo on the phone, SHALL NOT send it or its text anyw
 
 #### Scenario: Closed while the camera was open
 - **WHEN** Android ends the app while the user takes the photo, and the user doesn't come back to the form
-- **THEN** the photo is deleted when the app starts the next time
+- **THEN** the photo is deleted when the user opens the app the next time
 
 ### Requirement: Scanning doesn't send the note
 The system SHALL NOT fill in the rest of the form from a scanned note until the user asks for it.
