@@ -12,6 +12,7 @@ The calendar is an overview for the user: at a glance it shows how regularly the
 - It shows **one month as a calendar**. Each past day has a mark: everything taken, something skipped, or something missed.
 - **Tapping a day** lists its doses below the calendar: name, amount, and taken, skipped or missed, with the time of the answer.
 - The arrows beside the month go back to the first month with a recorded dose, and forward to the present one.
+- **Times stay as they were.** From now on each answer is saved with the local date and time at which it was given, so that the history looks the same after a journey and on every phone.
 - It shows what is on record already, also from before this change, for deleted meds, and from the user's other phones.
 
 **Out of scope**
@@ -35,6 +36,6 @@ The calendar is an overview for the user: at a glance it shows how regularly the
 ## Impact
 
 - `androidApp`: a new screen with its processor, a new repository for the history, two queries, the navigation bar and the strings.
-- Nothing new is saved or sent, so there is no migration, and nothing changes in Firestore.
+- One new value is saved with each answer, and sent to the account. It needs a migration of the alarm database. Firestore's rules stay as they are, and older versions of the app ignore the value.
 - No new dependency.
-- Reminders, their rules and the ringing screen don't change.
+- When reminders ring, and which of two answers counts, doesn't change.
