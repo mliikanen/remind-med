@@ -235,6 +235,20 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `an answer is recorded even if Android says too early that the phone is unlocked`() {
+        isLocked = true
+        val ringing = ringFor("-1: Iron")
+        tap("Taken")
+        sayUnlockedTooEarly()
+        idleFor(seconds = 1)
+        see("Iron")
+        isLocked = false
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+    }
+
+    @Test
     fun `an answer is forgotten when unlocking is cancelled`() {
         isLocked = true
         val ringing = ringFor("-1: Iron")

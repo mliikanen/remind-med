@@ -10,6 +10,9 @@ import com.mikonoma.remindmed.during
 import com.mikonoma.remindmed.reminder.Answer
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.Phase
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import org.fuusio.kide.presentation.Action
 import org.fuusio.kide.presentation.PresentationProcessor
 import org.fuusio.kide.presentation.SideEffect
@@ -53,13 +56,25 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
         observe("reminder", reminders.reminder) { reminder -> reduce { copy(reminder = reminder) } }
     }
 
-    override suspend fun map(intent: RingingIntent): Action<RingingState, RingingEffect> = when (intent) {
-        is RingingIntent.AnswerDoses ->
-            if (lock.isLocked()) composite(reduce { copy(pending = intent) }, sideEffect { RingingEffect.AskToUnlock }) else record(intent)
+    override suspend fun map(intent: RingingIntent): Action<RingingState, RingingEffect>? = when (intent) {
+        is RingingIntent.AnswerDoses -> {
+            stopObserving(UNLOCKING)
+            if (lock.isLocked()) {
+                composite(reduce { copy(pending = intent) }, sideEffect { RingingEffect.AskToUnlock })
+            } else {
+                async { reminders.answer(intent.doses, intent.answer) }
+            }
+        }
 
-        RingingIntent.Unlocked -> recordPending()
+        RingingIntent.Unlocked -> {
+            recordOnceUnlocked()
+            null
+        }
 
-        RingingIntent.UnlockCancelled -> reduce { copy(pending = null) }
+        RingingIntent.UnlockCancelled -> {
+            stopObserving(UNLOCKING)
+            reduce { copy(pending = null) }
+        }
 
         is RingingIntent.Snooze -> {
             val choice = state.choosing
@@ -67,11 +82,24 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
         }
     }
 
-    private fun recordPending(): Action<RingingState, RingingEffect> {
-        val pending = state.pending
-        val forget = reduce<RingingState> { copy(pending = null) }
-        return if (pending == null || lock.isLocked()) forget else composite(record(pending), forget)
+    /**
+     * Android can say that the phone is unlocked a moment before it is, above all after a restart. Snoozing and cancelling go on working
+     * meanwhile. If the phone stays locked, the answer is forgotten.
+     */
+    private fun recordOnceUnlocked() {
+        val unlocking = flow {
+            emit(withTimeoutOrNull(UNLOCKING_TAKES_MS) { while (lock.isLocked()) delay(CHECK_EVERY_MS) } != null)
+        }
+        observe(UNLOCKING, unlocking) { isUnlocked ->
+            val pending = state.pending
+            if (isUnlocked && pending != null) reminders.answer(pending.doses, pending.answer)
+            reduce { copy(pending = null) }
+        }
     }
 
-    private fun record(chosen: RingingIntent.AnswerDoses): Action<RingingState, RingingEffect> = async { reminders.answer(chosen.doses, chosen.answer) }
+    private companion object {
+        const val UNLOCKING = "unlocking"
+        const val UNLOCKING_TAKES_MS = 5_000L
+        const val CHECK_EVERY_MS = 100L
+    }
 }

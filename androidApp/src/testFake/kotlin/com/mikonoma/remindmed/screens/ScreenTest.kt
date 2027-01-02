@@ -106,6 +106,12 @@ abstract class ScreenTest {
     /** The phone is unlocked while the screen that asked for it is being replaced, so Android has no one to tell. */
     protected fun unlockUnnoticed() = KeyguardOfPhone.reset()
 
+    /** As after a restart, when Android still has work to do before the phone counts as unlocked. */
+    protected fun sayUnlockedTooEarly() {
+        compose.waitForIdle()
+        KeyguardOfPhone.tell { onDismissSucceeded() }
+    }
+
     /** The user goes back from the PIN. */
     protected fun cancelUnlocking() {
         compose.waitForIdle()
