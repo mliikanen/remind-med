@@ -12,7 +12,7 @@
 
 ## 3. Whole change
 
-- [ ] 3.1 Run the checks in `docs/change-workflow.md` and the Maestro area `snooze`, and verify that they pass
+- [x] 3.1 Run the checks in `docs/change-workflow.md` and the Maestro area `snooze`, and verify that they pass
 
 ## Workflow follow-up
 

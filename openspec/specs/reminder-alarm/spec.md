@@ -69,7 +69,7 @@ A reminder that is neither answered nor snoozed SHALL ring for 5 minutes, pause 
 - **THEN** only the unanswered med is asked for
 
 ### Requirement: Overlapping reminders ring as one
-When a reminder comes due while an earlier one is unanswered, the system SHALL ring them as one reminder listing every unanswered med, except those held back by a med that is taken on its own (see `reminder-grouping`).
+When a reminder comes due while an earlier one is unanswered, the system SHALL ring them as one reminder listing every unanswered med, except those held back by a med that is taken on its own (see `reminder-grouping`). During a snooze they SHALL ring when it ends (see `reminder-snooze`).
 
 #### Scenario: Different meds
 - **WHEN** a reminder for med B comes due while med A from an earlier reminder is unanswered
