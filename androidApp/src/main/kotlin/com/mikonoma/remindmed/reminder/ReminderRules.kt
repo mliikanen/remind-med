@@ -45,9 +45,9 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return Outcome(settled, listOfNotNull(settled.nextChange(now), settled.waiting.until, nextDose?.rings?.at(zone)).minOrNull())
     }
 
-    /** Records [answer] for those of [doses] that take one. Call [reconcile] afterwards. */
-    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant, zone: ZoneId): AlarmState =
-        state.withDoses(state.doses.map { if (it.id in doses) it.answered(answer, at, zone) else it }, at, zone)
+    /** Records [answer], which the user gave [at] that time, for those of [doses] without a later one. Call [reconcile] afterwards. */
+    fun answer(state: AlarmState, doses: Set<DoseId>, answer: Answer, at: Instant, zone: ZoneId, now: Instant = at): AlarmState =
+        state.withDoses(state.doses.map { if (it.id in doses) it.answered(answer, at, zone) else it }, now, zone)
 
     /**
      * Records what was answered on other phones. Of two answers the later counts. A dose that isn't due here yet may have been answered in

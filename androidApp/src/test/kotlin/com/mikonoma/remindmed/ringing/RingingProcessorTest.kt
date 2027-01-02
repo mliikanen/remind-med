@@ -7,6 +7,7 @@ import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.DAY
 import com.mikonoma.remindmed.TestApp.Companion.dose
 import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseStatus
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.Timing
@@ -167,7 +168,7 @@ class RingingProcessorTest {
         processor.dispatch(iron)
         processor.dispatch(RingingIntent.Unlocked)
         app.moveTo(DAY.atTime(8, 0, 1).toInstant(ZoneOffset.UTC))
-        assertEquals(iron, processor.state.pending)
+        assertEquals(iron.doses, processor.state.pending?.doses)
         assertEquals(DoseStatus.UNANSWERED, statusOfIron())
         isLocked = false
         app.moveTo(DAY.atTime(8, 0, 2).toInstant(ZoneOffset.UTC))
@@ -282,6 +283,56 @@ class RingingProcessorTest {
         assertEquals(Phase.Idle, processor.state.phase)
         assertNull(processor.state.choosing)
     }
+
+    @Test
+    fun `an answer counts from when it was chosen, not from the unlocking`() {
+        chooseThenUnlock {}
+        assertEquals(DoseStatus.TAKEN to at("08:02"), answerOfIron())
+    }
+
+    @Test
+    fun `while the phone is being unlocked, only an answer chosen later on another phone counts`() {
+        chooseThenUnlock { app.engine.edit { state, now, zone -> takeIn(state, listOf(skippedElsewhere("08:01")), now, zone) } }
+        assertEquals(DoseStatus.TAKEN to at("08:02"), answerOfIron())
+    }
+
+    @Test
+    fun `an answer chosen on another phone after the one that waits for unlocking counts`() {
+        chooseThenUnlock { app.engine.edit { state, now, zone -> takeIn(state, listOf(skippedElsewhere("08:03")), now, zone) } }
+        assertEquals(DoseStatus.SKIPPED to at("08:03"), answerOfIron())
+    }
+
+    @Test
+    fun `taking or skipping all leaves what was answered before`() {
+        for ((one, rest) in listOf(Answer.SKIPPED to Answer.TAKEN, Answer.TAKEN to Answer.SKIPPED)) {
+            val meds = listOf("A $one", "B $one", "C $one")
+            meds.forEach { app.add(it, "08:00") }
+            app.moveTo("08:00")
+            val processor = RingingProcessor(app.reminders) { false }
+            processor.dispatch(RingingIntent.AnswerDoses(setOf(dose(meds.first(), "08:00")), one))
+            assertEquals(meds.drop(1).toSet(), processor.state.reminder.meds?.map { it.name }?.toSet())
+            processor.dispatch(RingingIntent.AnswerDoses(processor.state.reminder.doses, rest))
+            val statuses = app.engine.state.value.doses.associate { it.id.med.value to it.status }
+            assertEquals(listOf(one.status, rest.status, rest.status), meds.map { statuses[it] })
+            assertEquals(Phase.Idle, processor.state.phase)
+        }
+    }
+
+    /** Takes iron at 08:02 on a locked phone, and unlocks it at 08:04. */
+    private fun chooseThenUnlock(meanwhile: () -> Unit) {
+        isLocked = true
+        processor
+        app.moveTo("08:02")
+        processor.dispatch(iron)
+        app.moveTo("08:04")
+        meanwhile()
+        isLocked = false
+        processor.dispatch(RingingIntent.Unlocked)
+    }
+
+    private fun skippedElsewhere(time: String) = Dose(dose("Iron", "08:00"), DoseStatus.SKIPPED, at(time))
+
+    private fun answerOfIron() = app.engine.state.value.doses.single { it.id == dose("Iron", "08:00") }.let { it.status to it.answeredAt }
 
     private fun at(time: String) = TestApp.DAY.atTime(LocalTime.parse(time)).toInstant(ZoneOffset.UTC)
 

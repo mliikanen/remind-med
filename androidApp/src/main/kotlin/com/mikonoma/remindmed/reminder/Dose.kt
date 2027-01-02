@@ -36,9 +36,9 @@ data class Dose(
 ) {
     val isUnanswered get() = status == DoseStatus.UNANSWERED
 
-    /** Only an unanswered or missed dose takes an answer: one already given stays. */
+    /** The answer that the user gave last counts, also if one from another phone got here before this one was recorded. */
     fun answered(answer: Answer, at: Instant, zone: ZoneId): Dose =
-        if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at, answeredZone = zone) else this
+        if (answeredAt == null || answeredAt < at) copy(status = answer.status, answeredAt = at, waitFrom = null, answeredZone = zone) else this
 
     /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
     fun combinedWith(other: Dose?): Dose = when {

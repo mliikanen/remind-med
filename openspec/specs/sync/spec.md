@@ -130,3 +130,14 @@ The account's service SHALL let a signed-in user read and change only their own 
 #### Scenario: Another user
 - **WHEN** a signed-in user's phone asks for another user's data
 - **THEN** the service refuses it
+
+### Requirement: An answer counts from when it was chosen
+The time of an answer SHALL be when the user chose it, by the clock of that phone, also if the phone had to be unlocked before the answer was recorded. That time SHALL decide also against an answer from another phone that arrives before the unlocking.
+
+#### Scenario: Skipped elsewhere before the choice
+- **WHEN** a dose is skipped on one phone at 20:01, and the user chooses to take it on a locked phone at 20:02 and unlocks that at 20:04
+- **THEN** the dose is taken on both, whether the other answer arrives before or after the unlocking
+
+#### Scenario: Skipped elsewhere during the unlocking
+- **WHEN** the user chooses to take a dose on a locked phone at 20:02, it is skipped on another phone at 20:03, and the first phone is unlocked at 20:04
+- **THEN** the dose is skipped on both, whether the other answer arrives before or after the unlocking
