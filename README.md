@@ -22,12 +22,24 @@ installed beside the released app, with data of its own:
 |---|---|---|---|
 | Released | `com.mikonoma.remindmed` | Remind Med | Green |
 | `production`, debug | `com.mikonoma.remindmed.debug` | Remind Med Debug | Orange |
-| `fake`, debug | `com.mikonoma.remindmed.fake.debug` | Remind Med Fake | Purple |
+| `fake`, release | `com.mikonoma.remindmed.fake` | Remind Med Fake | Purple |
+| `fake`, debug | `com.mikonoma.remindmed.fake.debug` | Remind Med Fake Debug | Purple |
 
-Before running Maestro, install the `fake` app on an emulator:
+Maestro's flows need an emulator with the `fake` release, which is signed with the debug key:
 
 ```
-./gradlew :androidApp:installFakeDebug
+maestro/emulator.sh                          # makes the emulator the first time, and stays running
+./gradlew :androidApp:installFakeRelease     # in another terminal
+maestro/run.sh --all
+```
+
+One flow runs on the real app, shrunk like the release. It scans a label with the emulator's camera, and opens Google's sign-in without
+signing in:
+
+```
+cp -n .github/ci/google-services.placeholder.json androidApp/src/production/google-services.json   # unless you have the real one
+./gradlew :androidApp:installProductionDebug -PshrinkDebug
+maestro/run.sh real
 ```
 
 ## Changes and releases

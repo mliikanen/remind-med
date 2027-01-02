@@ -15,6 +15,8 @@ coroutines = "1.11.0"
 kide = "2.5.1"
 kotlinx-serialization = "1.13.0"
 mlkit-genai-prompt = "1.0.0"
+# Only a minimum: the apps have the one that Firebase brings (androidApp/build.gradle.kts).
+guava = "33.6.0-android"
 mlkit-text = "16.0.1"
 sqldelight = "2.4.1"
 composeBom = "2026.12.00"
@@ -41,6 +43,7 @@ firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 kotlinx-coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 androidx-work = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }

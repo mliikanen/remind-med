@@ -1,5 +1,5 @@
 # A new phone gets the other phone's meds when it signs in, and a med that is added later. Signing out removes them.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

@@ -1,5 +1,5 @@
 # The phone rings, and goes quiet when the dose is taken on another phone. Maestro counts a timeout from the last tap or key.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs Maestro flows by area on a running emulator with the `fake` flavor's debug app installed (see ../README.md).
+# Runs Maestro flows by area on a running emulator with the `fake` flavor's release installed (see ../README.md).
 #   run.sh launch          one area        run.sh launch alarm    several        run.sh --all    every area
 # An area is manifests/<area>.yaml (the flows of <area>/ in order), <area>/run.sh (steps that need adb), or both.
 # With several devices connected, choose one with ANDROID_SERIAL.
@@ -8,11 +8,13 @@ cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 
 AREAS="launch notes scan sync grouping alarm snooze readiness recovery"
+# Needs another app and the label in front of the camera, so it isn't part of --all (docs/test-strategy.md).
+EXTRA="real"
 
-usage() { echo "usage: run.sh <area>... | --all   (areas: $AREAS)"; exit 2; }
+usage() { echo "usage: run.sh <area>... | --all   (areas: $AREAS; by itself: $EXTRA)"; exit 2; }
 [ $# -gt 0 ] || usage
 if [ "$1" = "--all" ]; then read -ra areas <<< "$AREAS"; else areas=("$@"); fi
-for area in "${areas[@]}"; do [[ " $AREAS " == *" $area "* ]] || { echo "unknown area: $area"; usage; }; done
+for area in "${areas[@]}"; do [[ " $AREAS $EXTRA " == *" $area "* ]] || { echo "unknown area: $area"; usage; }; done
 
 if [ -z "${ANDROID_SERIAL:-}" ]; then
   ANDROID_SERIAL="$(adb devices | awk '$2 == "device" && /^emulator-/ { print $1; exit }')"

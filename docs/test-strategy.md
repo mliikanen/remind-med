@@ -14,7 +14,8 @@ repeats them, without a whole way through the app or anything of a real Android,
 | `noteparser` tests | The engines' requests and replies, the checks on their answers, and the saved eval results | `./gradlew :noteparser:test` |
 | Firestore tests | The access rules, and the app's use of Firestore: `FirestoreCloudTest` runs the same `CloudTest` as the `FakeCloud` of the other tests. In Firebase's emulators, which need Java and the Firebase CLI | `scripts/test-firestore.sh` |
 | Evals | How well a real model reads notes. By hand, with a key (`docs/adding-an-engine.md`) | `./gradlew :noteparser:eval --engine=<id> --model=<id>` |
-| Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` app | `maestro/run.sh <area>` |
+| Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` release, which R8 has shrunk like the real one | `maestro/run.sh <area>` |
+| The flow of the real app | That the real app works when R8 has shrunk it, with the phone's camera app, ML Kit and Google's sign-in window. Without an account (`README.md`) | `maestro/run.sh real` |
 | `adb` scripts beside the flows | Restart, process kill, update, force stop, clock and time zone, denied permissions | `maestro/run.sh <area>` |
 | By hand on the Pixel | Real sound, overnight idle, physical buttons, real labels, signing in with Google | `docs/pixel-checklist.md` |
 

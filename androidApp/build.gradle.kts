@@ -52,6 +52,8 @@ android {
         create("fake") {
             dimension = "environment"
             applicationIdSuffix = ".fake"
+            // Its release runs on the emulator too.
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
     }
     // With the flavor's suffix, every kind of app can be installed beside the released one and never touches its data.
@@ -61,6 +63,16 @@ android {
     // and the emulator on a computer has the other.
     buildTypes.getByName("release") { ndk { abiFilters += "arm64-v8a" } }
     buildTypes.getByName("debug") { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
+
+    // R8 leaves out what isn't used and renames the rest. Unit tests run on code that it hasn't touched, but Maestro's flows on the fake
+    // release. `-PshrinkDebug` makes the real app in the same way without the release's key, to try on a phone (docs/pixel-checklist.md).
+    val shrunk = listOfNotNull("release", "debug".takeIf { providers.gradleProperty("shrinkDebug").isPresent })
+    shrunk.map(buildTypes::getByName).forEach {
+        it.isDebuggable = false
+        it.isMinifyEnabled = true
+        it.isShrinkResources = true
+        it.proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+    }
 
     lint {
         warningsAsErrors = true
@@ -106,7 +118,7 @@ run {
             if (!isSigningConfigured) throw GradleException("Missing $keystorePropertiesPath: release signing is not configured. See docs/distribution.md.")
         }
     }
-    tasks.matching { it.name.matches(Regex("package(Production|Fake)Release(Bundle)?")) }.configureEach { dependsOn(checkReleaseSigning) }
+    tasks.matching { it.name.matches(Regex("packageProductionRelease(Bundle)?")) }.configureEach { dependsOn(checkReleaseSigning) }
 }
 
 /** Fails if a release would contain Kide's debug server (docs/debugging.md), what lets any app pass App Check, or the page for evals. */
@@ -138,7 +150,62 @@ abstract class CheckReleaseContents : DefaultTask() {
     }
 }
 
+/**
+ * Fails if a library has different versions in different kinds of app, or in their unit tests. Gradle chooses them for each kind by itself,
+ * so without this the tests could run on other versions than the release has. A library that only some of them have is fine.
+ */
+abstract class CheckSameVersions : DefaultTask() {
+    /** For each kind of app, its libraries and their versions. */
+    @get:Input
+    abstract val versions: MapProperty<String, Map<String, String>>
+
+    @TaskAction
+    fun check() {
+        val kinds = versions.get()
+        val libraries = kinds.values.flatMap { it.keys }.toSortedSet()
+        val different = libraries.associateWith { library ->
+            kinds.keys.filter { library in kinds.getValue(it) }.groupBy { kinds.getValue(it).getValue(library) }
+        }
+            .filterValues { it.size > 1 }
+            .map { (library, byVersion) -> "$library: " + byVersion.entries.joinToString { (version, names) -> "$version in ${names.joinToString(" and ")}" } }
+        if (different.isNotEmpty()) throw GradleException("Libraries with different versions:\n" + different.joinToString("\n"))
+    }
+}
+
+// The fake app and the unit tests follow the real app, also when a library is only in the real one but brings a newer version of something
+// in both.
+listOf("Debug", "Release").forEach { buildType ->
+    val real = "production${buildType}RuntimeClasspath"
+    val followers = setOf("fake${buildType}RuntimeClasspath", "fake${buildType}UnitTestRuntimeClasspath", "production${buildType}UnitTestRuntimeClasspath")
+    configurations.matching { it.name in followers }.configureEach { shouldResolveConsistentlyWith(configurations.getByName(real)) }
+}
+
+val checkSameVersions = tasks.register<CheckSameVersions>("checkSameVersions") {
+    group = "verification"
+    description = "Checks that every kind of app has the same versions of its libraries."
+}
+
 androidComponents {
+    // It is never distributed, so anyone can build it, as CI does.
+    onVariants(selector().withFlavor("environment" to "fake").withBuildType("release")) { variant ->
+        variant.signingConfig.from(android.signingConfigs.getByName("debug"))
+    }
+    onVariants { variant ->
+        (listOf(variant) + variant.nestedComponents).forEach { kind ->
+            val libraries = kind.runtimeConfiguration.incoming.resolutionResult.rootComponent.map { root ->
+                val found = mutableMapOf<String, String>()
+                val seen = mutableSetOf(root)
+                val waiting = ArrayDeque(listOf(root))
+                while (waiting.isNotEmpty()) {
+                    val component = waiting.removeFirst()
+                    (component.id as? ModuleComponentIdentifier)?.let { found["${it.group}:${it.module}"] = it.version }
+                    component.dependencies.filterIsInstance<ResolvedDependencyResult>().map { it.selected }.filterTo(waiting, seen::add)
+                }
+                found.toMap()
+            }
+            checkSameVersions.configure { versions.put(kind.name, libraries) }
+        }
+    }
     onVariants(selector().withBuildType("release")) { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val check = tasks.register<CheckReleaseContents>("check${name}Contents") {
@@ -199,6 +266,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.mlkit.text)
     implementation(libs.androidx.work)
+    // The real app has it from Firebase, and in it a class of WorkManager's that is otherwise in a small library of its own.
+    "fakeRuntimeOnly"(libs.guava)
     "productionImplementation"(platform(libs.firebase.bom))
     "productionImplementation"(libs.firebase.ai)
     "productionImplementation"(libs.firebase.appcheck.playintegrity)

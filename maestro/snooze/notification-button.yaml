@@ -1,5 +1,5 @@
 # While the phone is in use, the notification snoozes.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

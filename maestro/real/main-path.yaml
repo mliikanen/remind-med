@@ -1,0 +1,31 @@
+# The real app as R8 makes it: that it starts, and that what the fake app doesn't have is there and works together. The camera shows
+# real/label.jpg. It opens Google's and OpenRouter's sign-in, and signs in to neither.
+appId: com.mikonoma.remindmed.debug
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      notifications: allow
+- tapOn: "Add a med"
+# The phone's camera app, whose first use asks about locations.
+- tapOn: "Scan label"
+- runFlow:
+    when:
+      visible: "Remember photo locations?"
+    commands:
+      - tapOn: "NEXT"
+      - tapOn: "Don’t allow"
+- tapOn: "Shutter"
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "Name: Kefalex 500 mg"
+    timeout: 20000
+- assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan.*"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Next reminder: .*"
+    timeout: 5000
+- tapOn: "Account and settings"
+- tapOn: "Sign in with Google"
+# real/run.sh checks that Google's window opens.

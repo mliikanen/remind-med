@@ -1,5 +1,5 @@
 # The first time: connecting in the browser and choosing a model on the way, without losing what was entered. A note is kept as written.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

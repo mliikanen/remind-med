@@ -1,5 +1,5 @@
 # The need for notifications is explained before Android asks.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

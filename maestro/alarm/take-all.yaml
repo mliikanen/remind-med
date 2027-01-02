@@ -1,5 +1,5 @@
 # A reminder rings over the lock screen, and take all ends it.
-appId: com.mikonoma.remindmed.fake.debug
+appId: com.mikonoma.remindmed.fake
 ---
 - launchApp:
     clearState: true

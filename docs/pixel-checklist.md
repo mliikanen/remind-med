@@ -137,3 +137,20 @@ From `read-notes-with-firebase-ai`. In the settings, choose Google Gemini and **
 | 2 | The same in flight mode | It is read on the phone, because there was no connection | |
 | 3 | Signed out, with a connection | It is read on the phone | |
 | 4 | Signed in, with **Only on this phone** | It is read on the phone | |
+
+## Part 10: shrunk with R8
+
+From #34, before merging it, and again when Firebase, Google sign-in or Gemini gets a new version. Install Remind Med Debug with
+`./gradlew :androidApp:installProductionDebug -PshrinkDebug`. Use made-up notes and meds.
+
+Result, 2027-01-02, Pixel 11 Pro, version 21-074d896:
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 1 | Open the app over the one that isn't shrunk | The meds are there, and it is still signed in | Passed |
+| 2 | Sign out, and sign in again | The meds come back from the account | Passed |
+| 3 | Fill in from a note with Google Gemini, **Automatic** | It says "Read online" | Passed |
+| 4 | The same in flight mode | It is read on the phone | Passed |
+| 5 | Fill in from a note with OpenRouter | It is filled in | Passed |
+| 6 | Scan a label | The name and instructions are right | Passed |
+| 7 | Add a med for a minute or two ahead, and lock the phone | It rings, and a volume press snoozes it | Passed |
