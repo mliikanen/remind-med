@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
 
-AREAS="launch notes scan sync grouping alarm snooze readiness recovery"
+AREAS="launch notes scan sync grouping alarm snooze readiness restarts"
 # Needs another app and the label in front of the camera, so it isn't part of --all (docs/test-strategy.md).
 EXTRA="real"
 

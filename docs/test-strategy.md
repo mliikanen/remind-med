@@ -39,10 +39,10 @@ of its own. There are two ways to start it:
 
 - **The label `maestro` on a pull request** runs every area, and `real`. Commits pushed later don't run it again: remove the label and
   add it back.
-- **By hand**, with the areas to run: `gh workflow run maestro.yml --ref <branch> -f areas="alarm recovery"`, or
+- **By hand**, with the areas to run: `gh workflow run maestro.yml --ref <branch> -f areas="alarm restarts"`, or
   *Run workflow* on the Actions page.
 
-An area takes 3 to 7 minutes and `recovery` 12, after 5 minutes of building. When one fails, the run's page has its logs, screenshots and
+An area takes 3 to 7 minutes and `restarts` 12, after 5 minutes of building. When one fails, the run's page has its logs, screenshots and
 logcat as `failure-<area>`. It isn't a required check.
 
 GitHub's machines have no graphics card, and can be slow. Two things to know when writing flows:

@@ -21,7 +21,7 @@ of it too (`test-strategy.md`, "Maestro in CI"):
 | Firebase, `google-services` | `maestro/run.sh real`, and part 10 on the Pixel |
 | Google sign-in (`credentials`, `googleid`) | `maestro/run.sh real`, and check 2 of part 10 on the Pixel |
 | WorkManager | `maestro/run.sh sync`, and check 2 of part 10 on the Pixel |
-| SQLDelight | `maestro/run.sh launch sync recovery` |
+| SQLDelight | `maestro/run.sh launch sync restarts` |
 | `kotlinx-serialization` | `maestro/run.sh notes sync` |
 | Kide, Compose, `activity`, `core`, coroutines | `maestro/run.sh --all` |
 | The App Distribution plugin | Nothing can be run before. See that the next release works |
