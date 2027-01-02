@@ -66,6 +66,7 @@ private fun Problem(problem: SignInProblem) = Text(
             SignInProblem.FAILED -> R.string.sign_in_failed
             SignInProblem.UNREACHABLE -> R.string.sign_in_unreachable
             SignInProblem.OTHER_ACCOUNT -> R.string.sign_in_other_account
+            SignInProblem.NEEDS_UPDATE -> R.string.needs_update
         },
     ),
     color = MaterialTheme.colorScheme.error,

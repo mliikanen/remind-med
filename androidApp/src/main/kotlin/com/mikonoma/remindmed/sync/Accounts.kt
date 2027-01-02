@@ -85,9 +85,13 @@ class Accounts(
         val member = store.membership
         when {
             member == null -> try {
-                val hasMeds = cloud.changes(user.id).meds.any { it.content != null }
+                val inAccount = cloud.changes(user.id)
                 val membership = Membership(user.id, now().local(zone()))
-                if (hasMeds && engine.state.value.schedules.isNotEmpty()) {
+                val isPhoneEmpty = engine.state.value.schedules.isEmpty()
+                if (!isPhoneEmpty && inAccount.hasUnreadable) {
+                    account.signOut()
+                    status.show(SignInProblem.NEEDS_UPDATE)
+                } else if (!isPhoneEmpty && inAccount.meds.any { it.content != null }) {
                     store.membership = membership.copy(isChoosing = true)
                     askWhichToKeep()
                 } else {

@@ -65,6 +65,10 @@ When both the phone and the account have meds at sign-in, the system SHALL list 
 - **WHEN** the app is closed while it asks, and opened again
 - **THEN** it asks again, and reminders of the phone's own meds ring meanwhile
 
+#### Scenario: The account has something newer
+- **WHEN** the phone has meds, and the account has something that only a newer version of the app can read
+- **THEN** signing in ends, the system asks to update the app, and nothing is mixed
+
 ### Requirement: Signing out clears the phone
 Signing out SHALL end any ringing, cancel all reminders, and remove the meds, notes and answers from the phone, after the user confirms it. The account SHALL keep them.
 

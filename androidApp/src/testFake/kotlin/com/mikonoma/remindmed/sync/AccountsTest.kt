@@ -234,6 +234,17 @@ class AccountsTest {
     }
 
     @Test
+    fun `what the account has that this version can't read is never mixed with the phone's meds`() {
+        app.add("Iron", "08:00")
+        cloud.hasUnreadable = true
+        app.signIn()
+        assertEquals(AccountState.SignedOut(SignInProblem.NEEDS_UPDATE), app.accounts.state.value)
+        assertNull(app.user.value)
+        assertEquals(emptyList(), runBlocking { other.changes(ANNA.id) }.meds)
+        assertEquals(listOf("Iron"), app.medNames)
+    }
+
+    @Test
     fun `another account can't take over the meds of this one`() {
         app.add("Iron", "08:00")
         app.signIn()

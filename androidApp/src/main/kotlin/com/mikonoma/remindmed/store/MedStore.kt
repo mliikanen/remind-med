@@ -94,9 +94,15 @@ class MedStore(driver: SqlDriver) {
             .executeAsList().toMap()
         val meds = meds(state.schedules).associateBy { it.id }
         val current = state.doses.map { it.id }.filter { it.med in meds }.associateWith { dose ->
-            val med = meds.getValue(dose.med)
-            DoseDetails(med.name, med.amounts[dose.planned.toLocalTime()].orEmpty())
+            meds.getValue(dose.med).detailsAt(dose)
         }
         current + kept
     }
+
+    /** The same for one [dose], however old. Null if it wasn't kept and the med is gone. */
+    fun detailsOf(dose: DoseId, schedules: List<Schedule>): DoseDetails? =
+        queries.selectDetailsOf(dose.med.value, dose.planned.toString(), ::DoseDetails).executeAsOneOrNull()
+            ?: meds(schedules.filter { it.med == dose.med }).singleOrNull()?.detailsAt(dose)
 }
+
+private fun Med.detailsAt(dose: DoseId) = DoseDetails(name, amounts[dose.planned.toLocalTime()].orEmpty())

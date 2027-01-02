@@ -37,7 +37,14 @@ data class Dose(
     fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
 
     /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
-    fun combinedWith(other: Dose?): Dose = if (other != null && givesWayTo(other)) other.copy(rings = rings) else this
+    fun combinedWith(other: Dose?): Dose = when {
+        other == null || !givesWayTo(other) -> this
+
+        // The same answer again, which doesn't know that this phone's clock was moved back.
+        other.status == status && other.answeredAt == answeredAt && other.waitAfter == waitAfter -> this
+
+        else -> other.copy(rings = rings)
+    }
 
     /** When the wait after it ends or ended. */
     val waitEnd: Instant? get() = if (status == DoseStatus.TAKEN && waitAfter != null) (waitFrom ?: answeredAt)?.plus(waitAfter) else null

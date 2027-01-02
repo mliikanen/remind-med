@@ -36,7 +36,14 @@ sealed interface AccountState {
     ) : AccountState
 }
 
-enum class SignInProblem { FAILED, UNREACHABLE, OTHER_ACCOUNT }
+enum class SignInProblem {
+    FAILED,
+    UNREACHABLE,
+    OTHER_ACCOUNT,
+
+    /** The account has something that only a newer version of the app can read, so the user can't be asked which meds to keep. */
+    NEEDS_UPDATE,
+}
 
 /** What the screens show of the account: what is stored, and what the user is doing. */
 class AccountStatus(

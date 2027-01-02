@@ -526,6 +526,24 @@ class SyncTest {
     }
 
     @Test
+    fun `getting the same answer again doesn't lengthen a wait after the clock moved back`() {
+        a.save(IRON, "08:00", wait = Duration.ofMinutes(30))
+        a.save(ZINC, "08:10")
+        a.signIn()
+        moveTo("08:00")
+        now = at("09:00")
+        a.engine.answer(setOf(dose(IRON, "08:00")), Answer.TAKEN)
+        a.sync()
+        moveTo("08:20")
+        assertEquals(at("08:50"), a.engine.state.value.waiting.until)
+        moveTo("08:51")
+        assertIs<Phase.Ringing>(a.phase)
+        a.store.membership = checkNotNull(a.store.membership).copy(seen = Seen())
+        a.sync()
+        assertIs<Phase.Ringing>(a.phase)
+    }
+
+    @Test
     fun `the phone is up to date only after everything was read and sent`() {
         bothHaveIron()
         now = at("07:00")

@@ -2,7 +2,6 @@ package com.mikonoma.remindmed.sync
 
 import com.mikonoma.remindmed.MedEditor
 import com.mikonoma.remindmed.alarm.ReminderEngine
-import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.SyncStore
@@ -129,7 +128,7 @@ class Sync(
     /** Null if it isn't on record any more, which happens when it came due only because the clock was wrong. */
     private fun dose(unsent: Unsent): SharedDose? {
         val dose = store.dose(DoseId(unsent.med, unsent.planned ?: return null))?.takeIf { !it.isUnanswered } ?: return null
-        val details = meds.detailsOf(AlarmState(engine.state.value.schedules, listOf(dose)))[dose.id] ?: return null
+        val details = meds.detailsOf(dose.id, engine.state.value.schedules) ?: return null
         return SharedDose(dose, details)
     }
 }
