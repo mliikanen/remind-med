@@ -16,10 +16,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikonoma.remindmed.R
 import com.mikonoma.remindmed.ReminderView
+import com.mikonoma.remindmed.SnoozeChoice
 import com.mikonoma.remindmed.reminder.Phase
 
 @Composable
-fun RingingScreen(reminder: ReminderView, onAnswer: OnAnswer, onSnooze: () -> Unit) {
+fun RingingScreen(reminder: ReminderView, choosing: SnoozeChoice?, onAnswer: OnAnswer, onSnooze: OnSnooze) {
+    if (choosing != null) SnoozeDialog(choosing, onSnooze)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             // The meds scroll, so that snooze stays in reach however many there are.
@@ -28,7 +30,7 @@ fun RingingScreen(reminder: ReminderView, onAnswer: OnAnswer, onSnooze: () -> Un
                 ReminderStatus(reminder)
                 DueMeds(reminder, onAnswer)
             }
-            SnoozeButton(reminder, onSnooze)
+            SnoozeButtons(reminder.snoozeStep, onSnooze)
             // During a call the buttons are the call's.
             if (reminder.phase != Phase.Held) {
                 Text(

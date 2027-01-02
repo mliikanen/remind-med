@@ -18,6 +18,7 @@ import com.mikonoma.remindmed.ReminderView
 import com.mikonoma.remindmed.graph
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.isRingingOrHeld
+import com.mikonoma.remindmed.ui.lengthText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -129,8 +130,7 @@ class RingingService : Service() {
     private fun notification(reminder: ReminderView): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, RingingActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val snooze = PendingIntent.getBroadcast(this, 0, Intent(this, SnoozeReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val minutes = reminder.snoozeStep.toMinutes().toInt()
-        val snoozeText = resources.getQuantityString(R.plurals.snooze, minutes, minutes)
+        val snoozeText = getString(R.string.snooze_for, resources.lengthText(reminder.snoozeStep))
         val isHeld = phase == Phase.Held
         return Notification.Builder(this, REMINDER_CHANNEL)
             .setSmallIcon(R.drawable.ic_pill)

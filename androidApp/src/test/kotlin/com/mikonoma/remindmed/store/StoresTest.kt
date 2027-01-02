@@ -90,7 +90,7 @@ class StoresTest {
                 Phase.Idle,
                 Phase.Ringing(moment),
                 Phase.Paused(moment),
-                Phase.Snoozed(moment, 3, moment.minusSeconds(1800), setOf(id, id.copy(med = MedId("a b")))),
+                Phase.Snoozed(moment, Duration.ofMinutes(30), moment.minusSeconds(1800), setOf(id, id.copy(med = MedId("a b")))),
                 Phase.Held,
             )
         for (phase in phases) {
@@ -281,6 +281,7 @@ class SyncMigrationTest {
             "DROP TABLE deletedMed",
             "DROP TABLE newerMed",
             "ALTER TABLE dose DROP COLUMN waitFrom",
+            *BEFORE_LENGTHS,
             "ALTER TABLE phase DROP COLUMN heldSince",
             "ALTER TABLE phase DROP COLUMN snoozed",
             "PRAGMA user_version = 2",
@@ -305,23 +306,36 @@ class CallMigrationTest {
         val databases = Databases(folder.root)
         val saved = AlarmState(doses = listOf(Dose(DoseId(MedId("m1"), DAY.atTime(EVENING)))), phase = Phase.Ringing(Instant.ofEpochMilli(5)))
         databases.alarms { it.save(saved) }
-        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN heldSince", "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 5")
+        databases.sql(
+            "alarm.db",
+            *BEFORE_LENGTHS,
+            "ALTER TABLE phase DROP COLUMN heldSince",
+            "ALTER TABLE phase DROP COLUMN snoozed",
+            "PRAGMA user_version = 5",
+        )
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
     }
 }
+
+/** Turns the length of a snooze back into presses of 10 minutes. */
+private val BEFORE_LENGTHS = arrayOf("UPDATE phase SET length = length / 600000", "ALTER TABLE phase RENAME COLUMN length TO presses")
 
 class SnoozeMigrationTest {
     @get:Rule
     val folder = TemporaryFolder()
 
     @Test
-    fun `a running snooze from before its doses were saved is for everything unanswered`() {
+    fun `a running snooze from before its doses were saved is for everything unanswered, and as long as its presses`() {
         val databases = Databases(folder.root)
         val id = DoseId(MedId("m1"), DAY.atTime(EVENING))
         val taken = Dose(id.copy(med = MedId("m2")), DoseStatus.TAKEN, Instant.ofEpochMilli(3))
-        val saved = AlarmState(doses = listOf(Dose(id), taken), phase = Phase.Snoozed(Instant.ofEpochMilli(9), 1, Instant.ofEpochMilli(5), setOf(id)))
+        val saved =
+            AlarmState(
+                doses = listOf(Dose(id), taken),
+                phase = Phase.Snoozed(Instant.ofEpochMilli(9), Duration.ofMinutes(20), Instant.ofEpochMilli(5), setOf(id)),
+            )
         databases.alarms { it.save(saved) }
-        databases.sql("alarm.db", "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 6")
+        databases.sql("alarm.db", *BEFORE_LENGTHS, "ALTER TABLE phase DROP COLUMN snoozed", "PRAGMA user_version = 6")
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
     }
 }

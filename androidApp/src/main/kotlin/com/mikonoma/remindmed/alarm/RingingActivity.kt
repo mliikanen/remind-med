@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mikonoma.remindmed.SnoozeIntent
 import com.mikonoma.remindmed.graph
 import com.mikonoma.remindmed.reminder.Phase
 import com.mikonoma.remindmed.reminder.SNOOZE_WINDOW
@@ -54,8 +55,9 @@ class RingingActivity : ComponentActivity() {
         enableEdgeToEdge()
         mustAskAgain = processor.states.value.pending != null
         scope.launch {
-            processor.states.map { it.phase }.distinctUntilChanged().collectLatest { phase ->
+            processor.states.map { it.phase to (it.choosing != null) }.distinctUntilChanged().collectLatest { (phase, isChoosing) ->
                 keepScreenOn(phase != Phase.Held)
+                if (isChoosing) return@collectLatest
                 when (phase) {
                     is Phase.Ringing, Phase.Held -> return@collectLatest
                     is Phase.Snoozed -> confirmSnooze()
@@ -76,8 +78,9 @@ class RingingActivity : ComponentActivity() {
             RemindMedTheme {
                 RingingScreen(
                     state.reminder,
+                    state.choosing,
                     onAnswer = { doses, answer -> processor.dispatch(RingingIntent.AnswerDoses(doses, answer)) },
-                    onSnooze = { processor.dispatch(RingingIntent.Snooze) },
+                    onSnooze = { processor.dispatch(RingingIntent.Snooze(it)) },
                 )
             }
         }
@@ -124,7 +127,7 @@ class RingingActivity : ComponentActivity() {
     // During a call they change its volume.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (!snoozes(keyCode)) return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) processor.dispatch(RingingIntent.Snooze)
+        if (event.repeatCount == 0) processor.dispatch(RingingIntent.Snooze(SnoozeIntent.Press))
         return true
     }
 

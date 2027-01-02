@@ -1,0 +1,3 @@
+-- Each press was 10 minutes.
+ALTER TABLE phase RENAME COLUMN presses TO length;
+UPDATE phase SET length = length * 600000;

@@ -2,6 +2,8 @@ package com.mikonoma.remindmed.today
 
 import com.mikonoma.remindmed.Phone
 import com.mikonoma.remindmed.Problem
+import com.mikonoma.remindmed.SnoozeChoice
+import com.mikonoma.remindmed.SnoozeIntent
 import com.mikonoma.remindmed.TestApp
 import com.mikonoma.remindmed.TestApp.Companion.DAY
 import com.mikonoma.remindmed.TestApp.Companion.dose
@@ -82,7 +84,7 @@ class TodayProcessorTest {
         app.isInCall = true
         app.moveTo("08:00")
         assertEquals(Phase.Held, processor.state.reminder.phase)
-        processor.dispatch(TodayIntent.Snooze)
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
         processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Iron", "08:00")), Answer.TAKEN))
         assertTrue(processor.state.reminder.doses.isEmpty())
@@ -93,7 +95,7 @@ class TodayProcessorTest {
         app.add("Iron", "08:00")
         app.add("Zinc", "08:31")
         app.moveTo("08:25")
-        processor.dispatch(TodayIntent.Snooze)
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
         app.moveTo("08:31")
         assertEquals(listOf("Iron", "Zinc"), processor.state.reminder.meds?.map { it.name })
         processor.dispatch(TodayIntent.AnswerDoses(setOf(dose("Zinc", "08:31")), Answer.TAKEN))
@@ -106,8 +108,25 @@ class TodayProcessorTest {
         app.add("Iron", "08:00")
         app.moveTo("08:00")
         assertTrue(processor.state.reminder.canSnooze)
-        processor.dispatch(TodayIntent.Snooze)
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Press))
         assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+    }
+
+    @Test
+    fun `another length can be chosen`() {
+        app.add("Iron", "08:00")
+        app.moveTo("08:00")
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Choose))
+        assertEquals(SnoozeChoice(), processor.state.choosing)
+        assertIs<Phase.Snoozed>(processor.state.reminder.phase)
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.PickHours(0)))
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.PickMinutes(45)))
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Confirm))
+        assertNull(processor.state.choosing)
+        assertEquals(Duration.ofMinutes(45), assertIs<Phase.Snoozed>(processor.state.reminder.phase).length)
+        processor.dispatch(TodayIntent.Snooze(SnoozeIntent.Choose))
+        app.moveTo("08:45")
+        assertNull(processor.state.choosing)
     }
 
     @Test

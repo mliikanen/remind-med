@@ -43,8 +43,10 @@ private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
         wake(now)
     }
 
-    fun press(now: Instant) = apply {
-        outcome = Outcome(rules.snooze(state, now), null)
+    fun press(now: Instant) = snooze(now, null)
+
+    fun snooze(now: Instant, length: Duration?) = apply {
+        outcome = Outcome(rules.snooze(state, now, length), null)
         wake(now)
     }
 
@@ -184,6 +186,27 @@ class SnoozeTest {
         val phone = ringing()
         repeat(8) { phone.press(at("20:01") + Duration.ofSeconds(it.toLong())) }
         assertEquals(at("21:01:07"), phone.outcome.wakeAt)
+    }
+
+    @Test
+    fun `a chosen length counts from the choice, whatever was set before`() {
+        for (length in listOf<Long>(5, 30, 60, 150, 240)) {
+            assertEquals(at("20:01") + minutes(length), ringing().snooze(at("20:01"), minutes(length)).outcome.wakeAt)
+            assertEquals(at("20:05") + minutes(length), ringing().press(at("20:01")).snooze(at("20:05"), minutes(length)).outcome.wakeAt)
+        }
+    }
+
+    @Test
+    fun `a chosen length is at least 5 minutes and at most 4 hours`() {
+        assertEquals(at("20:05"), ringing().snooze(at("20:00"), Duration.ZERO).outcome.wakeAt)
+        assertEquals(at("00:00", DAY.plusDays(1)), ringing().snooze(at("20:00"), minutes(300)).outcome.wakeAt)
+    }
+
+    @Test
+    fun `a press adds to a chosen length, and never shortens it`() {
+        val press = at("20:00:02")
+        assertEquals(press + minutes(40), ringing().snooze(at("20:00"), minutes(30)).press(press).outcome.wakeAt)
+        assertEquals(press + minutes(120), ringing().snooze(at("20:00"), minutes(120)).press(press).outcome.wakeAt)
     }
 
     @Test
