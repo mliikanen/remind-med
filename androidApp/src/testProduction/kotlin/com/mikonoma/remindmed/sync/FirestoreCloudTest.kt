@@ -9,8 +9,13 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -22,6 +27,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 
 /** Against Firebase's emulators, with the real access rules. Skipped unless scripts/test-firestore.sh runs it. */
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +63,28 @@ class FirestoreCloudTest : CloudTest() {
             val all = cloud.changes(user)
             assertEquals(listOf(med()), all.meds)
             assertEquals(true, all.hasUnreadable)
+        }
+    }
+
+    @Test
+    fun `who follows from before it is online gets what the cache had, once the server confirms it`() = runBlocking {
+        val database = FirebaseFirestore.getInstance(app)
+        cloud.send(user, med())
+        val isCached = CompletableDeferred<Unit>()
+        // Another listener keeps the med in the cache.
+        val other = database.collection("users/$user/meds").whereGreaterThan("editedAt", 0).addSnapshotListener { all, _ ->
+            if (all != null && !all.isEmpty) isCached.complete(Unit)
+        }
+        try {
+            isCached.await()
+            database.disableNetwork().await()
+            val heard = async { cloud.follow(user).first() }
+            delay(300)
+            database.enableNetwork().await()
+            assertEquals(listOf(med()), withTimeout(20.seconds) { heard.await() }.meds)
+        } finally {
+            database.enableNetwork().await()
+            other.remove()
         }
     }
 

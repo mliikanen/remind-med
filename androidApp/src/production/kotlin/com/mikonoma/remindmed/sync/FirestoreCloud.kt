@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
@@ -37,11 +38,12 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
     }
 
     override fun follow(user: String, since: Seen): Flow<Changes> = callbackFlow {
+        // Also when the server only confirms what was in the cache, which isn't passed on before that.
         val registrations = listOf(
-            doses(user).changedAfter(since.doses).addSnapshotListener { snapshot, error ->
+            doses(user).changedAfter(since.doses).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 pass(snapshot, error) { all -> all.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
             },
-            meds(user).changedAfter(since.meds).addSnapshotListener { snapshot, error ->
+            meds(user).changedAfter(since.meds).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable) } }
             },
         )

@@ -28,6 +28,8 @@ data class Dose(
     val rings: LocalDateTime = id.planned,
     /** Set if it is taken on its own: how long other meds wait after it is taken. */
     val waitAfter: Duration? = null,
+    /** When that wait counts from, if it isn't [answeredAt]: the clock was moved back after the answer. */
+    val waitFrom: Instant? = null,
 ) {
     val isUnanswered get() = status == DoseStatus.UNANSWERED
 
@@ -35,7 +37,10 @@ data class Dose(
     fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
 
     /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
-    fun combinedWith(other: Dose?): Dose = if (other != null && givesWayTo(other)) copy(status = other.status, answeredAt = other.answeredAt) else this
+    fun combinedWith(other: Dose?): Dose = if (other != null && givesWayTo(other)) other.copy(rings = rings) else this
+
+    /** When the wait after it ends or ended. */
+    val waitEnd: Instant? get() = if (status == DoseStatus.TAKEN && waitAfter != null) (waitFrom ?: answeredAt)?.plus(waitAfter) else null
 
     fun givesWayTo(other: Dose): Boolean = other.answeredAt != null && (answeredAt == null || answeredAt <= other.answeredAt)
 

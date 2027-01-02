@@ -75,6 +75,7 @@ class AlarmStore(driver: SqlDriver) {
                     it.answeredAt?.toEpochMilli(),
                     it.rings.toString(),
                     it.waitAfter?.toMillis(),
+                    it.waitFrom?.toEpochMilli(),
                 )
             }
             savePhase(state.phase, state.missedReminders.toLong())
@@ -96,6 +97,7 @@ class AlarmStore(driver: SqlDriver) {
         for (med in before.keys + after.keys - received.meds) {
             val deletedAt = maxOf(at, before[med]?.editedAt?.plusMillis(1) ?: at)
             val editedAt = after[med]?.editedAt ?: deletedAt
+            if (med !in after) database.syncQueries.rememberDeleted(med.value, deletedAt.toEpochMilli())
             if (editedAt != before[med]?.editedAt) database.syncQueries.list(med.value, "", editedAt.toEpochMilli())
         }
         val answers = saved.doses.associate { it.id to (it.status to it.answeredAt) }
@@ -155,7 +157,7 @@ class AlarmStore(driver: SqlDriver) {
     }
 }
 
-internal fun toDose(med: String, planned: String, status: String, answeredAt: Long?, rings: String?, waitAfter: Long?): Dose {
+internal fun toDose(med: String, planned: String, status: String, answeredAt: Long?, rings: String?, waitAfter: Long?, waitFrom: Long?): Dose {
     val id = doseId(med, planned)
     return Dose(
         id,
@@ -163,6 +165,7 @@ internal fun toDose(med: String, planned: String, status: String, answeredAt: Lo
         answeredAt?.let(Instant::ofEpochMilli),
         rings?.let(LocalDateTime::parse) ?: id.planned,
         waitAfter?.let(Duration::ofMillis),
+        waitFrom?.let(Instant::ofEpochMilli),
     )
 }
 

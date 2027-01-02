@@ -25,6 +25,7 @@ CREATE TABLE dose (
     answeredAt INTEGER,
     rings TEXT,
     waitAfter INTEGER,
+    waitFrom INTEGER,
     PRIMARY KEY (med, planned)
 );
 
@@ -63,7 +64,7 @@ selectPlannedUntil:
 SELECT planned FROM dose WHERE med = ? AND planned <= :until;
 
 replaceDose:
-INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter) VALUES (?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO dose(med, planned, status, answeredAt, rings, waitAfter, waitFrom) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 deleteDose:
 DELETE FROM dose WHERE med = ? AND planned = ?;

@@ -1,0 +1,6 @@
+ALTER TABLE dose ADD COLUMN waitFrom INTEGER;
+
+CREATE TABLE deletedMed (
+    med TEXT NOT NULL PRIMARY KEY,
+    at INTEGER NOT NULL
+);

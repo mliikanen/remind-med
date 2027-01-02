@@ -44,6 +44,7 @@ class Sync(
         needsUpdate = changes.hasUnreadable
         takeIn(member.user, changes)
         send(member.user)
+        if (!changes.hasUnreadable) onUpToDate(member.user)
     }
 
     /**
@@ -73,17 +74,22 @@ class Sync(
     private suspend fun takeIn(user: String, changes: Changes) = storing.withLock {
         // The user may have signed out meanwhile.
         val member = member()?.takeIf { it.user == user } ?: return@withLock
+        changes.meds.filter { it.content == null }.forEach { store.rememberDeleted(it.id, it.editedAt) }
         edit { takeIn(changes.copy(meds = changes.meds.filterNot(::isDeletedLater)), member.since) }
         // What can't be read is asked for again each time, until the app is updated.
         val until = if (changes.hasUnreadable) Seen() else changes.until
-        store.membership = member.copy(seen = Seen(later(member.seen.meds, until.meds), later(member.seen.doses, until.doses)), upToDateAt = now())
+        store.membership = member.copy(seen = Seen(later(member.seen.meds, until.meds), later(member.seen.doses, until.doses)))
+    }
+
+    /** Everything was taken in and sent. */
+    private suspend fun onUpToDate(user: String) = storing.withLock {
+        member()?.takeIf { it.user == user }?.let { store.membership = it.copy(upToDateAt = now()) }
     }
 
     private fun later(one: Instant?, other: Instant?) = listOfNotNull(one, other).maxOrNull()
 
-    /** Whether this phone has deleted it since, which the account doesn't know yet. */
-    private fun isDeletedLater(med: SharedMed) = engine.state.value.schedules.none { it.med == med.id } &&
-        store.unsent().any { it.med == med.id && it.planned == null && it.at > med.editedAt }
+    /** Whether it was deleted since. Older versions can come from a read that began before that. */
+    private fun isDeletedLater(med: SharedMed) = store.deletedAt(med.id)?.let { it > med.editedAt } ?: false
 
     /**
      * Removes all meds and doses from this phone, and not from the account. If the app ends before the user is signed out, the next sync
@@ -101,7 +107,7 @@ class Sync(
             // Looked up one by one: signing out meanwhile ends this, and never looks like deleted meds.
             val next = storing.withLock {
                 if (member()?.user != user) return
-                store.unsent().firstOrNull { it.entry > last }?.let { Triple(it, med(it), dose(it)) }
+                store.unsentAfter(last)?.let { Triple(it, med(it), dose(it)) }
             } ?: return
             val (unsent, med, dose) = next
             last = unsent.entry

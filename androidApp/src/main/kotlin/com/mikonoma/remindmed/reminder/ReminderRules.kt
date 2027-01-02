@@ -21,7 +21,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
             schedules = state.schedules.map {
                 it.corrected(now.local(zone))
             },
-            doses = state.doses.filterNot { it.isFromWrongClock(now, zone) }.map { it.answeredBy(now) },
+            doses = state.doses.filterNot { it.isFromWrongClock(now, zone) }.map { it.waitingFrom(now) },
         )
         val current = corrected.withDueDoses(now, zone)
         val phase = if (current.asked.isEmpty()) Phase.Idle else current.phase.at(now)
@@ -152,5 +152,11 @@ class ReminderRules(private val timing: Timing = Timing()) {
 /** Whether another press still adds to this snooze. */
 fun Phase.Snoozed.acceptsPress(now: Instant): Boolean = now in lastPress..lastPress + SNOOZE_WINDOW
 
-/** After the clock was moved back, a wait counts from [now]: never longer than its full length, and not cut short by a small correction. */
-private fun Dose.answeredBy(now: Instant) = if (waitAfter != null && answeredAt != null && answeredAt > now) copy(answeredAt = now) else this
+/**
+ * After the clock was moved back, a wait counts from [now]: never longer than its full length, and not cut short by a small correction.
+ * The time of the answer stays, as phones compare it.
+ */
+private fun Dose.waitingFrom(now: Instant): Dose {
+    val from = waitFrom ?: answeredAt
+    return if (waitAfter != null && from != null && from > now) copy(waitFrom = now) else this
+}

@@ -476,6 +476,73 @@ class SyncTest {
     }
 
     @Test
+    fun `an older version that arrives late doesn't bring a deleted med back`() {
+        bothHaveIron()
+        val older = accounts.meds.toMap()
+        now = at("07:00")
+        a.editor.delete(IRON)
+        syncAll()
+        accounts.meds.putAll(older)
+        for (phone in listOf(a, b)) {
+            phone.store.membership = checkNotNull(phone.store.membership).copy(seen = Seen())
+            phone.restart()
+            phone.sync()
+            assertEquals(emptyMap(), phone.meds)
+        }
+    }
+
+    @Test
+    fun `an answer brings the wait that the med had on the phone where it was given`() {
+        bothHaveIron()
+        a.save(ZINC, "08:10")
+        syncAll()
+        moveTo("08:00")
+        a.save(IRON, "08:00", wait = Duration.ofMinutes(30))
+        now = at("08:05")
+        val taken = b.engine.state.value.doses.single {
+            it.id.med == IRON
+        }.copy(status = DoseStatus.TAKEN, answeredAt = now, waitAfter = Duration.ofMinutes(30))
+        b.editor.takeIn(Changes(doses = listOf(SharedDose(taken, DoseDetails("iron", "1 tablet")))), DAY.atTime(6, 0))
+        moveTo("08:10")
+        assertEquals(Phase.Idle, b.phase)
+        assertEquals(at("08:35"), b.engine.state.value.waiting.until)
+    }
+
+    @Test
+    fun `moving the clock back doesn't make an answer older`() {
+        a.save(IRON, "08:00", wait = Duration.ofMinutes(30))
+        listOf(a, b).forEach { it.signIn() }
+        syncAll()
+        moveTo("08:00")
+        now = at("08:04")
+        b.engine.answer(setOf(dose(IRON, "08:00")), Answer.TAKEN)
+        now = at("08:05")
+        a.engine.answer(setOf(dose(IRON, "08:00")), Answer.SKIPPED)
+        moveTo("08:03")
+        a.restart()
+        b.sync()
+        syncAll()
+        assertEquals(listOf(DoseStatus.SKIPPED, DoseStatus.SKIPPED), listOf(a, b).map { it.status(dose(IRON, "08:00")) })
+    }
+
+    @Test
+    fun `the phone is up to date only after everything was read and sent`() {
+        bothHaveIron()
+        now = at("07:00")
+        a.save(ZINC, "20:00")
+        a.cloud.onSend = { throw CloudException(UNREACHABLE) }
+        assertFailsWith<CloudException> { a.sync() }
+        assertEquals(at("06:00"), a.store.membership?.upToDateAt)
+        a.cloud.onSend = {}
+        a.cloud.hasUnreadable = true
+        a.sync()
+        assertEquals(at("06:00"), a.store.membership?.upToDateAt)
+        a.cloud.hasUnreadable = false
+        a.sync()
+        assertEquals(at("07:00"), a.store.membership?.upToDateAt)
+    }
+
+    @Test
     fun `the name and amount are those of the answer that counts`() {
         bothHaveIron()
         moveTo("08:00")
@@ -521,10 +588,10 @@ class SyncTest {
             if (isOffline) second.goOffline() else second.cloud.onSend = { awaitCancellation() }
             @OptIn(ExperimentalCoroutinesApi::class)
             val following = launch(UnconfinedTestDispatcher(testScheduler)) { second.sync.follow() }
-            second.goOnline()
             assertIs<Phase.Ringing>(second.phase)
             first.engine.answer(setOf(dose(med, "08:00")), Answer.TAKEN)
             first.sync()
+            second.goOnline()
             testScheduler.advanceUntilIdle()
             assertEquals(Phase.Idle, second.phase, "offline: $isOffline")
             following.cancel()

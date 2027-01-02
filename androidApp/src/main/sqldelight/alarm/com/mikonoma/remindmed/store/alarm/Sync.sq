@@ -19,6 +19,12 @@ CREATE TABLE membership (
     upToDateAt INTEGER
 );
 
+-- When each med was deleted, here or elsewhere. An older version of it can still arrive, and must not bring it back.
+CREATE TABLE deletedMed (
+    med TEXT NOT NULL PRIMARY KEY,
+    at INTEGER NOT NULL
+);
+
 -- Lists nothing while nobody is signed in.
 list:
 INSERT INTO unsent(med, planned, at) SELECT :med, :planned, :at FROM membership;
@@ -32,6 +38,9 @@ INSERT INTO unsent(med, planned, at) SELECT med, planned, 0 FROM dose WHERE stat
 selectUnsent:
 SELECT * FROM unsent ORDER BY entry;
 
+selectNextUnsent:
+SELECT * FROM unsent WHERE entry > ? ORDER BY entry LIMIT 1;
+
 countUnsent:
 SELECT count(*) FROM unsent;
 
@@ -40,6 +49,17 @@ DELETE FROM unsent WHERE entry = ?;
 
 deleteAllUnsent:
 DELETE FROM unsent;
+
+-- Remembers nothing while nobody is signed in.
+rememberDeleted:
+INSERT OR REPLACE INTO deletedMed(med, at)
+SELECT :med, max(:at, coalesce((SELECT at FROM deletedMed WHERE med = :med), 0)) FROM membership;
+
+selectDeletedAt:
+SELECT at FROM deletedMed WHERE med = ?;
+
+forgetDeleted:
+DELETE FROM deletedMed;
 
 selectMembership:
 SELECT * FROM membership;

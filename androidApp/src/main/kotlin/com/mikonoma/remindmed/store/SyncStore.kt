@@ -41,6 +41,7 @@ class SyncStore(driver: SqlDriver) {
             queries.transaction {
                 queries.deleteMembership()
                 queries.deleteAllUnsent()
+                queries.forgetDeleted()
             }
         } else {
             value.save()
@@ -57,13 +58,25 @@ class SyncStore(driver: SqlDriver) {
     fun startOver() = queries.transaction {
         membership?.copy(seen = Seen())?.save()
         queries.deleteAllUnsent()
+        queries.forgetDeleted()
     }
 
     val hasUnsent: Boolean get() = queries.countUnsent().executeAsOne() > 0
 
-    fun unsent(): List<Unsent> = queries.selectUnsent { entry, med, planned, at ->
+    fun unsent(): List<Unsent> = queries.selectUnsent(::toUnsent).executeAsList()
+
+    /** The first one listed after [entry]. */
+    fun unsentAfter(entry: Long): Unsent? = queries.selectNextUnsent(entry, ::toUnsent).executeAsOneOrNull()
+
+    private fun toUnsent(entry: Long, med: String, planned: String, at: Long) =
         Unsent(entry, MedId(med), planned.ifEmpty { null }?.let(LocalDateTime::parse), Instant.ofEpochMilli(at))
-    }.executeAsList()
+
+    /** When [med] was deleted last, on any phone. */
+    fun deletedAt(med: MedId): Instant? = queries.selectDeletedAt(med.value).executeAsOneOrNull()?.let(Instant::ofEpochMilli)
+
+    fun rememberDeleted(med: MedId, at: Instant) {
+        queries.rememberDeleted(med.value, at.toEpochMilli())
+    }
 
     /** Only this entry: if it has changed again meanwhile, there is a newer one. */
     fun remove(unsent: Unsent) {

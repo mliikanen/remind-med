@@ -270,6 +270,8 @@ class SyncMigrationTest {
             "ALTER TABLE schedule DROP COLUMN editedAt",
             "DROP TABLE unsent",
             "DROP TABLE membership",
+            "DROP TABLE deletedMed",
+            "ALTER TABLE dose DROP COLUMN waitFrom",
             "PRAGMA user_version = 2",
         )
         assertEquals(saved, databases.alarms { it.load(LocalDateTime.MIN) })
