@@ -35,10 +35,9 @@ data class Dose(
     fun answered(answer: Answer, at: Instant): Dose = if (isUnanswered || status == DoseStatus.MISSED) copy(status = answer.status, answeredAt = at) else this
 
     /** This dose with the answer of another phone, if that has one and it was given later. When both are as late, the other counts. */
-    fun combinedWith(other: Dose?): Dose {
-        val theirs = other?.answeredAt ?: return this
-        return if (answeredAt != null && answeredAt > theirs) this else copy(status = other.status, answeredAt = theirs)
-    }
+    fun combinedWith(other: Dose?): Dose = if (other != null && givesWayTo(other)) copy(status = other.status, answeredAt = other.answeredAt) else this
+
+    fun givesWayTo(other: Dose): Boolean = other.answeredAt != null && (answeredAt == null || answeredAt <= other.answeredAt)
 
     /** An answer given by the user is never replaced by missed. */
     fun missed(): Dose = if (isUnanswered) copy(status = DoseStatus.MISSED) else this

@@ -14,7 +14,8 @@ CREATE TABLE membership (
     user TEXT NOT NULL,
     since TEXT NOT NULL,
     isChoosing INTEGER NOT NULL,
-    seen INTEGER,
+    seenMeds INTEGER,
+    seenDoses INTEGER,
     upToDateAt INTEGER
 );
 
@@ -44,7 +45,7 @@ selectMembership:
 SELECT * FROM membership;
 
 replaceMembership:
-INSERT OR REPLACE INTO membership(id, user, since, isChoosing, seen, upToDateAt) VALUES (0, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO membership(id, user, since, isChoosing, seenMeds, seenDoses, upToDateAt) VALUES (0, ?, ?, ?, ?, ?, ?);
 
 deleteMembership:
 DELETE FROM membership;

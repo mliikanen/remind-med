@@ -45,7 +45,7 @@ class FirestoreCloudTest : CloudTest() {
     @Test
     fun `another user's account is refused`() {
         val refused =
-            listOf<suspend () -> Unit>({ cloud.changes("bertta", null) }, { cloud.send("bertta", med()) }, { cloud.follow("bertta", null).collect {} })
+            listOf<suspend () -> Unit>({ cloud.changes("bertta") }, { cloud.send("bertta", med()) }, { cloud.follow("bertta").collect {} })
         for (use in refused) assertEquals(CloudException.Problem.REFUSED, assertFailsWith<CloudException> { runBlocking { use() } }.problem)
     }
 
@@ -54,7 +54,7 @@ class FirestoreCloudTest : CloudTest() {
         runBlocking {
             cloud.send(user, med())
             FirebaseFirestore.getInstance(app).document("users/$user/meds/newer").set(mapOf("editedAt" to 1L, "changedAt" to Timestamp.now())).await()
-            val all = cloud.changes(user, null)
+            val all = cloud.changes(user)
             assertEquals(listOf(med()), all.meds)
             assertEquals(true, all.hasUnreadable)
         }

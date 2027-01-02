@@ -4,6 +4,7 @@ import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -33,14 +34,20 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     /** Whether the account has something from a newer version of the app. */
     var hasUnreadable = false
 
-    override suspend fun changes(user: String, since: Instant?): Changes {
+    /** Runs before each send, such as a wait for a slow connection. */
+    var onSend: suspend () -> Unit = {}
+
+    override suspend fun changes(user: String, since: Seen): Changes {
         check()
         return read(user, since)
     }
 
-    override fun follow(user: String, since: Instant?): Flow<Changes> = accounts.time.map { changes(user, since) }
+    override fun follow(user: String, since: Seen): Flow<Changes> = accounts.time
+        // As Firestore does, it waits for a connection.
+        .filter { problem != CloudException.Problem.UNREACHABLE }.map { changes(user, since) }
 
     override suspend fun send(user: String, med: SharedMed) {
+        onSend()
         check()
         val saved = accounts.meds[user to med.id]?.value
         if (saved != null && saved.editedAt >= med.editedAt) return
@@ -50,6 +57,7 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
     }
 
     override suspend fun send(user: String, dose: SharedDose) {
+        onSend()
         check()
         val saved = accounts.doses[user to dose.dose.id]?.value?.dose
         if (saved != null && !isLater(dose.dose.answeredAt, saved.answeredAt)) return
@@ -60,10 +68,10 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
 
     private fun isLater(answer: Instant?, saved: Instant?) = answer != null && (saved == null || answer > saved)
 
-    private fun read(user: String, since: Instant?) = Changes(
-        accounts.meds.filter { (key, saved) -> key.first == user && saved.isAfter(since) }.values.map { it.value },
-        accounts.doses.filter { (key, saved) -> key.first == user && saved.isAfter(since) }.values.map { it.value },
-        accounts.time.value,
+    private fun read(user: String, since: Seen) = Changes(
+        accounts.meds.filter { (key, saved) -> key.first == user && saved.isAfter(since.meds) }.values.map { it.value },
+        accounts.doses.filter { (key, saved) -> key.first == user && saved.isAfter(since.doses) }.values.map { it.value },
+        Seen(accounts.time.value, accounts.time.value),
         hasUnreadable,
     )
 

@@ -22,7 +22,9 @@ import com.mikonoma.remindmed.store.SyncStore
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
 import com.mikonoma.remindmed.store.med.MedDatabase
 import com.mikonoma.remindmed.sync.CloudException.Problem.UNREACHABLE
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -431,6 +433,118 @@ class SyncTest {
         assertEquals(listOf("09:00"), b.times(IRON))
         assertEquals(seen, b.store.membership?.seen)
         following.cancel()
+    }
+
+    @Test
+    fun `a pause or deletion that arrives before the answer never replaces it`() {
+        for (isDeleted in listOf(true, false)) {
+            val (first, second) = Phone() to Phone()
+            val med = MedId("med $isDeleted")
+            now = at("06:00")
+            first.save(med, "08:00")
+            first.signIn()
+            first.sync()
+            second.signIn()
+            second.sync()
+            now = at("08:00")
+            listOf(first, second).forEach { it.engine.wake(fromAlarm = true) }
+            now = at("08:05")
+            first.engine.answer(setOf(dose(med, "08:00")), Answer.TAKEN)
+            now = at("08:06")
+            if (isDeleted) first.editor.delete(med) else first.editor.pause(med, Schedule.UNTIL_FURTHER_NOTICE)
+            val schedule = first.engine.state.value.schedules.find { it.med == med }
+            val content = schedule?.let { SharedMed.Content(Med(med, "x", emptyMap(), it.revision), it) }
+            now = at("08:07")
+            second.editor.takeIn(Changes(listOf(SharedMed(med, at("08:06"), content))), DAY.atTime(6, 0))
+            assertEquals(Phase.Idle, second.phase)
+            repeat(2) {
+                second.sync()
+                first.sync()
+            }
+            assertEquals(listOf(DoseStatus.TAKEN, DoseStatus.TAKEN), listOf(first, second).map { it.status(dose(med, "08:00")) }, "deleted: $isDeleted")
+        }
+    }
+
+    @Test
+    fun `reading the account's older version doesn't undo a deletion that isn't sent yet`() {
+        bothHaveIron()
+        now = at("07:00")
+        a.editor.delete(IRON)
+        a.store.membership = checkNotNull(a.store.membership).copy(seen = Seen())
+        syncAll()
+        assertEquals(emptyMap(), a.meds + b.meds)
+    }
+
+    @Test
+    fun `the name and amount are those of the answer that counts`() {
+        bothHaveIron()
+        moveTo("08:00")
+        now = at("08:05")
+        a.engine.answer(setOf(dose(IRON, "08:00")), Answer.SKIPPED)
+        now = at("08:10")
+        b.engine.answer(setOf(dose(IRON, "08:00")), Answer.TAKEN)
+        val older = a.engine.state.value.doses.single()
+        b.editor.takeIn(Changes(doses = listOf(SharedDose(older, DoseDetails("Other", "9 tablets")))), DAY.atTime(6, 0))
+        assertEquals(DoseDetails("iron", "1 tablet"), b.details(dose(IRON, "08:00")))
+    }
+
+    @Test
+    fun `times that differ by less than a millisecond are the same everywhere`() {
+        bothHaveIron()
+        moveTo("08:00")
+        now = at("08:05").plusNanos(100_000)
+        a.engine.answer(setOf(dose(IRON, "08:00")), Answer.TAKEN)
+        a.save(ZINC, "20:00")
+        a.sync()
+        now = at("08:05").plusNanos(900_000)
+        b.engine.answer(setOf(dose(IRON, "08:00")), Answer.SKIPPED)
+        b.save(ZINC, "21:00")
+        syncAll()
+        assertEquals(listOf(DoseStatus.TAKEN, DoseStatus.TAKEN), listOf(a, b).map { it.status(dose(IRON, "08:00")) })
+        assertEquals(listOf(listOf("20:00"), listOf("20:00")), listOf(a, b).map { it.times(ZINC) })
+    }
+
+    @Test
+    fun `a ringing phone hears an answer while it is sending, and after it was offline`() = runTest {
+        for (isOffline in listOf(true, false)) {
+            val (first, second) = Phone() to Phone()
+            val med = MedId("med $isOffline")
+            now = at("06:00")
+            first.save(med, "08:00")
+            first.signIn()
+            first.sync()
+            second.signIn()
+            second.sync()
+            second.save(MedId("more $isOffline"), "20:00")
+            now = at("08:00")
+            listOf(first, second).forEach { it.engine.wake(fromAlarm = true) }
+            if (isOffline) second.goOffline() else second.cloud.onSend = { awaitCancellation() }
+            @OptIn(ExperimentalCoroutinesApi::class)
+            val following = launch(UnconfinedTestDispatcher(testScheduler)) { second.sync.follow() }
+            second.goOnline()
+            assertIs<Phase.Ringing>(second.phase)
+            first.engine.answer(setOf(dose(med, "08:00")), Answer.TAKEN)
+            first.sync()
+            testScheduler.advanceUntilIdle()
+            assertEquals(Phase.Idle, second.phase, "offline: $isOffline")
+            following.cancel()
+        }
+    }
+
+    @Test
+    fun `signing out while sending never looks like deleted meds`() = runTest {
+        a.save(IRON, "08:00")
+        a.save(ZINC, "20:00")
+        a.signIn()
+        val slow = CompletableDeferred<Unit>()
+        a.cloud.onSend = { slow.await() }
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val sending = launch(UnconfinedTestDispatcher(testScheduler)) { a.sync.run() }
+        a.sync.clearPhone(leaves = true)
+        a.signIn()
+        slow.complete(Unit)
+        sending.join()
+        assertTrue(accounts.meds.values.all { it.value.content != null })
     }
 
     @Test

@@ -45,6 +45,10 @@ class ReminderRules(private val timing: Timing = Timing()) {
         return state.withDoses(state.doses.map { it.combinedWith(others[it.id]) } + answered.filter { it.id !in known }, now, zone)
     }
 
+    /** Stops asking for [med], which was paused or deleted on another phone. What became of its dose is for that phone to tell. */
+    fun stopAsking(state: AlarmState, med: MedId, now: Instant, zone: ZoneId): AlarmState =
+        state.withDoses(state.doses.map { if (it.id.med == med) it.missed() else it }, now, zone)
+
     private fun AlarmState.withDoses(doses: List<Dose>, now: Instant, zone: ZoneId): AlarmState {
         val before = asked.mapTo(mutableSetOf()) { it.id }
         val changed = copy(doses = doses).withWaiting(now, zone)
@@ -111,9 +115,6 @@ class ReminderRules(private val timing: Timing = Timing()) {
         DoseStatus.TAKEN, DoseStatus.SKIPPED -> false
     }
 
-    /** After the clock was moved back, a wait counts from [now]: never longer than its full length, and not cut short by a small correction. */
-    private fun Dose.answeredBy(now: Instant) = if (waitAfter != null && answeredAt != null && answeredAt > now) copy(answeredAt = now) else this
-
     /** Moves the phase on to [now]. The limits matter after the clock was moved back. */
     private fun Phase.at(now: Instant): Phase = when (this) {
         Phase.Idle -> Phase.Ringing(now)
@@ -150,3 +151,6 @@ class ReminderRules(private val timing: Timing = Timing()) {
 
 /** Whether another press still adds to this snooze. */
 fun Phase.Snoozed.acceptsPress(now: Instant): Boolean = now in lastPress..lastPress + SNOOZE_WINDOW
+
+/** After the clock was moved back, a wait counts from [now]: never longer than its full length, and not cut short by a small correction. */
+private fun Dose.answeredBy(now: Instant) = if (waitAfter != null && answeredAt != null && answeredAt > now) copy(answeredAt = now) else this

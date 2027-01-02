@@ -33,7 +33,7 @@ Screens and alarms read only the phone's databases, as now. `Sync` sends what ch
 
 `users/{uid}/doses/{med}_{planned}`: name and amount as they were, when it rang, wait, `answer`, `answeredAt` (UTC, in milliseconds), `changedAt`. A missed dose has no answer. It is sent for the calendar (#11).
 
-`changedAt` is the server's time. Each phone remembers the newest it has seen and asks only for later ones, with a minute of overlap. An hourly check of everything could use up the free plan's 50,000 reads a day with two phones and many meds.
+`changedAt` is the server's time. Each phone remembers the newest it has seen, of meds and of doses, and asks only for later ones, with a minute of overlap. An hourly check of everything could use up the free plan's 50,000 reads a day with two phones and many meds.
 
 *Alternatives:* Realtime Database could do this too, without a daily limit on reads, but its only European location is Belgium, and separate documents with their own rules and queries fit this data better. A single document for everything would make every two changes a conflict.
 
@@ -43,7 +43,7 @@ Screens and alarms read only the phone's databases, as now. `Sync` sends what ch
 - **Doses:** the answer with the later `answeredAt` counts, as the user decided. It is the moment the user answered, not when it was sent. Sending is a transaction like that of meds. When the times are equal, the account's answer stays and every phone takes it, so they all end up with the same one.
 - **Missed** is only each phone's own conclusion. It never ends a ringing dose on another phone.
 
-`ReminderRules` gets one addition, `takeIn(answers)`: it sets answers also on doses that are missed, answered earlier or not yet due here. A phone in another time zone may have taken them already. Meds are taken in like an edit on this phone, except that they keep their revision and `editedAt`. If the med was deleted or paused, its ringing dose ends as it does here.
+`ReminderRules` gets one addition, `takeIn(answers)`: it sets answers also on doses that are missed, answered earlier or not yet due here. A phone in another time zone may have taken them already. Meds are taken in like an edit on this phone, except that they keep their revision and `editedAt`. If the med was deleted or paused, its ringing dose ends as missed, not as skipped: the answer is for the other phone to tell.
 
 Each round takes in doses before meds, in one change of the state. Otherwise a dose that was taken elsewhere could ring for a moment.
 

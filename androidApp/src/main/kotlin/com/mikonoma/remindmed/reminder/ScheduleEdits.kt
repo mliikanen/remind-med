@@ -34,6 +34,14 @@ private fun AlarmState.change(med: MedId, now: Instant, change: (Schedule) -> Sc
 fun ReminderRules.takeIn(state: AlarmState, schedule: Schedule, now: Instant, zone: ZoneId): AlarmState {
     val old = state.schedules.find { it.med == schedule.med }
     if (old != null && old.editedAt > schedule.editedAt) return state
-    val settled = if (schedule.isPaused(now.local(zone).toLocalDate())) skipDue(state, schedule.med, now, zone) else state
+    val settled = if (schedule.isPaused(now.local(zone).toLocalDate())) stopAsking(state, schedule.med, now, zone) else state
     return settled.copy(schedules = settled.schedules.filter { it.med != schedule.med } + schedule)
 }
+
+/** Deletes [med], which was deleted on another phone at [deletedAt], unless this phone has a later edit. */
+fun ReminderRules.takeInDeletion(state: AlarmState, med: MedId, deletedAt: Instant, now: Instant, zone: ZoneId): AlarmState =
+    if (state.schedules.any { it.med == med && it.editedAt > deletedAt }) {
+        state
+    } else {
+        stopAsking(state, med, now, zone).let { it.copy(schedules = it.schedules.filter { schedule -> schedule.med != med }) }
+    }

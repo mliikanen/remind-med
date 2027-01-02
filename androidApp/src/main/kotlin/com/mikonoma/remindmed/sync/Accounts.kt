@@ -84,7 +84,7 @@ class Accounts(
         val member = store.membership
         when {
             member == null -> try {
-                val hasMeds = cloud.changes(user.id, since = null).meds.any { it.content != null }
+                val hasMeds = cloud.changes(user.id).meds.any { it.content != null }
                 val membership = Membership(user.id, now().local(zone()))
                 if (hasMeds && engine.state.value.schedules.isNotEmpty()) {
                     store.membership = membership.copy(isChoosing = true)
@@ -123,7 +123,7 @@ class Accounts(
         if (engine.state.value.schedules.isEmpty()) return begin(member)
         status.show()
         val names = try {
-            cloud.changes(member.user, since = null).meds.mapNotNull { it.content?.med?.name }.sorted()
+            cloud.changes(member.user).meds.mapNotNull { it.content?.med?.name }.sorted()
         } catch (_: CloudException) {
             null
         }

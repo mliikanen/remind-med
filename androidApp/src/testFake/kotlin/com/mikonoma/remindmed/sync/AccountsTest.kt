@@ -35,7 +35,7 @@ class AccountsTest {
 
     private val state get() = app.accounts.state.value
     private val signedIn get() = assertIs<AccountState.SignedIn>(state)
-    private val inAccount get() = runBlocking { other.changes(ANNA.id, null) }
+    private val inAccount get() = runBlocking { other.changes(ANNA.id) }
     private val medsInAccount get() = inAccount.meds.mapNotNull { it.content?.med?.name }.sorted()
 
     private fun putInAccount(name: String, editedAt: Instant = Instant.EPOCH) = runBlocking {
@@ -51,7 +51,7 @@ class AccountsTest {
         app.moveTo("08:00")
         app.engine.answer(setOf(dose("Iron", "08:00")), Answer.TAKEN)
         assertEquals(AccountState.SignedOut(), state)
-        assertEquals(Changes(until = Instant.EPOCH), runBlocking { other.changes(ANNA.id, null) })
+        assertEquals(Changes(until = Seen(Instant.EPOCH, Instant.EPOCH)), runBlocking { other.changes(ANNA.id) })
         assertEquals(emptyList(), app.jobs)
     }
 
@@ -240,7 +240,7 @@ class AccountsTest {
         app.signIn(User("bertta", "bertta@example.com"))
         assertEquals(SignInProblem.OTHER_ACCOUNT, signedIn.problem)
         assertTrue(signedIn.needsSignIn)
-        assertEquals(emptyList(), runBlocking { other.changes("bertta", null) }.meds)
+        assertEquals(emptyList(), runBlocking { other.changes("bertta") }.meds)
         assertEquals(listOf("Iron"), app.medNames)
     }
 

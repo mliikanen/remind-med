@@ -16,11 +16,14 @@ data class SharedMed(val id: MedId, val editedAt: Instant, val content: Content?
 /** A dose that was answered or missed on some phone. */
 data class SharedDose(val dose: Dose, val details: DoseDetails)
 
-/** What has changed in the account, [until] its own time. */
+/** The newest change that a phone has, by the account's time. Meds and doses are read separately, so one can be behind the other. */
+data class Seen(val meds: Instant? = null, val doses: Instant? = null)
+
+/** What has changed in the account, [until] then. */
 data class Changes(
     val meds: List<SharedMed> = emptyList(),
     val doses: List<SharedDose> = emptyList(),
-    val until: Instant? = null,
+    val until: Seen = Seen(),
     /** Whether there is more that only a newer version of the app can read. */
     val hasUnreadable: Boolean = false,
 )
@@ -38,10 +41,10 @@ class CloudException(val problem: Problem, cause: Throwable? = null) : Exception
 /** Where the phones of an account meet. Everything here can throw a [CloudException]. */
 interface Cloud {
     /** Everything that has changed after [since], or all there is. Something that was seen before can come again. */
-    suspend fun changes(user: String, since: Instant?): Changes
+    suspend fun changes(user: String, since: Seen = Seen()): Changes
 
     /** The same, and then each change as it comes. */
-    fun follow(user: String, since: Instant?): Flow<Changes>
+    fun follow(user: String, since: Seen = Seen()): Flow<Changes>
 
     /** Saves [med], unless the account has an edit that is as late or later. */
     suspend fun send(user: String, med: SharedMed)

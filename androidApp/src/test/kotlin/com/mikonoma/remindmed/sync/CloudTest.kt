@@ -54,7 +54,7 @@ abstract class CloudTest {
         DoseDetails("Iron", "1 tablet"),
     )
 
-    private fun all() = runBlocking { cloud.changes(user, since = null) }
+    private fun all() = runBlocking { cloud.changes(user) }
 
     private fun send(vararg meds: SharedMed) = runBlocking { meds.forEach { cloud.send(user, it) } }
 
@@ -109,21 +109,23 @@ abstract class CloudTest {
     fun `later on, only what has changed comes`() {
         send(med())
         send(dose(DoseStatus.TAKEN, edited))
-        val until = assertNotNull(all().until)
-        val later = runBlocking { cloud.changes(user, until.plus(Duration.ofMinutes(2))) }
+        val (meds, doses) = all().until
+        assertNotNull(meds)
+        assertNotNull(doses)
+        val later = runBlocking { cloud.changes(user, Seen(meds.plusSeconds(120), doses.plusSeconds(120))) }
         assertEquals(emptyList(), later.meds)
         assertEquals(emptyList(), later.doses)
-        assertEquals(listOf(med()), runBlocking { cloud.changes(user, until.minusSeconds(60)) }.meds)
+        assertEquals(listOf(med()), runBlocking { cloud.changes(user, Seen(meds.minusSeconds(60), doses)) }.meds)
     }
 
     @Test
     fun `who follows gets what there is, and then each change`() = runBlocking {
         cloud.send(user, med())
         withTimeout(20.seconds) {
-            assertNull(cloud.follow(user, null).first { it.meds.isNotEmpty() }.meds.single().content?.schedule?.editedAt?.takeIf { it != edited })
+            assertNull(cloud.follow(user).first { it.meds.isNotEmpty() }.meds.single().content?.schedule?.editedAt?.takeIf { it != edited })
             val taken = dose(DoseStatus.TAKEN, edited)
             cloud.send(user, taken)
-            assertEquals(listOf(taken), cloud.follow(user, null).first { it.doses.isNotEmpty() }.doses)
+            assertEquals(listOf(taken), cloud.follow(user).first { it.doses.isNotEmpty() }.doses)
         }
     }
 }

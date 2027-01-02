@@ -2,6 +2,7 @@ package com.mikonoma.remindmed.alarm
 
 import com.mikonoma.remindmed.reminder.AlarmState
 import com.mikonoma.remindmed.reminder.Answer
+import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.ReminderRules
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** What the engine needs from Android. */
 interface AlarmDevice {
@@ -68,6 +70,9 @@ class ReminderEngine(
     @Synchronized
     fun dosesOf(med: MedId, until: LocalDateTime): List<DoseId> = store.dosesOf(med, until)
 
+    @Synchronized
+    fun recorded(dose: DoseId): Dose? = store.recorded(dose)
+
     fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
 
     /** From when on doses are in the [state]. */
@@ -85,7 +90,8 @@ class ReminderEngine(
     @Synchronized
     private fun update(fromAlarm: Boolean = false, received: Received = Received(), change: (AlarmState, Instant, ZoneId) -> AlarmState) {
         // One moment for all steps: a dose that came due between them would be lost.
-        val now = now()
+        // As precise as it is stored, here and in the account: otherwise phones could disagree on which of two changes is later.
+        val now = now().truncatedTo(ChronoUnit.MILLIS)
         val zone = zone()
         val outcome = rules().reconcile(change(latest(now, zone), now, zone), now, zone)
         store.save(outcome.state, now, received)

@@ -37,6 +37,6 @@ class AccountSync(private val sync: Sync, private val status: AccountStatus) {
         }
 
     private companion object {
-        val RETRY = 30.seconds
+        val RETRY = 5.seconds
     }
 }

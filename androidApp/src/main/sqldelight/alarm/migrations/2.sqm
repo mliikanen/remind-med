@@ -14,6 +14,7 @@ CREATE TABLE membership (
     user TEXT NOT NULL,
     since TEXT NOT NULL,
     isChoosing INTEGER NOT NULL,
-    seen INTEGER,
+    seenMeds INTEGER,
+    seenDoses INTEGER,
     upToDateAt INTEGER
 );

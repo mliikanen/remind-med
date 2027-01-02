@@ -8,6 +8,7 @@ import com.mikonoma.remindmed.reminder.pause
 import com.mikonoma.remindmed.reminder.resume
 import com.mikonoma.remindmed.reminder.save
 import com.mikonoma.remindmed.reminder.takeIn
+import com.mikonoma.remindmed.reminder.takeInDeletion
 import com.mikonoma.remindmed.store.Med
 import com.mikonoma.remindmed.store.MedStore
 import com.mikonoma.remindmed.store.Received
@@ -59,7 +60,10 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
             val known = state.doses.mapTo(mutableSetOf()) { it.id }
             // One that was missed elsewhere is news only if this phone never had it.
             news = recent.filter { it.dose.answeredAt != null || it.dose.id !in known }
-            (news + older).forEach { meds.setDetails(it.dose.id, it.details) }
+            val here = state.doses.associateBy { it.id }
+            // The name and amount belong to the answer that counts.
+            (news + older).filter { (dose) -> (here[dose.id] ?: engine.recorded(dose.id))?.givesWayTo(dose) ?: true }
+                .forEach { meds.setDetails(it.dose.id, it.details) }
             edited.forEach { (id, med) ->
                 meds.keepDetails(state, engine.dosesOf(id, now))
                 med.content?.let { meds.add(it.med) }
@@ -67,11 +71,7 @@ class MedEditor(private val engine: ReminderEngine, private val meds: MedStore) 
         }) { state, now, zone ->
             edited.values.fold(takeIn(state, news.map { it.dose }, now, zone)) { combined, med ->
                 val schedule = med.content?.schedule
-                when {
-                    schedule != null -> takeIn(combined, schedule.notBefore(since), now, zone)
-                    combined.schedules.any { it.med == med.id && it.editedAt > med.editedAt } -> combined
-                    else -> delete(combined, med.id, now, zone)
-                }
+                if (schedule != null) takeIn(combined, schedule.notBefore(since), now, zone) else takeInDeletion(combined, med.id, med.editedAt, now, zone)
             }
         }
         cleanUp()

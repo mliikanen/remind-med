@@ -30,19 +30,18 @@ private val OVERLAP = Duration.ofMinutes(1)
 
 /** `users/{uid}/meds` and `users/{uid}/doses` (docs/firebase.md). Without a cache on disk: the phone's own databases have everything. */
 class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
-    override suspend fun changes(user: String, since: Instant?): Changes = telling {
-        // Doses first: if one is answered meanwhile, it comes next time.
-        val doses = doses(user).changedAfter(since).get(Source.SERVER).await().toDoses()
-        val meds = meds(user).changedAfter(since).get(Source.SERVER).await().toMeds()
-        Changes(meds.items, doses.items, listOfNotNull(meds.until, doses.until).maxOrNull(), meds.hasUnreadable || doses.hasUnreadable)
+    override suspend fun changes(user: String, since: Seen): Changes = telling {
+        val doses = doses(user).changedAfter(since.doses).get(Source.SERVER).await().toDoses()
+        val meds = meds(user).changedAfter(since.meds).get(Source.SERVER).await().toMeds()
+        Changes(meds.items, doses.items, Seen(meds.until, doses.until), meds.hasUnreadable || doses.hasUnreadable)
     }
 
-    override fun follow(user: String, since: Instant?): Flow<Changes> = callbackFlow {
+    override fun follow(user: String, since: Seen): Flow<Changes> = callbackFlow {
         val registrations = listOf(
-            doses(user).changedAfter(since).addSnapshotListener { snapshot, error ->
+            doses(user).changedAfter(since.doses).addSnapshotListener { snapshot, error ->
                 pass(snapshot, error) { all -> all.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
             },
-            meds(user).changedAfter(since).addSnapshotListener { snapshot, error ->
+            meds(user).changedAfter(since.meds).addSnapshotListener { snapshot, error ->
                 pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable) } }
             },
         )

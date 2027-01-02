@@ -43,6 +43,7 @@ import com.mikonoma.remindmed.sync.AccountStatus
 import com.mikonoma.remindmed.sync.Accounts
 import com.mikonoma.remindmed.sync.Cloud
 import com.mikonoma.remindmed.sync.CloudException
+import com.mikonoma.remindmed.sync.Seen
 import com.mikonoma.remindmed.sync.SharedDose
 import com.mikonoma.remindmed.sync.SharedMed
 import com.mikonoma.remindmed.sync.SignIn
@@ -189,9 +190,9 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
 
     /** No service to reach. */
     private object NoCloud : Cloud {
-        override suspend fun changes(user: String, since: Instant?) = throw CloudException(CloudException.Problem.UNREACHABLE)
+        override suspend fun changes(user: String, since: Seen) = throw CloudException(CloudException.Problem.UNREACHABLE)
 
-        override fun follow(user: String, since: Instant?) = throw CloudException(CloudException.Problem.UNREACHABLE)
+        override fun follow(user: String, since: Seen) = throw CloudException(CloudException.Problem.UNREACHABLE)
 
         override suspend fun send(user: String, med: SharedMed) = throw CloudException(CloudException.Problem.UNREACHABLE)
 

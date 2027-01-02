@@ -5,6 +5,7 @@ import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import com.mikonoma.remindmed.sync.Seen
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -15,8 +16,7 @@ data class Membership(
     val since: LocalDateTime,
     /** Whether the user still has to choose which meds to keep. Nothing is sent or taken in before that. */
     val isChoosing: Boolean = false,
-    /** The account's time of the newest change that this phone has. */
-    val seen: Instant? = null,
+    val seen: Seen = Seen(),
     val upToDateAt: Instant? = null,
 )
 
@@ -28,8 +28,14 @@ class SyncStore(driver: SqlDriver) {
     private val queries = AlarmDatabase(driver).syncQueries
 
     var membership: Membership?
-        get() = queries.selectMembership { _, user, since, isChoosing, seen, upToDateAt ->
-            Membership(user, LocalDateTime.parse(since), isChoosing != 0L, seen?.let(Instant::ofEpochMilli), upToDateAt?.let(Instant::ofEpochMilli))
+        get() = queries.selectMembership { _, user, since, isChoosing, seenMeds, seenDoses, upToDateAt ->
+            Membership(
+                user,
+                LocalDateTime.parse(since),
+                isChoosing != 0L,
+                Seen(seenMeds?.let(Instant::ofEpochMilli), seenDoses?.let(Instant::ofEpochMilli)),
+                upToDateAt?.let(Instant::ofEpochMilli),
+            )
         }.executeAsOneOrNull()
         set(value) = if (value == null) {
             queries.transaction {
@@ -49,7 +55,7 @@ class SyncStore(driver: SqlDriver) {
 
     /** Forgets what was sent and seen, but not who is signed in. */
     fun startOver() = queries.transaction {
-        membership?.copy(seen = null)?.save()
+        membership?.copy(seen = Seen())?.save()
         queries.deleteAllUnsent()
     }
 
@@ -67,6 +73,13 @@ class SyncStore(driver: SqlDriver) {
     fun dose(id: DoseId): Dose? = queries.selectDose(id.med.value, id.planned.toString(), ::toDose).executeAsOneOrNull()
 
     private fun Membership.save() {
-        queries.replaceMembership(user, since.toString(), if (isChoosing) 1 else 0, seen?.toEpochMilli(), upToDateAt?.toEpochMilli())
+        queries.replaceMembership(
+            user,
+            since.toString(),
+            if (isChoosing) 1 else 0,
+            seen.meds?.toEpochMilli(),
+            seen.doses?.toEpochMilli(),
+            upToDateAt?.toEpochMilli(),
+        )
     }
 }

@@ -31,7 +31,7 @@ class OtherPhone(accounts: FakeAccounts, private val now: () -> Instant, private
 
     /** Takes the first dose of a med that this phone has sent. */
     suspend fun take(name: String) {
-        val content = cloud.changes(user, null).meds.mapNotNull { it.content }.single { it.med.name == name }
+        val content = cloud.changes(user).meds.mapNotNull { it.content }.single { it.med.name == name }
         val at = content.schedule.start.atTime(content.schedule.times.first().time)
         cloud.send(user, SharedDose(Dose(DoseId(content.med.id, at), DoseStatus.TAKEN, now(), at, content.schedule.waitAfter), DoseDetails(name, "1 tablet")))
     }
