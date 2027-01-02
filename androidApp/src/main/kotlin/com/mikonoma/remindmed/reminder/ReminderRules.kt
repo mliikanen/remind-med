@@ -8,7 +8,11 @@ import java.time.ZoneId
 /** How soon another press must follow to add to the snooze. */
 val SNOOZE_WINDOW: Duration = Duration.ofSeconds(3)
 
-const val MAX_SNOOZE_PRESSES = 6
+/** How far presses can add up. */
+val LONGEST_BY_PRESSES: Duration = Duration.ofHours(1)
+
+val SHORTEST_SNOOZE: Duration = Duration.ofMinutes(5)
+val LONGEST_SNOOZE: Duration = Duration.ofHours(4)
 
 /**
  * All the rules of when a reminder rings (design decision 1). Every trigger ends in [reconcile], which gives the same
@@ -25,7 +29,16 @@ class ReminderRules(private val timing: Timing = Timing()) {
             doses = state.doses.filterNot { it.isFromWrongClock(now, zone) }.map { it.waitingFrom(now) },
         )
         val current = corrected.withDueDoses(now, zone, wasSilenced = corrected.wasSilenced(isInCall, timing, now))
-        val phase = if (current.asked.isEmpty()) Phase.Idle else current.phase.at(now)
+        val phase = when {
+            current.runningSnooze(now) != null -> current.phase.at(now)
+
+            current.asked.isEmpty() -> Phase.Idle
+
+            // It is over, or all that the user snoozed is answered.
+            current.phase is Phase.Snoozed -> Phase.Ringing(now)
+
+            else -> current.phase.at(now)
+        }
         val missed = if (current.unanswered.isEmpty()) 0 else current.missedReminders
         val settled = current.copy(phase = phase, missedReminders = missed).heldBy(isInCall, timing.longestHold, now)
         val nextDose = Plan(settled.schedules, timing.group, zone, settled.doses).next(now).firstOrNull()
@@ -53,22 +66,30 @@ class ReminderRules(private val timing: Timing = Timing()) {
     private fun AlarmState.withDoses(doses: List<Dose>, now: Instant, zone: ZoneId): AlarmState {
         val before = asked.mapTo(mutableSetOf()) { it.id }
         val changed = copy(doses = doses).withWaiting(now, zone)
-        // Meds that no longer wait are a new reminder, whatever the one before them was doing.
-        return if (changed.asked.all { it.id in before }) changed else changed.copy(phase = Phase.Idle)
+        // Meds that no longer wait are a new reminder, whatever the one before them was doing. A snooze knows itself when it is over.
+        return if (phase is Phase.Snoozed || changed.asked.all { it.id in before }) changed else changed.copy(phase = Phase.Idle)
     }
 
-    /** One press of a volume key or a snooze button. Call [reconcile] afterwards. */
-    fun snooze(state: AlarmState, now: Instant): AlarmState {
-        val presses = when (val phase = state.phase) {
-            Phase.Idle -> return state
-            is Phase.Ringing, is Phase.Paused, Phase.Held -> 1
-            is Phase.Snoozed -> if (phase.acceptsPress(now)) minOf(phase.presses + 1, MAX_SNOOZE_PRESSES) else return state
+    /** Snoozes for the [length] chosen on a screen, or without one as a press of a key does. Call [reconcile] afterwards. */
+    fun snooze(state: AlarmState, now: Instant, length: Duration? = null): AlarmState {
+        if (state.phase == Phase.Idle) return state
+        val running = state.phase as? Phase.Snoozed
+        val step = timing.snoozeStep
+        val total = when {
+            // Only the fake app has a step shorter than the shortest snooze.
+            length != null -> length.coerceIn(minOf(step, SHORTEST_SNOOZE), LONGEST_SNOOZE)
+
+            running == null -> step
+
+            running.acceptsPress(now) -> maxOf(running.length, minOf(running.length + step, LONGEST_BY_PRESSES))
+
+            else -> return state
         }
-        return state.copy(phase = Phase.Snoozed(now + timing.snoozeStep.multipliedBy(presses.toLong()), presses, now))
+        return state.copy(phase = Phase.Snoozed(now + total, total, now, running?.doses.orEmpty() + state.asked.map { it.id }))
     }
 
     /**
-     * Adds what came due. After the app couldn't run, or a call kept it quiet, it also sorts out what is too old to ring, whether that had
+     * Adds what came due. After the app couldn't run, or a call or a snooze kept it quiet, it also sorts out what is too old to ring, whether that had
      * rung before or not.
      */
     private fun AlarmState.withDueDoses(now: Instant, zone: ZoneId, wasSilenced: Boolean): AlarmState {
@@ -79,7 +100,9 @@ class ReminderRules(private val timing: Timing = Timing()) {
         val notBefore = waitEnd ?: Instant.MIN
         fun ringTime(rings: LocalDateTime) = maxOf(rings.at(zone), notBefore)
         val newest = (due.map { it.rings } + unanswered.map { it.rings }).maxOf(::ringTime)
-        val isRecovering = wasSilenced || due.any { ringTime(it.rings) + timing.late < now }
+        val snooze = runningSnooze(now)
+        // During a snooze nothing rings yet, so that is sorted out at its end.
+        val isRecovering = wasSilenced || (snooze == null && due.any { ringTime(it.rings) + timing.late < now })
 
         // The newest reminder rings however old it is, and with it only recent ones.
         fun isTooOld(rings: LocalDateTime) = isRecovering && ringTime(rings) < newest && ringTime(rings) + timing.recent < now
@@ -94,9 +117,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
         }
         val missedNow = if (isRecovering) (replaced.map { it.rings } + passed.map { it.rings }).map(::ringTime).distinct().count { it < newest } else 0
         val updated = copy(doses = older + added, missedReminders = missedReminders + missedNow).withWaiting(now, zone)
-        // A dose that has to wait doesn't disturb the reminder it waits for.
-        val new = due.mapTo(mutableSetOf()) { it.id }
-        return if (updated.asked.any { it.id in new }) updated.copy(phase = Phase.Ringing(now)) else updated
+        return updated.joinedBy(due.mapTo(mutableSetOf()) { it.id }, snooze, now)
     }
 
     /** Works out what is held back by meds taken on their own (design decision 4). */
@@ -140,7 +161,7 @@ class ReminderRules(private val timing: Timing = Timing()) {
         is Phase.Paused -> if (now < until) Phase.Paused(minOf(until, now + timing.pause)) else Phase.Ringing(now)
 
         is Phase.Snoozed ->
-            if (now < until) copy(until = minOf(until, now + timing.snoozeStep.multipliedBy(presses.toLong()))) else Phase.Ringing(now)
+            if (now < until) copy(until = minOf(until, now + length)) else Phase.Ringing(now)
     }
 
     private fun AlarmState.nextChange(now: Instant): Instant? = when (val phase = phase) {
@@ -154,6 +175,21 @@ class ReminderRules(private val timing: Timing = Timing()) {
     private companion object {
         val FARTHEST_TRAVEL: Duration = Duration.ofHours(26)
     }
+}
+
+/** The snooze that still keeps the reminder quiet, with those of its doses that are unanswered. */
+private fun AlarmState.runningSnooze(now: Instant): Phase.Snoozed? {
+    val snooze = phase as? Phase.Snoozed ?: return null
+    val open = unanswered.map { it.id }.intersect(snooze.doses)
+    return if (now < snooze.until && open.isNotEmpty()) snooze.copy(doses = open) else null
+}
+
+/** [new] doses ring at once, unless a [snooze] is running, or they have to wait for a med taken on its own. */
+private fun AlarmState.joinedBy(new: Set<DoseId>, snooze: Phase.Snoozed?, now: Instant): AlarmState {
+    if (snooze == null) return if (asked.any { it.id in new }) copy(phase = Phase.Ringing(now)) else this
+    // The newer dose of a snoozed med takes its place.
+    val meds = snooze.doses.mapTo(mutableSetOf()) { it.med }
+    return copy(phase = snooze.copy(doses = snooze.doses + new.filter { it.med in meds }))
 }
 
 /** Whether another press still adds to this snooze. */
@@ -183,11 +219,11 @@ private fun AlarmState.heldBy(isInCall: Boolean, longest: Duration, now: Instant
     }
 }
 
-/** Whether the reminder should have been ringing meanwhile, but the app wasn't running, or a call has kept it quiet until now. */
+/** Whether the reminder should have been ringing meanwhile, but the app wasn't running, or a call or a snooze has kept it quiet until now. */
 private fun AlarmState.wasSilenced(isInCall: Boolean, timing: Timing, now: Instant): Boolean = unanswered.isNotEmpty() && when (val phase = phase) {
     Phase.Idle -> false
     is Phase.Ringing -> phase.since + timing.ring + timing.late < now
     is Phase.Paused -> phase.until + timing.late < now
-    is Phase.Snoozed -> phase.until + timing.late < now
+    is Phase.Snoozed -> phase.until <= now
     Phase.Held -> !isInCall || (heldSince ?: now) + timing.longestHold <= now
 }

@@ -33,6 +33,7 @@ class AlarmStore(driver: SqlDriver) {
         val times = queries.selectTimes { id, med, time, effectiveFrom ->
             med to DoseTime(id, LocalTime.parse(time), LocalDateTime.parse(effectiveFrom))
         }.executeAsList().groupBy({ it.first }, { it.second })
+        val doses = queries.selectRecentDoses(since.toString(), ::toDose).executeAsList()
         AlarmState(
             schedules = queries.selectSchedules { med, revision, days, start, end, pausedUntil, waitAfter, editedAt ->
                 Schedule(
@@ -47,8 +48,8 @@ class AlarmStore(driver: SqlDriver) {
                     Instant.ofEpochMilli(editedAt),
                 )
             }.executeAsList(),
-            doses = queries.selectRecentDoses(since.toString(), ::toDose).executeAsList(),
-            phase = phase?.run { toPhase(kind, moment, presses, lastPress) } ?: Phase.Idle,
+            doses = doses,
+            phase = phase?.run { toPhase(kind, moment, length, lastPress, snoozed?.toDoseIds() ?: doses.unanswered()) } ?: Phase.Idle,
             missedReminders = phase?.missedReminders?.toInt() ?: 0,
             heldSince = phase?.heldSince?.let(Instant::ofEpochMilli),
         )
@@ -131,33 +132,34 @@ class AlarmStore(driver: SqlDriver) {
 
     private fun savePhase(phase: Phase, missed: Long, heldSince: Long?) {
         when (phase) {
-            Phase.Idle -> queries.replacePhase(IDLE, null, null, null, missed, heldSince)
+            Phase.Idle -> queries.replacePhase(IDLE, null, null, null, missed, heldSince, null)
 
-            Phase.Held -> queries.replacePhase(HELD, null, null, null, missed, heldSince)
+            Phase.Held -> queries.replacePhase(HELD, null, null, null, missed, heldSince, null)
 
-            is Phase.Ringing -> queries.replacePhase(RINGING, phase.since.toEpochMilli(), null, null, missed, heldSince)
+            is Phase.Ringing -> queries.replacePhase(RINGING, phase.since.toEpochMilli(), null, null, missed, heldSince, null)
 
-            is Phase.Paused -> queries.replacePhase(PAUSED, phase.until.toEpochMilli(), null, null, missed, heldSince)
+            is Phase.Paused -> queries.replacePhase(PAUSED, phase.until.toEpochMilli(), null, null, missed, heldSince, null)
 
             is Phase.Snoozed ->
                 queries.replacePhase(
                     SNOOZED,
                     phase.until.toEpochMilli(),
-                    phase.presses.toLong(),
+                    phase.length.toMillis(),
                     phase.lastPress.toEpochMilli(),
                     missed,
                     heldSince,
+                    phase.doses.joinToString("\n") { "${it.med.value} ${it.planned}" },
                 )
         }
     }
 
-    private fun toPhase(kind: String, moment: Long?, presses: Long?, lastPress: Long?): Phase {
+    private fun toPhase(kind: String, moment: Long?, length: Long?, lastPress: Long?, snoozed: Set<DoseId>): Phase {
         if (kind == HELD) return Phase.Held
         val at = Instant.ofEpochMilli(moment ?: return Phase.Idle)
         return when (kind) {
             RINGING -> Phase.Ringing(at)
             PAUSED -> Phase.Paused(at)
-            SNOOZED -> Phase.Snoozed(at, presses?.toInt() ?: 1, lastPress?.let(Instant::ofEpochMilli) ?: at)
+            SNOOZED -> Phase.Snoozed(at, Duration.ofMillis(length ?: 0), lastPress?.let(Instant::ofEpochMilli) ?: at, snoozed)
             else -> Phase.Idle
         }
     }
@@ -170,6 +172,11 @@ class AlarmStore(driver: SqlDriver) {
         const val HELD = "held"
     }
 }
+
+private fun String.toDoseIds() = lines().filter { it.isNotEmpty() }.mapTo(mutableSetOf()) { doseId(it.substringBeforeLast(' '), it.substringAfterLast(' ')) }
+
+/** What a snooze from before it was saved is for. */
+private fun List<Dose>.unanswered() = filter { it.isUnanswered }.mapTo(mutableSetOf()) { it.id }
 
 internal fun toDose(med: String, planned: String, status: String, answeredAt: Long?, rings: String?, waitAfter: Long?, waitFrom: Long?): Dose {
     val id = doseId(med, planned)

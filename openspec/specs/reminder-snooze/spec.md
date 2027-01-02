@@ -51,17 +51,21 @@ The system SHALL confirm every counted press with a short vibration and show the
 - **THEN** the phone vibrates briefly for each press and the screen shows 20 minutes and 20:20
 
 ### Requirement: Snooze by button
-The ringing screen and the ringing notification SHALL each offer a button that snoozes for 10 minutes.
+The ringing screen and the home screen SHALL offer snoozes of 10 minutes, 30 minutes and 1 hour with one tap each. The ringing notification SHALL offer a button that snoozes for 10 minutes. None of them SHALL need unlocking.
 
 #### Scenario: Phone in use
 - **WHEN** a reminder rings while another app is in use and the user taps snooze in the notification
 - **THEN** the alarm stops and rings again 10 minutes later
 
+#### Scenario: One hour on a locked phone
+- **WHEN** a reminder rings on a locked phone at 08:00 and the user taps 1 hour
+- **THEN** the alarm stops without unlocking, and the reminder rings again at 09:00
+
 ### Requirement: Snoozing never answers a dose
-Snoozing SHALL NOT mark any med as taken, skipped or missed, and a reminder SHALL be snoozable any number of times.
+Setting a snooze SHALL NOT mark any med as taken, skipped or missed, and a reminder SHALL be snoozable any number of times. When a snooze ends, doses older than 12 hours can become missed, as after any quiet period (see `alarm-recovery`).
 
 #### Scenario: Repeated snooze
-- **WHEN** a reminder is snoozed, rings again and is snoozed again
+- **WHEN** a reminder that came due within the last 12 hours is snoozed, rings again and is snoozed again
 - **THEN** all its unanswered meds are still unanswered and it rings again after the second snooze
 
 ### Requirement: A snoozed reminder can be answered early
@@ -70,3 +74,41 @@ While a reminder is snoozed, the system SHALL show when it rings next and let th
 #### Scenario: Taken during the snooze
 - **WHEN** the user marks all meds of a snoozed reminder as taken
 - **THEN** the reminder ends and doesn't ring again
+
+### Requirement: A snooze holds back what comes due
+While a reminder is snoozed, a med that comes due SHALL NOT ring or end the snooze. It SHALL be shown as due, and SHALL ring together with the snoozed meds when the snooze ends. If every snoozed med is answered before that, the meds that came due meanwhile SHALL ring at once.
+
+#### Scenario: Other meds during a snooze
+- **WHEN** a med is snoozed from 08:00 until 08:40, and other meds are due at 08:31 and 08:35
+- **THEN** nothing rings until 08:40, and then one alarm asks for all of them
+
+#### Scenario: Next dose of the same med
+- **WHEN** a med's dose of 08:00 is snoozed until 08:40, and its next dose is due at 08:30
+- **THEN** the dose of 08:00 is recorded as missed, and the alarm asks for the new one at 08:40
+
+#### Scenario: Snoozed meds answered early
+- **WHEN** a med is snoozed until 08:40, another came due at 08:31, and the user marks the snoozed one as taken at 08:35
+- **THEN** the alarm rings at 08:35 for the other
+
+#### Scenario: A med taken on its own is taken early
+- **WHEN** a med is snoozed until 08:40, a med taken on its own with a 10-minute wait came due at 08:20, and it is taken at 08:25
+- **THEN** the snoozed med still rings at 08:40
+
+### Requirement: Snooze for a chosen time
+Where the one-tap snoozes are, the system SHALL also let the user choose any length from 5 minutes to 4 hours, in hours and steps of 5 minutes. Opening the choice SHALL silence the alarm with a snooze of 10 minutes, which SHALL stay if nothing is chosen. The chosen length SHALL count from when the user confirms it.
+
+#### Scenario: Chosen length
+- **WHEN** the user opens the choice, picks 2 hours and 30 minutes, and confirms at 08:01
+- **THEN** the reminder rings again at 10:31
+
+#### Scenario: Nothing chosen
+- **WHEN** the user opens the choice at 08:00 and cancels it
+- **THEN** the alarm stays silent and the screen says that the reminder rings again at 08:10
+
+#### Scenario: Longest
+- **WHEN** the user picks 4 hours
+- **THEN** no minutes can be added to them
+
+#### Scenario: Left open
+- **WHEN** the choice is still open 10 minutes after it was opened
+- **THEN** the reminder rings again

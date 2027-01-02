@@ -13,6 +13,7 @@ import com.mikonoma.remindmed.store.Received
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -81,7 +82,7 @@ class ReminderEngine(
     @Synchronized
     fun deletedAt(med: MedId): Instant? = store.deletedAt(med)
 
-    fun snooze() = update { state, now, _ -> rules().snooze(state, now) }
+    fun snooze(length: Duration? = null) = update { state, now, _ -> rules().snooze(state, now, length) }
 
     /** From when on doses are in the [state]. */
     val keptSince: LocalDateTime @Synchronized get() = loadedSince

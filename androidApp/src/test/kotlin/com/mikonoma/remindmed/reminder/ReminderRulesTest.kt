@@ -43,8 +43,10 @@ private class Phone(vararg planned: DoseId, var zone: ZoneId = HELSINKI) {
         wake(now)
     }
 
-    fun press(now: Instant) = apply {
-        outcome = Outcome(rules.snooze(state, now), null)
+    fun press(now: Instant) = snooze(now, null)
+
+    fun snooze(now: Instant, length: Duration?) = apply {
+        outcome = Outcome(rules.snooze(state, now, length), null)
         wake(now)
     }
 
@@ -187,6 +189,27 @@ class SnoozeTest {
     }
 
     @Test
+    fun `a chosen length counts from the choice, whatever was set before`() {
+        for (length in listOf<Long>(5, 30, 60, 150, 240)) {
+            assertEquals(at("20:01") + minutes(length), ringing().snooze(at("20:01"), minutes(length)).outcome.wakeAt)
+            assertEquals(at("20:05") + minutes(length), ringing().press(at("20:01")).snooze(at("20:05"), minutes(length)).outcome.wakeAt)
+        }
+    }
+
+    @Test
+    fun `a chosen length is at least 5 minutes and at most 4 hours`() {
+        assertEquals(at("20:05"), ringing().snooze(at("20:00"), Duration.ZERO).outcome.wakeAt)
+        assertEquals(at("00:00", DAY.plusDays(1)), ringing().snooze(at("20:00"), minutes(300)).outcome.wakeAt)
+    }
+
+    @Test
+    fun `a press adds to a chosen length, and never shortens it`() {
+        val press = at("20:00:02")
+        assertEquals(press + minutes(40), ringing().snooze(at("20:00"), minutes(30)).press(press).outcome.wakeAt)
+        assertEquals(press + minutes(120), ringing().snooze(at("20:00"), minutes(120)).press(press).outcome.wakeAt)
+    }
+
+    @Test
     fun `snoozing again never answers a dose`() {
         val phone = ringing().press(at("20:01")).runUntil(at("20:11")).press(at("20:12")).runUntil(at("20:22"))
         assertTrue(phone.rings)
@@ -201,11 +224,82 @@ class SnoozeTest {
     }
 
     @Test
-    fun `a reminder that comes due during a snooze rings at once, with both meds`() {
+    fun `what comes due during a snooze waits for its end, and rings with it`() {
         val b = dose(B, "20:05")
-        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:05"))
+        val c = dose(MedId("c"), "20:09")
+        val phone = Phone(a, b, c).wake(at("20:00")).press(at("20:01")).runUntil(at("20:10:59"))
+        assertIs<Phase.Snoozed>(phone.state.phase)
+        assertEquals(listOf(a, b, c), phone.asked)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+        assertTrue(phone.runUntil(at("20:11")).rings)
+        assertEquals(listOf(a, b, c), phone.asked)
+    }
+
+    @Test
+    fun `once all snoozed meds are answered, what came due meanwhile rings at once`() {
+        val b = dose(B, "20:05")
+        val alsoA = dose(MedId("c"), "20:00")
+        val phone = Phone(a, alsoA, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:06")).answer(at("20:07"), Answer.TAKEN, a)
+        assertFalse(phone.rings)
+        assertTrue(phone.answer(at("20:08"), Answer.SKIPPED, alsoA).rings)
+        assertEquals(listOf(b), phone.asked)
+    }
+
+    @Test
+    fun `what came due during the snooze can be answered early`() {
+        val b = dose(B, "20:05")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:06")).answer(at("20:07"), Answer.TAKEN, b)
+        assertFalse(phone.rings)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+    }
+
+    @Test
+    fun `the next dose of a snoozed med takes its place and waits too`() {
+        val next = dose(A, "20:05")
+        val b = dose(B, "20:07")
+        val phone = Phone(a, next, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:08"))
+        assertFalse(phone.rings)
+        assertEquals(DoseStatus.MISSED, phone.status(a))
+        assertEquals(listOf(next, b), phone.runUntil(at("20:11")).asked)
         assertTrue(phone.rings)
-        assertEquals(listOf(a, b), phone.asked)
+    }
+
+    @Test
+    fun `a new snooze is for all that rang after the first`() {
+        val b = dose(B, "20:05")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).runUntil(at("20:11")).press(at("20:12")).answer(at("20:13"), Answer.TAKEN, a)
+        assertFalse(phone.rings)
+        assertEquals(at("20:22"), phone.outcome.wakeAt)
+    }
+
+    @Test
+    fun `turned off during a snooze, what came due meanwhile joins it`() {
+        val b = dose(B, "20:02")
+        val phone = Phone(a, b).wake(at("20:00")).press(at("20:01")).wake(at("20:09"))
+        assertFalse(phone.rings)
+        assertEquals(at("20:11"), phone.outcome.wakeAt)
+        assertEquals(listOf(a, b), phone.runUntil(at("20:11")).asked)
+        assertEquals(0, phone.state.missedReminders)
+    }
+
+    @Test
+    fun `when the snooze ends, what is older than 12 hours is missed`() {
+        val old = dose(B, "08:00")
+        val phone = Phone(old, a).wake(at("08:00")).runUntil(at("20:00")).press(at("20:01"))
+        assertEquals(listOf(old, a), phone.runUntil(at("20:10")).asked)
+        assertFalse(phone.rings)
+        assertTrue(phone.runUntil(at("20:11")).rings)
+        assertEquals(listOf(a), phone.asked)
+        assertEquals(DoseStatus.MISSED, phone.status(old))
+        assertEquals(1, phone.state.missedReminders)
+    }
+
+    @Test
+    fun `snoozed again and again, the newest reminder returns however old it gets`() {
+        val old = dose(B, "08:00")
+        val phone = Phone(old).wake(at("08:00")).runUntil(at("21:00")).press(at("21:01")).runUntil(at("21:11"))
+        assertTrue(phone.rings)
+        assertEquals(listOf(old), phone.asked)
     }
 
     @Test
@@ -425,6 +519,19 @@ class CallTest {
             assertEquals(DoseStatus.MISSED, phone.status(early))
             assertEquals(1, phone.state.missedReminders)
         }
+    }
+
+    @Test
+    fun `snoozed during the call, what is older than 12 hours is missed too`() {
+        val early = dose(MedId("c"), "08:00")
+        val late = dose(B, "20:30")
+        val phone = Phone(early, late).wake(at("08:00")).runUntil(at("20:25")).call(true).wake(at("20:30")).press(at("20:35"))
+        phone.call(false).wake(at("20:40"))
+        assertEquals(listOf(early, late), phone.asked)
+        phone.runUntil(at("20:45"))
+        assertTrue(phone.rings)
+        assertEquals(listOf(late), phone.asked)
+        assertEquals(DoseStatus.MISSED, phone.status(early))
     }
 
     @Test

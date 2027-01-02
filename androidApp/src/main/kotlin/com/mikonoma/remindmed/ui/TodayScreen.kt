@@ -73,6 +73,7 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, onShowAccount: 
 @Composable
 internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (reminder, day) = state
+    state.choosing?.let { choice -> SnoozeDialog(choice, onSnooze = { onIntent(TodayIntent.Snooze(it)) }) }
     Scaffold(
         topBar = {
             LargeTopAppBar(
@@ -92,7 +93,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineMedium)
                 ReminderStatus(reminder)
                 DueMeds(reminder, onAnswer = { doses, answer -> onIntent(TodayIntent.AnswerDoses(doses, answer)) })
-                if (reminder.canSnooze) SnoozeButton(reminder, onSnooze = { onIntent(TodayIntent.Snooze) })
+                if (reminder.canSnooze) SnoozeButtons(reminder.snoozeStep, onSnooze = { onIntent(TodayIntent.Snooze(it)) })
             } else if (day != null) {
                 if (day.hasMeds) {
                     NothingDue(reminder, day)

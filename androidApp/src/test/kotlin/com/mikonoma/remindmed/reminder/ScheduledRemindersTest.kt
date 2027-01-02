@@ -1,5 +1,6 @@
 package com.mikonoma.remindmed.reminder
 
+import com.mikonoma.remindmed.toView
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -155,6 +156,40 @@ class WaitingTest {
         val day = morning(daily(A, "07:35")).snooze("07:38").answer("07:40", Answer.SKIPPED, first)
         assertTrue(day.rings)
         assertEquals(listOf(dose(A, "07:35")), day.asked)
+    }
+
+    private fun joiningSnooze(wait: Duration = HALF_HOUR) = Day(daily(A, "07:00"), daily(FIRST, "07:35", wait = wait)).snooze("07:30").until("07:35")
+    private val joined = dose(FIRST, "07:35")
+    private val snoozed = dose(A, "07:00")
+
+    @Test
+    fun `it waits for the end of others' snooze, and then rings first`() {
+        val day = joiningSnooze()
+        assertFalse(day.until("07:39").rings)
+        assertTrue(day.until("07:40").rings)
+        assertEquals(listOf(joined), day.asked)
+        day.answer("07:45", Answer.TAKEN, joined).until("08:14")
+        assertFalse(day.rings)
+        assertTrue(day.until("08:15").rings)
+        assertEquals(listOf(snoozed), day.asked)
+    }
+
+    @Test
+    fun `taken during others' snooze, they ring when both the snooze and the wait are over`() {
+        for ((wait, rings) in listOf(HALF_HOUR to "08:06", Duration.ofMinutes(2) to "07:40", Duration.ZERO to "07:40")) {
+            val day = joiningSnooze(wait).answer("07:36", Answer.TAKEN, joined).until(at(rings).minusSeconds(1))
+            assertFalse(day.rings)
+            assertTrue(day.until(rings).rings)
+            assertEquals(listOf(snoozed), day.asked)
+        }
+    }
+
+    @Test
+    fun `the app shows the later end of the snooze and the wait`() {
+        val shown = { day: Day -> day.state.toView(null, Timing().snoozeStep, DAY).waiting }
+        assertEquals(Waiting(setOf(snoozed), null), shown(joiningSnooze()))
+        assertEquals(Waiting(setOf(snoozed), at("07:40")), shown(joiningSnooze(Duration.ofMinutes(2)).answer("07:36", Answer.TAKEN, joined)))
+        assertEquals(Waiting(setOf(snoozed), at("08:06")), shown(joiningSnooze().answer("07:36", Answer.TAKEN, joined)))
     }
 
     @Test

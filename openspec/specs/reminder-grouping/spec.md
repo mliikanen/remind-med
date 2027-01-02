@@ -29,7 +29,7 @@ While the user edits a med, the system SHALL show for each of its times which me
 - **THEN** the form shows that it rings alone at 08:20
 
 ### Requirement: A med can be taken on its own
-A med set to be taken on its own SHALL NOT be grouped. It SHALL ring at its planned time, or when it is no longer held back by another such med, in a reminder that asks for nothing else.
+A med set to be taken on its own SHALL NOT be grouped. It SHALL ring at its planned time, or when it is no longer held back by another such med, in a reminder that asks for nothing else. If it comes due during a snooze, it SHALL ring when the snooze ends, before the snoozed meds.
 
 #### Scenario: Same time as others
 - **WHEN** a med taken on its own and two other meds are all planned for 08:00
@@ -38,6 +38,10 @@ A med set to be taken on its own SHALL NOT be grouped. It SHALL ring at its plan
 #### Scenario: Two meds on their own
 - **WHEN** two meds taken on their own are due at the same time
 - **THEN** the reminder asks for one, and for the other after the first is answered and its wait is over
+
+#### Scenario: Comes due during a snooze
+- **WHEN** other meds are snoozed until 08:40, and a med taken on its own with a 30-minute wait is due at 08:31
+- **THEN** the alarm asks only for that med at 08:40, and if it is taken at 08:45, for the others at 09:15
 
 ### Requirement: Other meds wait for a med taken on its own
 While a med taken on its own is due and unanswered, other meds that come due or are already unanswered SHALL be held back. Once it is taken, they SHALL be held back for its chosen wait, counted from the time it was marked as taken. The wait is 30 minutes unless the user chooses another, or none.

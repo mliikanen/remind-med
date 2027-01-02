@@ -9,8 +9,8 @@ private val UNITS = mapOf(
     "microgram" to Regex("mikrog\\p{L}*|microg\\p{L}*|mcg|µg|μg|ug"),
     "gram" to Regex("g|gramma\\p{L}*|grams?"),
     "drop" to Regex("tippa\\p{L}*|tippoja|tipan|drops?|dropp\\p{L}*"),
-    "spray" to Regex("\\p{L}*suih\\p{L}*|sprays?|puffs?|inhal\\p{L}*"),
-    "patch" to Regex("\\p{L}*laastar\\p{L}*|patch\\p{L}*|plåster"),
+    "spray" to Regex("""\p{L}*suih\p{L}*|sprays?|puffs?|inhal\p{L}*"""),
+    "patch" to Regex("""\p{L}*laastar\p{L}*|patch\p{L}*|plåster"""),
     "sachet" to Regex("\\p{L}*pussi\\p{L}*|sachets?"),
     // A tablespoon is three teaspoons. A spoon that isn't said to be either, such as "mittalusikallinen", is its own unit.
     "teaspoon" to Regex("teelusik\\p{L}*|teaspoon\\p{L}*|tl|tsp"),
