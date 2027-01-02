@@ -32,6 +32,25 @@ change affects when
 Otherwise, and after small fixes, the tests below it are enough. If they don't cover the change, add one there first. Run every area only when
 a change can affect them all, such as one to the alarm's engine or to how the app starts.
 
+## Maestro in CI
+
+`.github/workflows/maestro.yml` runs the flows on GitHub's machines, with the same scripts as here. Each area has a machine and an emulator
+of its own. There are two ways to start it:
+
+- **The label `maestro` on a pull request** runs every area, and `real`. Commits pushed later don't run it again: remove the label and
+  add it back.
+- **By hand**, with the areas to run: `gh workflow run maestro.yml --ref <branch> -f areas="alarm recovery"`, or
+  *Run workflow* on the Actions page.
+
+An area takes 3 to 7 minutes and `recovery` 12, after 5 minutes of building. When one fails, the run's page has its logs, screenshots and
+logcat as `failure-<area>`. It isn't a required check.
+
+GitHub's machines have no graphics card, and can be slow. Two things to know when writing flows:
+
+- After Android has started, its queue of broadcasts is long, and alarms wait in it too. The workflow waits until the queue is empty. A script
+  that restarts the device has to allow a minute before the app knows of it.
+- ML Kit can take over 20 seconds for a photo.
+
 ## Writing screen tests
 
 - Test logic in a processor test. A screen test shows that the screen, its processor and the rest of the app work together.

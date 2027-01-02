@@ -1,0 +1,134 @@
+# Maestro's flows on an emulator, when asked: by hand with the areas to run, or with the label `maestro` on a pull request, which runs all
+# of them (docs/test-strategy.md, "Maestro in CI"). No secrets, and not a required check. Each area has a machine of its own.
+name: Maestro
+
+on:
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: Areas separated by spaces, such as "alarm recovery", or "all"
+        default: all
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# With the label's name, so that another label doesn't end a run.
+concurrency:
+  group: maestro-${{ github.ref }}-${{ github.event.label.name || inputs.areas }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    if: github.event_name != 'pull_request' || github.event.label.name == 'maestro'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      areas: ${{ steps.choose.outputs.areas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Choose the areas
+        id: choose
+        env:
+          ASKED: ${{ inputs.areas || 'all' }}
+        run: |
+          known="$(maestro/run.sh --list)"
+          [ "$ASKED" != all ] || ASKED="$known"
+          read -ra areas <<< "$ASKED"
+          for area in "${areas[@]}"; do
+            [[ " $known " == *" $area "* ]] || { echo "::error::Unknown area: $area. There are: $known"; exit 1; }
+          done
+          echo "areas=$(jq -cn '$ARGS.positional | unique' --args "${areas[@]}")" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-build
+      - name: Build the fake release
+        run: ./gradlew :androidApp:assembleFakeRelease
+      - name: Build the real app, shrunk
+        if: contains(fromJSON(steps.choose.outputs.areas), 'real')
+        run: ./gradlew :androidApp:assembleProductionDebug -PshrinkDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apps
+          path: androidApp/build/outputs/apk/**/*.apk
+          retention-days: 1
+
+  flows:
+    name: ${{ matrix.area }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJSON(needs.build.outputs.areas) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the apps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apps
+          path: androidApp/build/outputs/apk
+      # The version the flows are written with; bump it here deliberately. The checksum is the one GitHub shows for the release.
+      - name: Install Maestro
+        env:
+          VERSION: 2.10.0
+          SHA256: 29b675e10cc12080e445e9bfb2e2b4e4dfb9c0f2e30d5884120d258b5e1cd991
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$VERSION/maestro.zip"
+          echo "$SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # avdmanager and the emulator look in different places when XDG_CONFIG_HOME is set, as it is here.
+          mkdir -p "$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+      # KVM, without which the emulator is too slow to use.
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Downloads Android every time, in about a minute. Kept in the cache, it would push out Gradle's (10 GB for the repository).
+      - name: Start the emulator
+        timeout-minutes: 10
+        run: |
+          nohup maestro/emulator.sh -no-window -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
+          until [ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$emulator" 2>/dev/null || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            sleep 2
+          done
+          adb logcat -G 16M
+      - name: Install the apps
+        run: find androidApp/build/outputs/apk -name '*.apk' -print -exec adb install {} ';'
+      # After its first start Android has a long queue of broadcasts, and an alarm is one more at its end: it can come over 10 seconds late.
+      - name: Wait until Android has settled
+        timeout-minutes: 5
+        run: adb shell am wait-for-broadcast-idle | tail -n 3
+      - name: Run the flows
+        timeout-minutes: 20
+        run: maestro/run.sh ${{ matrix.area }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+      # Only made-up data is in these.
+      - name: Collect what a failure needs
+        if: failure()
+        run: |
+          mkdir -p failure
+          cp -r ~/.maestro/tests "$RUNNER_TEMP/emulator.log" failure/ || true
+          timeout 60 adb logcat -d > failure/logcat.txt || true
+          timeout 30 adb exec-out screencap -p > failure/screen.png || true
+          for service in window alarm "activity broadcasts"; do
+            # shellcheck disable=SC2086 # a service and its argument
+            timeout 30 adb shell dumpsys $service > "failure/${service// /-}.txt" || true
+          done
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-${{ matrix.area }}
+          path: failure
+          retention-days: 7

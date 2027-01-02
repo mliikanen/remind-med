@@ -1,4 +1,5 @@
-# A new med from its sticker, a new sticker with undo, the package, and a photo that can't be read. All of it offline.
+# A new med from its sticker, a new sticker with undo, the package, and a photo that can't be read. All of it offline. Without a
+# graphics card, as in CI, ML Kit can take over 20 seconds.
 appId: com.mikonoma.remindmed.fake
 onFlowStart:
   - setAirplaneMode: enabled
@@ -16,12 +17,12 @@ onFlowComplete:
 - tapOn: "blurred"
 - extendedWaitUntil:
     visible: "The label couldn't be read.*"
-    timeout: 15000
+    timeout: 45000
 - tapOn: "Scan again"
 - tapOn: "sticker"
 - extendedWaitUntil:
     visible: "Name: Kefalex 500 mg"
-    timeout: 15000
+    timeout: 45000
 - assertVisible: "Kefalex 500 mg"
 - assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
 - assertNotVisible: ".*MALLI.*"
@@ -37,7 +38,7 @@ onFlowComplete:
 - tapOn: "new sticker"
 - extendedWaitUntil:
     visible: "Read from the label.*"
-    timeout: 15000
+    timeout: 45000
 - assertVisible: "1 tabletti 3 kertaa päivässä."
 - tapOn: "Undo"
 - assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
@@ -46,7 +47,7 @@ onFlowComplete:
 - tapOn: "package"
 - extendedWaitUntil:
     visible: "No instructions were found.*"
-    timeout: 15000
+    timeout: 45000
 - assertVisible: "1 tabletti aamulla ja 2 tablettia illalla 10 päivän ajan."
 # Going back from the camera changes nothing.
 - tapOn: "Scan label"
