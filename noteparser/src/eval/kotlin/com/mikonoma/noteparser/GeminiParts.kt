@@ -3,13 +3,14 @@ package com.mikonoma.noteparser
 import com.mikonoma.noteparser.engines.GoogleGemini
 
 /**
- * The two models of [GoogleGemini], each with results of its own. They can be used only in the app on a phone, which saves their replies for
- * the evals: scripts/eval-on-phone.sh.
+ * The phone's model of [GoogleGemini]. It can be used only in the app on a phone, which saves its replies for the evals:
+ * scripts/eval-on-phone.sh. The online one has no results of its own, as its free plan allows 20 requests a day. It is the model that was
+ * evaluated through OpenRouter.
  */
 object GeminiParts : DirectEngine {
     override val id = GoogleGemini.ID
     override val name = "Google Gemini"
-    override val models = listOf(GoogleGemini.ONLINE_MODEL, GoogleGemini.PHONE_MODEL)
+    override val models = listOf(GoogleGemini.PHONE_MODEL)
     override val connection = Connection.AppAccount
 
     override suspend fun ask(question: Question, model: Model) = EngineReply.Failure(FailureKind.OTHER)

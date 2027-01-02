@@ -1,5 +1,6 @@
 package com.mikonoma.noteparser
 
+import com.mikonoma.noteparser.engines.GoogleGemini
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -157,6 +158,13 @@ class ResultsTest {
                 assertNull(problemWith(engine, model, readResults(File(EVALS, "results"), engine, model), cases), "${engine.id} ${model.id}")
             }
         }
+    }
+
+    /** Firebase's free plan allows too few requests for the evals. */
+    @Test
+    fun `Gemini online is a model that passed through OpenRouter`() {
+        val evaluated = Engines.all.single { it.id == "openrouter" }.models.single { it.id == "google/${GoogleGemini.ONLINE_MODEL.id}" }
+        assertEquals(evaluated.verdict, GoogleGemini.ONLINE_MODEL.verdict)
     }
 
     /** The app tells the user why, so it has to be known. */

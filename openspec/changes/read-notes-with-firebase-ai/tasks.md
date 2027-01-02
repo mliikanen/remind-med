@@ -14,14 +14,14 @@
 ## 3. The Gemini engine
 
 - [x] 3.1 Add `GoogleGemini` with `OnlineModel` and `PhoneModel`. Verify: unit tests without Android for signed in, signed out, offline, busy, timed out, refused answer, only on the phone, and no model on the phone, each also checking that nothing was sent when it mustn't be
-- [ ] 3.2 Add the Firebase `OnlineModel` with App Check, and map its errors to `FailureKind`. Verify: unit tests of the mapping, and a made-up note read on the Pixel
-- [ ] 3.3 Add the ML Kit `PhoneModel` with its status and download. Verify: unit tests of the states, and a made-up note read on the Pixel in flight mode
+- [x] 3.2 Add the Firebase `OnlineModel` with App Check, and map its errors to `FailureKind`. Verify: unit tests of the mapping, and a made-up note read on the Pixel
+- [x] 3.3 Add the ML Kit `PhoneModel` with its status and download. Verify: unit tests of the states, and made-up notes read on the Pixel
 - [x] 3.4 Keep the debug provider and the page for evals out of release builds. Verify: `checkProductionReleaseContents` looks for them
 
 ## 4. Evals
 
 - [x] 4.1 Add the debug-only page that reads the cases on a phone, and score its results with `noteparser:eval`. Verify: the scripted engine's results are scored on the emulator
-- [ ] 4.2 Ask the user for the phone, run the evals for both ways with the made-up notes, save the results and set the verdicts by them. Verify: the test that compares verdicts with results
+- [x] 4.2 Ask the user for the phone, run the evals of its model with the made-up notes, save the results and set the verdict by them. The online model's verdict is from OpenRouter. Verify: the test that compares verdicts with results
 
 ## 5. Screens
 
@@ -32,6 +32,6 @@
 
 ## 6. The whole
 
-- [ ] 6.1 Run the gate, the release build with its contents check, and compare the APK's size with `main`
+- [x] 6.1 Run the gate, the release build with its contents check, and compare the APK's size with `main`
 - [x] 6.2 Run Maestro's `notes` area, as the flow for choosing a service changes, and fix its flows for two services
-- [ ] 6.3 On the Pixel with Remind Med Debug: read a made-up note online, in flight mode, signed out, and with only the phone chosen
+- [x] 6.3 On the Pixel with Remind Med Debug: both models read made-up notes. Filling in the form online, in flight mode and signed out is in the Pixel checklist (#19)

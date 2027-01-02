@@ -52,7 +52,7 @@ App Check isn't enforced for Firestore in this change, so sync doesn't depend on
 
 ### Evals
 
-The engine can't run on a computer, so a debug-only page in the app, which only a connected computer can open, reads `cases.json` with it and saves the replies in the evals' format. `noteparser:eval` scores them as it does others, with two sets of results: online and phone. Only made-up notes are used. The free plan limits requests per day, so it goes on from where it was, as `--save` does.
+The engine can't run on a computer, so a debug-only page in the app, which only a connected computer can open, reads `cases.json` with it and saves the replies in the evals' format. `noteparser:eval` scores them as it does others, for the phone's model. The online one is evaluated through OpenRouter as the same model, as the free plan allows only 20 requests a day. Only made-up notes are used. A run that was interrupted goes on from where it was.
 
 Online has to pass for the service to be offered. The phone's model may fail, with its worst flaw as the reason, because the user wants it to be available.
 

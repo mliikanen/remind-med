@@ -96,14 +96,18 @@ anyone with a key can run the command again. Never write or change a file in `ev
 
 ### Google Gemini
 
-Its two models, online and on the phone, can be used only in the app. So a page in the debug app reads the notes, and the evals score its
-replies as any other's. The phone must be unlocked, and for the online model its user signed in:
+The phone's model can be used only in the app. So a page in the debug app reads the notes, and the evals score its replies as any other's.
+The phone must be unlocked:
 
 ```
-ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-3.8-flash --save
 ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-nano --save
 ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh gemini-nano --save --continue   # goes on from the replies that the phone has
 ```
+
+The online model is evaluated through OpenRouter, as `google/gemini-3.8-flash`, with the same instructions and answer format. Its free
+plan allows only 20 requests a day, and the evals need 216. On 2027-01-02 it answered 9 of them through Firebase, all right, in 7 to 15
+seconds. To try it again in the same way, sign in on the phone and use `gemini-3.8-flash` without `--save`. Changing the model means
+evaluating the new one through OpenRouter first, which a test checks.
 
 "Automatic" is as good as the worse of the two, as it may use either.
 

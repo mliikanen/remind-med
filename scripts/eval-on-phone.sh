@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Evaluates one of Google Gemini's two models, which can be used only in the app on a phone (docs/adding-an-engine.md).
 #   ANDROID_SERIAL=<phone> scripts/eval-on-phone.sh <gemini-3.8-flash|gemini-nano> [--save] [--continue]
-# Remind Med Debug must be installed, and the phone unlocked. Online, its user must be signed in. --continue goes on from the replies that the
+# Remind Med Debug must be installed, and the phone unlocked. Only gemini-nano can be saved; the other needs a signed-in user. --continue goes on from the replies that the
 # phone has. APP is another application ID, such as the fake app's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
