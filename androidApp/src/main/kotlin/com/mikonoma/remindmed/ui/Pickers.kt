@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -45,17 +46,23 @@ fun TimeDialog(time: LocalTime, onDismiss: () -> Unit, onChoose: (LocalTime) -> 
     var mode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
     TimePickerDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.screenTag("time-dialog"),
         title = { TimePickerDialogDefaults.Title(mode) },
-        confirmButton = { TextButton(onClick = { onChoose(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.ok)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = {
+            TextButton(onClick = {
+                onChoose(LocalTime.of(state.hour, state.minute))
+            }, Modifier.testTag("time-dialog-confirm")) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onDismiss, Modifier.testTag("time-dialog-cancel")) { Text(stringResource(R.string.cancel)) } },
         modeToggleButton = {
             TimePickerDialogDefaults.DisplayModeToggle(
                 onDisplayModeChange = { mode = if (mode == TimePickerDisplayMode.Picker) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker },
                 displayMode = mode,
+                modifier = Modifier.testTag("time-dialog-mode"),
             )
         },
     ) {
-        if (mode == TimePickerDisplayMode.Picker) TimePicker(state) else TimeInput(state)
+        if (mode == TimePickerDisplayMode.Picker) TimePicker(state, Modifier.testTag("time-picker")) else TimeInput(state, Modifier.testTag("time-picker"))
     }
 }
 
@@ -70,13 +77,19 @@ fun DateDialog(date: LocalDate, earliest: LocalDate?, onDismiss: () -> Unit, onC
     val state = rememberDatePickerState(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), selectableDates = selectable)
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.screenTag("date-dialog"),
         confirmButton = {
-            TextButton(onClick = { state.selectedDateMillis?.let { onChoose(it.toDate()) } }, enabled = state.selectedDateMillis != null) {
+            TextButton(
+                onClick = { state.selectedDateMillis?.let { onChoose(it.toDate()) } },
+                Modifier.testTag("date-dialog-confirm"),
+                enabled =
+                state.selectedDateMillis != null,
+            ) {
                 Text(stringResource(R.string.ok))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) { DatePicker(state) }
+        dismissButton = { TextButton(onDismiss, Modifier.testTag("date-dialog-cancel")) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(state, Modifier.testTag("date-picker")) }
 }
 
 /** The date picker's dates are the start of the day in UTC. */
@@ -84,10 +97,10 @@ private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOff
 
 /** One of several choices, with the whole row to tap. */
 @Composable
-fun Choice(text: String, isSelected: Boolean, highlight: ValueHighlight = rememberHighlight(isOn = false) {}, onSelect: () -> Unit) =
+fun Choice(text: String, tag: String, isSelected: Boolean, highlight: ValueHighlight = rememberHighlight(isOn = false) {}, onSelect: () -> Unit) =
     Highlight(highlight.level, padding = 0.dp) {
         Row(
-            Modifier.fillMaxWidth().heightIn(
+            Modifier.testTag(tag).fillMaxWidth().heightIn(
                 min = 48.dp,
             ).selectable(isSelected, highlight.interactions, LocalIndication.current, role = Role.RadioButton, onClick = highlight.turningTo(onSelect)),
             verticalAlignment = Alignment.CenterVertically,

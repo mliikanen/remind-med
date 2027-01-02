@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,7 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
     state.asksAbout?.let { offer ->
         AlertDialog(
             onDismissRequest = { processor.dispatch(ModelsIntent.DontConfirm) },
+            modifier = Modifier.screenTag("use-anyway-dialog"),
             title = { Text(stringResource(R.string.use_anyway_title, offer.model.name)) },
             text = {
                 Text(
@@ -76,8 +78,16 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
                     ).joinToString("\n\n"),
                 )
             },
-            confirmButton = { TextButton(onClick = { processor.dispatch(ModelsIntent.Confirm) }) { Text(stringResource(R.string.use_anyway)) } },
-            dismissButton = { TextButton(onClick = { processor.dispatch(ModelsIntent.DontConfirm) }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    processor.dispatch(ModelsIntent.Confirm)
+                }, Modifier.testTag("use-anyway-dialog-confirm")) { Text(stringResource(R.string.use_anyway)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    processor.dispatch(ModelsIntent.DontConfirm)
+                }, Modifier.testTag("use-anyway-dialog-cancel")) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 }
@@ -86,12 +96,14 @@ fun ModelsScreen(processor: ModelsProcessor, onClose: () -> Unit) {
 @Composable
 internal fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
     Scaffold(
-        Modifier.imePadding(),
+        Modifier.imePadding().screenTag("models-screen"),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (state.service?.usesAppAccount == true) R.string.choose_way else R.string.choose_model)) },
                 navigationIcon = {
-                    IconButton(onClick = { onIntent(ModelsIntent.Close) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+                    IconButton(onClick = {
+                        onIntent(ModelsIntent.Close)
+                    }, Modifier.testTag("models-close")) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
                 },
             )
         },
@@ -109,7 +121,11 @@ internal fun Models(state: ModelsState, onIntent: (ModelsIntent) -> Unit) {
                 }
             }
             if (!state.isShowingMore && state.list != LiveList.None && state.more > 0) {
-                item { TextButton(onClick = { onIntent(ModelsIntent.ShowMore) }) { Text(stringResource(R.string.more_models, state.more)) } }
+                item {
+                    TextButton(onClick = {
+                        onIntent(ModelsIntent.ShowMore)
+                    }, Modifier.testTag("more-models")) { Text(stringResource(R.string.more_models, state.more)) }
+                }
             }
             val leftOut = (state.list as? LiveList.Loaded)?.leftOut ?: 0
             if (state.isShowingMore &&
@@ -133,7 +149,7 @@ private fun ListStatus(list: LiveList, service: String) = when (list) {
 private fun SearchField(search: String, onSearch: (String) -> Unit) = OutlinedTextField(
     search,
     onSearch,
-    Modifier.fillMaxWidth().padding(top = 16.dp),
+    Modifier.fillMaxWidth().padding(top = 16.dp).testTag("search-models"),
     label = { Text(stringResource(R.string.search_models)) },
     singleLine = true,
 )
@@ -156,7 +172,9 @@ private fun Hint(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 private fun ModelRow(offer: Offer, isChosen: Boolean, isPossible: Boolean, onChoose: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, isPossible, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
+    Modifier.testTag(
+        "model",
+    ).fillMaxWidth().heightIn(min = 56.dp).selectable(isChosen, isPossible, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     RadioButton(isChosen, onClick = null, enabled = isPossible)

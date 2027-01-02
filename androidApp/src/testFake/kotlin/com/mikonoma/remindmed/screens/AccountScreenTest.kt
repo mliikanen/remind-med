@@ -76,7 +76,7 @@ class AccountScreenTest : ScreenTest() {
         see("Signed in as anna@example.com")
         tap("Sign out")
         see("Sign out?")
-        tap("Sign out", under = "Cancel")
+        tapTagged("sign-out-dialog-confirm")
         tap("Sign in with Google")
         see("Signed in as anna@example.com")
         tap("Close")

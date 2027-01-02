@@ -25,7 +25,8 @@ appId: com.mikonoma.remindmed.fake
 - tapOn: "Connect Scripted"
 - tapOn: "Approve"
 # No model is chosen until the user does it.
-- assertVisible: "Choose a model"
+- assertVisible:
+    id: "models-screen"
 - assertNotVisible:
     checked: true
 - tapOn: "Scripted Free"

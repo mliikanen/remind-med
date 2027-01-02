@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.mikonoma.noteparser.FailureKind
@@ -53,11 +55,19 @@ fun WaysOn(
     if (kind == FailureKind.KEY_REFUSED && service != null) ConnectButton(service, connecting, stringResource(R.string.connect_again), onConnect)
     FlowRow {
         if (kind == FailureKind.NO_CREDIT) {
-            service?.connection?.creditPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.add_credit)) } }
-            service?.connection?.keysPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.key_limit)) } }
+            service?.connection?.creditPage?.let { page ->
+                TextButton(onClick = { context.openPage(page) }, Modifier.testTag("add-credit")) { Text(stringResource(R.string.add_credit)) }
+            }
+            service?.connection?.keysPage?.let { page ->
+                TextButton(onClick = { context.openPage(page) }, Modifier.testTag("key-limit")) { Text(stringResource(R.string.key_limit)) }
+            }
         }
-        if (kind in SETTINGS_HELP) TextButton(onOpenSettings) { Text(stringResource(R.string.open_settings)) }
-        if (kind in ANOTHER_MODEL_HELPS && service?.usesAppAccount != true) TextButton(onChooseModel) { Text(stringResource(R.string.choose_another_model)) }
+        if (kind in SETTINGS_HELP) TextButton(onOpenSettings, Modifier.testTag("open-settings")) { Text(stringResource(R.string.open_settings)) }
+        if (kind in ANOTHER_MODEL_HELPS &&
+            service?.usesAppAccount != true
+        ) {
+            TextButton(onChooseModel, Modifier.testTag("choose-another-model")) { Text(stringResource(R.string.choose_another_model)) }
+        }
     }
 }
 

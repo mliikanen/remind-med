@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,7 +49,7 @@ fun LabelSection(state: MedFormState, onIntent: (MedFormIntent) -> Unit) {
                 Text(stringResource(R.string.scanning_label))
             }
         } else {
-            FilledTonalButton(onClick = { onIntent(MedFormIntent.ScanLabel) }) {
+            FilledTonalButton(onClick = { onIntent(MedFormIntent.ScanLabel) }, Modifier.testTag("scan-label")) {
                 Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(18.dp))
                 Text(stringResource(R.string.scan_label), Modifier.padding(start = 8.dp))
             }
@@ -73,8 +74,10 @@ private fun ScanCard(scan: Scan, onIntent: (MedFormIntent) -> Unit) {
                 Scan.NothingFound -> {
                     Text(stringResource(R.string.scanned_nothing))
                     Row(Modifier.align(Alignment.End)) {
-                        TextButton(onClick = { onIntent(MedFormIntent.CloseScan) }) { Text(stringResource(R.string.got_it)) }
-                        TextButton(onClick = { onIntent(MedFormIntent.ScanLabel) }) { Text(stringResource(R.string.scan_again)) }
+                        TextButton(onClick = { onIntent(MedFormIntent.CloseScan) }, Modifier.testTag("scan-close")) { Text(stringResource(R.string.got_it)) }
+                        TextButton(onClick = {
+                            onIntent(MedFormIntent.ScanLabel)
+                        }, Modifier.testTag("scan-again")) { Text(stringResource(R.string.scan_again)) }
                     }
                 }
             }
@@ -91,8 +94,8 @@ private fun ColumnScope.FromLabel(scan: Scan.Done, onIntent: (MedFormIntent) -> 
     if (label.med == null) Text(stringResource(R.string.scanned_no_med))
     Text(stringResource(if (label.instructions == null) R.string.scanned_no_note else R.string.scanned_note))
     Row(Modifier.align(Alignment.End)) {
-        if (scan.hasChanges) TextButton(onClick = { onIntent(MedFormIntent.UndoScan) }) { Text(stringResource(R.string.undo)) }
-        TextButton(onClick = { onIntent(MedFormIntent.CloseScan) }) { Text(stringResource(R.string.got_it)) }
+        if (scan.hasChanges) TextButton(onClick = { onIntent(MedFormIntent.UndoScan) }, Modifier.testTag("scan-undo")) { Text(stringResource(R.string.undo)) }
+        TextButton(onClick = { onIntent(MedFormIntent.CloseScan) }, Modifier.testTag("scan-close")) { Text(stringResource(R.string.got_it)) }
     }
 }
 

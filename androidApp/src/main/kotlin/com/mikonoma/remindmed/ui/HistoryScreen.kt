@@ -45,6 +45,7 @@ fun HistoryScreen(processor: HistoryProcessor, onShowSettings: () -> Unit, navig
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HistoryContent(state: HistoryState, onIntent: (HistoryIntent) -> Unit, navigationBar: @Composable () -> Unit) = Scaffold(
+    Modifier.screenTag("history-screen"),
     topBar = {
         LargeTopAppBar(
             title = { Text(stringResource(R.string.history)) },

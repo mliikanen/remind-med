@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -75,6 +76,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
     val (reminder, day) = state
     state.choosing?.let { choice -> SnoozeDialog(choice, onSnooze = { onIntent(TodayIntent.Snooze(it)) }) }
     Scaffold(
+        Modifier.screenTag("today-screen"),
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.today)) },
@@ -130,24 +132,24 @@ private fun NothingDue(reminder: ReminderView, day: Day) {
 fun NoMeds(onAddMed: () -> Unit) {
     Text(stringResource(R.string.no_meds), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.no_meds_text), style = MaterialTheme.typography.bodyLarge)
-    LargeButton(stringResource(R.string.add_med), onAddMed)
+    LargeButton(stringResource(R.string.add_med), "add-med", onAddMed)
 }
 
 @Composable
 private fun SignInOffer(onSignIn: () -> Unit) {
     Text(stringResource(R.string.sign_in_offer), style = MaterialTheme.typography.bodyLarge)
-    TextButton(onSignIn) { Text(stringResource(R.string.sign_in)) }
+    TextButton(onSignIn, Modifier.testTag("sign-in-offer")) { Text(stringResource(R.string.sign_in)) }
 }
 
 @Composable
 private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
     val color = with(MaterialTheme.colorScheme) { if (problem.canMissReminder) errorContainer else secondaryContainer }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(color)) {
+    Card(Modifier.fillMaxWidth().testTag("problem"), colors = CardDefaults.cardColors(color)) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)) {
             Text(stringResource(problem.text), style = MaterialTheme.typography.bodyLarge)
             // The theme's own button color can't be read on every card.
             val buttonColors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
-            TextButton(onFix, Modifier.align(Alignment.End), colors = buttonColors) { Text(stringResource(R.string.fix)) }
+            TextButton(onFix, Modifier.align(Alignment.End).testTag("problem-fix"), colors = buttonColors) { Text(stringResource(R.string.fix)) }
         }
     }
 }
@@ -161,7 +163,8 @@ private fun UpdateCard() = Card(Modifier.fillMaxWidth(), colors = CardDefaults.c
 @Composable
 fun NotificationsNeededDialog(onContinue: () -> Unit) = AlertDialog(
     onDismissRequest = onContinue,
+    modifier = Modifier.screenTag("notifications-dialog"),
     title = { Text(stringResource(R.string.notifications_needed_title)) },
     text = { Text(stringResource(R.string.notifications_needed_text)) },
-    confirmButton = { TextButton(onContinue) { Text(stringResource(R.string.continue_button)) } },
+    confirmButton = { TextButton(onContinue, Modifier.testTag("notifications-dialog-confirm")) { Text(stringResource(R.string.continue_button)) } },
 )

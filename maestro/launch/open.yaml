@@ -6,5 +6,6 @@ appId: com.mikonoma.remindmed.fake
     permissions:
       all: unset
       notifications: allow
-- assertVisible: "Today"
+- assertVisible:
+    id: "today-screen"
 - assertVisible: "No meds yet"

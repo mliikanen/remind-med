@@ -64,8 +64,8 @@ private fun DueMedContent(med: DueMed, due: String, isNoteOpen: Boolean, onAnswe
     }
     if (isNoteOpen) Text(med.note, style = MaterialTheme.typography.bodyLarge)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f)) { Text(stringResource(R.string.taken)) }
-        OutlinedButton(onClick = { onAnswer(Answer.SKIPPED) }, Modifier.weight(1f)) { Text(stringResource(R.string.skip)) }
+        FilledTonalButton(onClick = { onAnswer(Answer.TAKEN) }, Modifier.weight(1f).testTag("due-med-taken")) { Text(stringResource(R.string.taken)) }
+        OutlinedButton(onClick = { onAnswer(Answer.SKIPPED) }, Modifier.weight(1f).testTag("due-med-skip")) { Text(stringResource(R.string.skip)) }
     }
 }
 

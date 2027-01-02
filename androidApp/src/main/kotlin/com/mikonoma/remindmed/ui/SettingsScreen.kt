@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,12 +74,14 @@ fun SettingsScreen(processor: SettingsProcessor, onClose: () -> Unit, onShowMode
 @Composable
 internal fun Settings(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
     Scaffold(
-        Modifier.imePadding(),
+        Modifier.imePadding().screenTag("settings-screen"),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
-                    IconButton(onClick = { onIntent(SettingsIntent.Close) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
+                    IconButton(onClick = {
+                        onIntent(SettingsIntent.Close)
+                    }, Modifier.testTag("settings-close")) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
                 },
             )
         },
@@ -102,7 +105,7 @@ private fun Services(choice: EngineChoice, onIntent: (SettingsIntent) -> Unit) =
     if (choice.engines.isEmpty()) Text(stringResource(R.string.no_engines))
     // One service is nothing to choose.
     if (choice.engines.size > 1) {
-        choice.engines.forEach { engine -> Choice(engine.name, choice.chosen == engine.id) { onIntent(SettingsIntent.Choose(engine.id)) } }
+        choice.engines.forEach { engine -> Choice(engine.name, "service", choice.chosen == engine.id) { onIntent(SettingsIntent.Choose(engine.id)) } }
     }
 }
 
@@ -119,7 +122,7 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
         when (val connection = service.connection) {
             is Connection.PastedKey -> {
                 Text(connection.advice)
-                TextButton(onClick = { context.openPage(connection.keysPage) }) { Text(stringResource(R.string.get_key)) }
+                TextButton(onClick = { context.openPage(connection.keysPage) }, Modifier.testTag("get-key")) { Text(stringResource(R.string.get_key)) }
                 KeyField(service, onSave = { onIntent(SettingsIntent.SaveKey(it)) })
             }
 
@@ -147,8 +150,10 @@ private fun Service(service: EngineItem, connecting: Connecting.Progress, onInte
         ChosenModel(service, onIntent)
         Text(stringResource(R.string.disconnect_text, service.name))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }) { Text(stringResource(R.string.disconnect)) }
-            service.connection.keysPage?.let { page -> TextButton(onClick = { context.openPage(page) }) { Text(stringResource(R.string.manage_keys)) } }
+            TextButton(onClick = { onIntent(SettingsIntent.Disconnect) }, Modifier.testTag("disconnect")) { Text(stringResource(R.string.disconnect)) }
+            service.connection.keysPage?.let { page ->
+                TextButton(onClick = { context.openPage(page) }, Modifier.testTag("manage-keys")) { Text(stringResource(R.string.manage_keys)) }
+            }
         }
     }
 }
@@ -168,7 +173,7 @@ fun ConnectButton(service: EngineItem, connecting: Connecting.Progress, label: S
     if (connecting == Connecting.Progress.Finishing) {
         CircularProgressIndicator(Modifier.size(24.dp))
     } else {
-        FilledTonalButton(onConnect) { Text(label) }
+        FilledTonalButton(onConnect, Modifier.testTag("connect")) { Text(label) }
     }
 }
 
@@ -182,7 +187,7 @@ private fun ChosenModel(service: EngineItem, onIntent: (SettingsIntent) -> Unit)
         Text(costText(model.price), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ModelWarning(service)
     }
-    FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }) {
+    FilledTonalButton(onClick = { onIntent(SettingsIntent.ChooseModel) }, Modifier.testTag("choose-model")) {
         Text(stringResource(if (model == null) R.string.choose_model else R.string.change_model))
     }
 }
@@ -195,7 +200,7 @@ private fun KeyField(engine: EngineItem, onSave: (ApiKey) -> Unit) {
     val key = ApiKey.of(text.text.toString())
     OutlinedSecureTextField(
         text,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().testTag("api-key"),
         label = { Text(stringResource(if (engine.isConnected) R.string.new_api_key else R.string.api_key)) },
     )
     FilledTonalButton(
@@ -203,6 +208,7 @@ private fun KeyField(engine: EngineItem, onSave: (ApiKey) -> Unit) {
             key?.let(onSave)
             text.clearText()
         },
+        Modifier.testTag("save-key"),
         enabled = key != null,
     ) { Text(stringResource(R.string.save_key)) }
 }

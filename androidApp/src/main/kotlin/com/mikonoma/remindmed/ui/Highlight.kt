@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -112,8 +113,9 @@ fun Highlight(level: Float, padding: Dp = 12.dp, content: @Composable ColumnScop
 
 /** A button that shows a value, which it lets the user change. */
 @Composable
-fun ValueButton(text: String, highlight: ValueHighlight, style: TextStyle = MaterialTheme.typography.labelLarge, onClick: () -> Unit) = TextButton(
+fun ValueButton(text: String, tag: String, highlight: ValueHighlight, style: TextStyle = MaterialTheme.typography.labelLarge, onClick: () -> Unit) = TextButton(
     highlight.turningTo(onClick),
+    Modifier.testTag(tag),
     colors = ButtonDefaults.textButtonColors(
         containerAt(highlight.level),
         lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onTertiaryContainer, textLevel(highlight.level)),
@@ -126,12 +128,13 @@ fun ValueButton(text: String, highlight: ValueHighlight, style: TextStyle = Mate
 
 /** One of the choices in a part of the form. Only the chosen ones were filled in. */
 @Composable
-fun ValueChip(text: String, isChosen: Boolean, highlight: ValueHighlight, onClick: () -> Unit) = FilterChip(
+fun ValueChip(text: String, tag: String, isChosen: Boolean, highlight: ValueHighlight, onClick: () -> Unit) = FilterChip(
     isChosen,
     highlight.turningTo(onClick),
     label = {
         FadingIcon(highlight, PaddingValues(end = 8.dp))
         Text(text)
     },
+    modifier = Modifier.testTag(tag),
     interactionSource = highlight.interactions,
 )

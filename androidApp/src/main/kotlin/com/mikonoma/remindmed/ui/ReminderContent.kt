@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
             pluralStringResource(R.plurals.take_all_description, doses.size, doses.size),
             empty = FillColors(colors.primary, colors.onPrimary),
             full = FillColors(colors.primaryContainer, colors.onPrimaryContainer),
-            button.widthIn(min = letter * TAKE_LETTERS).weight(1f),
+            button.widthIn(min = letter * TAKE_LETTERS).weight(1f).testTag("take-all"),
             subject = doses,
         ) { onAnswer(doses, Answer.TAKEN) }
         // Less prominent, so that it isn't hit by mistake.
@@ -84,7 +85,7 @@ fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
             pluralStringResource(R.plurals.skip_all_description, doses.size, doses.size),
             empty = FillColors(Color.Transparent, colors.onSurfaceVariant),
             full = FillColors(colors.secondary, colors.onSecondary),
-            button.widthIn(min = letter * SKIP_LETTERS),
+            button.widthIn(min = letter * SKIP_LETTERS).testTag("skip-all"),
             border = ButtonDefaults.outlinedButtonBorder(),
             subject = doses,
         ) { onAnswer(doses, Answer.SKIPPED) }
@@ -139,8 +140,8 @@ fun waitingText(reminder: ReminderView): String? {
 }
 
 @Composable
-fun LargeButton(text: String, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp)) { Text(text, style = MaterialTheme.typography.titleMedium) }
+fun LargeButton(text: String, tag: String, onClick: () -> Unit) {
+    Button(onClick, Modifier.testTag(tag).fillMaxWidth().heightIn(min = 64.dp)) { Text(text, style = MaterialTheme.typography.titleMedium) }
 }
 
 /** In the user's 12 or 24 hour format. */

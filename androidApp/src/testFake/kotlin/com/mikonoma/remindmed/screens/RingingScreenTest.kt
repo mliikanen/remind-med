@@ -7,7 +7,6 @@ import android.os.VibratorManager
 import android.view.KeyEvent
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
-import com.mikonoma.remindmed.ui.RINGING_SCREEN
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -31,7 +30,7 @@ class RingingScreenTest : ScreenTest() {
     /** Opens the app with these meds due, and lets the alarm ring. */
     private fun ringFor(reminders: String): ActivityScenario<Activity> {
         openApp(reminders).close()
-        return ring().also { seeScreen(RINGING_SCREEN) }
+        return ring().also { seeScreen("ringing-screen") }
     }
 
     /** As [ringFor], but the user hasn't allowed full-screen alarms. */
@@ -66,10 +65,10 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `the rest is answered in one go, and a single med has only its own answers`() {
         val ringing = ringFor("-1: Vitamin D, Magnesium, Zinc")
-        tap("Skip", under = "Vitamin D")
+        tapIn("due-med", "Vitamin D", "due-med-skip")
         dontSee("Vitamin D")
         see("Take all")
-        tap("Skip", under = "Zinc")
+        tapIn("due-med", "Zinc", "due-med-skip")
         dontSee("Take all")
         dontSee("Skip all")
         tap("Taken")
@@ -79,7 +78,7 @@ class RingingScreenTest : ScreenTest() {
     @Test
     fun `each med takes its own answer`() {
         val ringing = ringFor("-1: Vitamin D, Magnesium")
-        tap("Taken", under = "Vitamin D")
+        tapIn("due-med", "Vitamin D", "due-med-taken")
         dontSee("Vitamin D")
         see("Magnesium")
         tap("Skip")
@@ -134,7 +133,7 @@ class RingingScreenTest : ScreenTest() {
             see("Signed in as anna@example.com")
         }.close()
         val ringing = ring()
-        seeScreen(RINGING_SCREEN)
+        seeScreen("ringing-screen")
         runBlocking { otherPhone.take("Iron") }
         ringing.awaitClosed()
         openApp()
@@ -178,7 +177,7 @@ class RingingScreenTest : ScreenTest() {
         ringFor("-1: ${MANY.joinToString()}")
         MANY.dropLast(1).forEach {
             seeAnswersAndSnoozes()
-            tap("Taken", under = it)
+            tapIn("due-med", it, "due-med-taken")
             dontSee(it)
         }
         see(MANY.last())
@@ -201,7 +200,7 @@ class RingingScreenTest : ScreenTest() {
         RuntimeEnvironment.setFontScale(2f)
         ringFor("-1: Vitamin D, Magnesium")
         seeAnswersAndSnoozes()
-        tap("Skip", under = "Magnesium")
+        tapIn("due-med", "Magnesium", "due-med-skip")
         dontSee("Magnesium")
         see("Vitamin D")
     }
@@ -256,7 +255,7 @@ class RingingScreenTest : ScreenTest() {
         check(!exists(NOTE)) { "the note shows before it is asked for" }
         tap(Regex("Magnesium"))
         see(NOTE)
-        tap("Taken", under = "Magnesium")
+        tapIn("due-med", "Magnesium", "due-med-taken")
         dontSee(NOTE)
         openApp()
         see("Iron")
@@ -318,7 +317,7 @@ class RingingScreenTest : ScreenTest() {
     fun `without full-screen alarms a tap on the notification opens the ringing screen, where the keys snooze`() {
         ringAsNotification("-1: Iron")
         val ringing = open<Activity>(shadowOf(notification().contentIntent).savedIntent)
-        seeScreen(RINGING_SCREEN)
+        seeScreen("ringing-screen")
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
@@ -366,7 +365,7 @@ class RingingScreenTest : ScreenTest() {
         tap("Taken")
         cancelUnlocking()
         see("Iron")
-        seeScreen(RINGING_SCREEN)
+        seeScreen("ringing-screen")
         ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN)
         see("Snoozed 10 minutes")
     }
