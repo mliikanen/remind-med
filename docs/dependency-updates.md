@@ -25,8 +25,7 @@ when the app runs. So each group needs something of its own before it is merged:
 | Kide, Compose, `activity`, `core`, coroutines | `maestro/run.sh --all` |
 | The App Distribution plugin | Nothing can be run before. See that the next release works |
 
-If one library of a group has to wait, comment `@dependabot ignore <library> major version` (or `minor version`) on the pull request.
-It makes the pull request again without it.
+If one library of a group has to wait, push a commit that takes its version back. Dependabot proposes it again the next month.
 
 ## Changing a pull request of Dependabot's
 
