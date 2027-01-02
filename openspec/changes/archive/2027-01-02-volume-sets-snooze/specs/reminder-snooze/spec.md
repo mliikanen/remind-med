@@ -40,7 +40,7 @@ After the first press, each volume up press within 2 seconds of the previous pre
 - **THEN** the snooze of 10 minutes is settled and the ringing screen closes
 
 ### Requirement: The snooze is confirmed
-The system SHALL confirm every counted press with a short vibration and show the total snooze and the time the reminder will ring again. A press that can't change the length because of a limit SHALL vibrate twice.
+The system SHALL confirm every counted press with a short vibration, and show prominently the total snooze, the time the reminder will ring again, and how long the next press still counts. A press that can't change the length because of a limit SHALL vibrate twice.
 
 #### Scenario: Confirmation
 - **WHEN** the user presses volume up twice at 20:00

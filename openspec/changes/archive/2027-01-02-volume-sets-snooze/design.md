@@ -18,7 +18,7 @@ It sets and saves 10 minutes at once, and later presses change the length. So th
 
 Each press counts the length anew from its own time. That differs from counting from the settled moment by 2 seconds at most, which nobody notices.
 
-*Alternative:* start the snooze only after the second of quiet. Then a stopped process in between would lose the snooze or ring at once, for no gain.
+*Alternative:* start the snooze only after the 2 seconds of quiet. Then a stopped process in between would lose the snooze or ring at once, for no gain.
 
 ### 2. Steps and limits
 
@@ -34,7 +34,7 @@ The buttons on the screen set a length of their own, and a volume press within t
 
 ### 4. Confirmation
 
-Each press vibrates briefly, as now. At the shortest and longest length a press that changes nothing vibrates twice, so that it can be felt. The screen shows the length and when the reminder rings again.
+Each press vibrates briefly, as now. At the shortest and longest length a press that changes nothing vibrates twice, so that it can be felt. A panel at the top of the screen shows the length in large letters and when the reminder rings again. The length slides up or down as it changes, and a bar that refills with each press shows how long the next one still counts.
 
 ### 5. The ringing screen
 
