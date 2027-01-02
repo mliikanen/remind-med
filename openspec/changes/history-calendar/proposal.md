@@ -1,0 +1,37 @@
+# Proposal
+
+## Why
+
+The app records every dose as taken, skipped or missed and keeps it, but shows only today's. There is no way to see whether yesterday's evening dose was taken, or how the last weeks went (#11).
+
+## What Changes
+
+- A third main screen, **History**, beside Today and Meds.
+- It shows **one month as a calendar**. Each past day has a mark: everything taken, something skipped, or something missed.
+- **Tapping a day** lists its doses below the calendar: name, amount, and taken, skipped or missed, with the time of the answer.
+- The arrows beside the month go back to the first month with a recorded dose, and forward to the present one.
+- It shows what is on record already, also from before this change, for deleted meds, and from the user's other phones.
+
+**Out of scope**
+
+- Changing an old answer, such as a missed dose that was taken after all. It needs rules of its own for the other phones and for meds taken on their own.
+- Extra and early doses (#13).
+- Statistics, and exporting or printing the history.
+- Coming days. Meds shows when each med is next.
+
+## Capabilities
+
+### New Capabilities
+
+- `dose-history`: what the user can see of the doses of past days.
+
+### Modified Capabilities
+
+- `account`: the account button is on every main screen, of which there are now three.
+
+## Impact
+
+- `androidApp`: a new screen with its processor, a new repository for the history, two queries, the navigation bar and the strings.
+- Nothing new is saved or sent, so there is no migration, and nothing changes in Firestore.
+- No new dependency.
+- Reminders, their rules and the ringing screen don't change.
