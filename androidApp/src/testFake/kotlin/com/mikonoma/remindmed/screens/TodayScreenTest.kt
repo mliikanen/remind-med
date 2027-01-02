@@ -40,6 +40,16 @@ class TodayScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `the meds that are left are skipped in one go`() {
+        openApp(reminders = "-1: Vitamin D, Iron, Zinc")
+        tap("Taken", under = "Iron")
+        tap("Skip all")
+        see("Nothing due")
+        see("Taken")
+        see("Skipped")
+    }
+
+    @Test
     fun `others wait for a med taken on its own, and the alarm is set to when the wait is over`() {
         openApp(reminders = "-2: Thyroxine/1200; -1: Iron, Zinc")
         see("2 more meds wait until you have taken this one")

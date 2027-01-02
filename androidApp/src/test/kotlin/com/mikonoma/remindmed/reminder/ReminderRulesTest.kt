@@ -160,9 +160,11 @@ class DoseTest {
     fun `an answer replaces missed`() = assertEquals(DoseStatus.TAKEN, dose.missed().answered(Answer.TAKEN, at("21:00"), HELSINKI).status)
 
     @Test
-    fun `a given answer stays`() {
-        val taken = dose.answered(Answer.TAKEN, at("20:01"), HELSINKI)
+    fun `only an answer given later replaces another`() {
+        val taken = dose.answered(Answer.TAKEN, at("20:02"), HELSINKI)
+        assertEquals(taken, taken.answered(Answer.SKIPPED, at("20:01"), HELSINKI))
         assertEquals(taken, taken.answered(Answer.SKIPPED, at("20:02"), HELSINKI))
+        assertEquals(DoseStatus.SKIPPED, taken.answered(Answer.SKIPPED, at("20:03"), HELSINKI).status)
     }
 }
 

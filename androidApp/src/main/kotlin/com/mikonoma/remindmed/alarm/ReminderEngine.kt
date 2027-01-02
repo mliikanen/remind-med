@@ -69,7 +69,10 @@ class ReminderEngine(
         rules().change(upToDate, now, zone)
     }
 
-    fun answer(doses: Set<DoseId>, answer: Answer) = update { state, now, zone -> rules().answer(state, doses, answer, now, zone) }
+    /** [at] is when the user chose it, which is earlier than now if the phone had to be unlocked first. */
+    fun answer(doses: Set<DoseId>, answer: Answer, at: Instant = now()) = update { state, now, zone ->
+        rules().answer(state, doses, answer, at.truncatedTo(ChronoUnit.MILLIS), zone, now)
+    }
 
     /** Every dose of [med] on record that was planned until [until], also those too old for [state]. */
     @Synchronized

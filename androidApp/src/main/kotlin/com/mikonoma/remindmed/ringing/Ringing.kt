@@ -23,13 +23,14 @@ import org.fuusio.kide.presentation.async
 import org.fuusio.kide.presentation.composite
 import org.fuusio.kide.presentation.reduce
 import org.fuusio.kide.presentation.sideEffect
+import java.time.Instant
 
 /** [phase] is known at once. [reminder] follows a moment later, once the names have been read. */
 data class RingingState(
     val phase: Phase,
     val reminder: ReminderView,
     /** What the user chose on a locked phone. It is recorded once they have unlocked it. */
-    val pending: RingingIntent.AnswerDoses? = null,
+    val pending: PendingAnswer? = null,
     /** What the selector of other snoozes shows, if it is open. */
     val choosing: SnoozeChoice? = null,
     /** The doses whose notes are shown. */
@@ -39,6 +40,9 @@ data class RingingState(
 ) : ViewState {
     val needsUnlocking get() = pending != null || pendingNote != null
 }
+
+/** [at] is when the user chose it, not when they have unlocked the phone. */
+data class PendingAnswer(val doses: Set<DoseId>, val answer: Answer, val at: Instant)
 
 sealed interface RingingIntent : ViewIntent {
     data class AnswerDoses(val doses: Set<DoseId>, val answer: Answer) : RingingIntent
@@ -74,7 +78,8 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
         is RingingIntent.AnswerDoses -> {
             stopObserving(UNLOCKING)
             if (lock.isLocked()) {
-                composite(reduce { copy(pending = intent) }, sideEffect { RingingEffect.AskToUnlock })
+                val pending = PendingAnswer(intent.doses, intent.answer, reminders.now())
+                composite(reduce { copy(pending = pending) }, sideEffect { RingingEffect.AskToUnlock })
             } else {
                 // Another answer may still be waiting, and the screen stays open while one is.
                 composite(async { reminders.answer(intent.doses, intent.answer) }, reduce { copy(pending = null, pendingNote = null) })
@@ -115,7 +120,7 @@ class RingingProcessor(private val reminders: Reminders, private val lock: Phone
         }
         observe(UNLOCKING, unlocking) { isUnlocked ->
             val pending = state.pending
-            if (isUnlocked && pending != null) reminders.answer(pending.doses, pending.answer)
+            if (isUnlocked && pending != null) reminders.answer(pending.doses, pending.answer, pending.at)
             reduce { copy(pending = null, pendingNote = null, openNotes = if (isUnlocked) openNotes + setOfNotNull(pendingNote) else openNotes) }
         }
     }

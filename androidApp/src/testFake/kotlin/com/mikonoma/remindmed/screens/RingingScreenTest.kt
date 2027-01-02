@@ -53,6 +53,30 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `skip all ends the reminder`() {
+        val ringing = ringFor("-1: Vitamin D, Magnesium")
+        tap("Skip all")
+        ringing.awaitClosed()
+        openApp()
+        see("Nothing due")
+        see("Skipped")
+        dontSee("Taken")
+    }
+
+    @Test
+    fun `the rest is answered in one go, and a single med has only its own answers`() {
+        val ringing = ringFor("-1: Vitamin D, Magnesium, Zinc")
+        tap("Skip", under = "Vitamin D")
+        dontSee("Vitamin D")
+        see("Take all")
+        tap("Skip", under = "Zinc")
+        dontSee("Take all")
+        dontSee("Skip all")
+        tap("Taken")
+        ringing.awaitClosed()
+    }
+
+    @Test
     fun `each med takes its own answer`() {
         val ringing = ringFor("-1: Vitamin D, Magnesium")
         tap("Taken", under = "Vitamin D")
@@ -146,7 +170,7 @@ class RingingScreenTest : ScreenTest() {
     }
 
     /** What is outside the scrolling part is only seen if it is in view (`see`). */
-    private fun seeAnswersAndSnoozes() = listOf("Take all", "Snooze 10 minutes", "Snooze 30 minutes", "Snooze 1 hour", "Other").forEach(::see)
+    private fun seeAnswersAndSnoozes() = listOf("Take all", "Skip all", "Snooze 10 minutes", "Snooze 30 minutes", "Snooze 1 hour", "Other").forEach(::see)
 
     @Test
     fun `with many meds on a small phone, each can be answered and the rest stays in view`() {

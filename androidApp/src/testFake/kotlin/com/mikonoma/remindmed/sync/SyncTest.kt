@@ -262,6 +262,28 @@ class SyncTest {
     }
 
     @Test
+    fun `the answer chosen last counts on both phones, also if one of them had to be unlocked first`() {
+        bothHaveIron()
+        var day = DAY
+        for (elsewhere in listOf("08:01", "08:03")) {
+            for (arrivesBeforeUnlocking in listOf(true, false)) {
+                moveTo("08:00", day)
+                val iron = setOf(dose(IRON, "08:00", day))
+                now = at(elsewhere, day)
+                b.engine.answer(iron, Answer.SKIPPED)
+                now = at("08:04", day)
+                if (arrivesBeforeUnlocking) syncAll()
+                // Chosen on the locked phone at 08:02, and unlocked now.
+                a.engine.answer(iron, Answer.TAKEN, at("08:02", day))
+                syncAll()
+                val last = if (elsewhere == "08:01") DoseStatus.TAKEN else DoseStatus.SKIPPED
+                assertEquals(listOf(last, last), listOf(a, b).map { it.status(iron.single()) }, "$elsewhere, $arrivesBeforeUnlocking")
+                day = day.plusDays(1)
+            }
+        }
+    }
+
+    @Test
     fun `answers given in the same millisecond end up the same`() {
         bothHaveIron()
         moveTo("08:00")

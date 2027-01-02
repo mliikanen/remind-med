@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Each med is answered separately
-The system SHALL let the user mark each med in a reminder as taken or skipped. An answered med SHALL no longer be listed in the reminder. While more than one med is unanswered, the system SHALL offer one action that marks all of them as taken, and another, less prominent, that marks all of them as skipped. Neither SHALL change an answer given before.
+The system SHALL let the user mark each med in a reminder as taken or skipped. An answered med SHALL no longer be listed in the reminder. While more than one med is unanswered, the system SHALL offer one action that marks all of them as taken, and another, less prominent, that marks all of them as skipped. Both SHALL answer only the meds that were listed when the user chose it.
 
 #### Scenario: Take all
 - **WHEN** the user chooses to take all in a reminder with two unanswered meds

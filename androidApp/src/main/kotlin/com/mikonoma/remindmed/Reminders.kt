@@ -39,7 +39,7 @@ class Reminders(
     private val meds: StateFlow<MedStore?>,
     private val timing: () -> Timing,
     private val scope: CoroutineScope,
-    private val now: () -> Instant,
+    val now: () -> Instant,
     private val zone: () -> ZoneId,
     /** Those that can only be changed with a newer version of the app. */
     private val newerMeds: StateFlow<Set<MedId>>,
@@ -67,7 +67,8 @@ class Reminders(
     /** What the day and the meds look like, from when that is known, kept up to date. */
     val overview: Flow<Overview> = latestOverview.filterNotNull()
 
-    fun answer(doses: Set<DoseId>, answer: Answer) = engine.answer(doses, answer)
+    /** [at] is when the user chose it. Between phones, the answer that was chosen last counts. */
+    fun answer(doses: Set<DoseId>, answer: Answer, at: Instant = now()) = engine.answer(doses, answer, at)
 
     /** Does what [intent] asks for. [choice] is what the selector showed. */
     fun snooze(intent: SnoozeIntent, choice: SnoozeChoice?) = when (intent) {

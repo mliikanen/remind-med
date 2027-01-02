@@ -3,8 +3,11 @@ package com.mikonoma.remindmed.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -12,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,17 +56,26 @@ fun DueMeds(reminder: ReminderView, openNotes: Set<DoseId>, onToggleNote: (DoseI
     }
 }
 
-/** One answer for all the meds. A single med has its own, unless it can't be shown yet. */
+/** The width of "Skip all", so that both fit on one row of a small phone with the largest text, and the least width of "Take all", which gets the rest. */
+private const val SKIP_LETTERS = 5.5f
+private const val TAKE_LETTERS = 5f
+
+/** One answer for all the meds that are left. A single med has its own, unless it can't be shown yet. */
 @Composable
 fun AnswersForAll(reminder: ReminderView, onAnswer: OnAnswer) {
     val areMedsHidden = reminder.meds == null
     if (!areMedsHidden && reminder.doses.size <= 1) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LargeButton(stringResource(R.string.take_all)) { onAnswer(reminder.doses, Answer.TAKEN) }
-        if (areMedsHidden) {
-            OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.skip_all))
-            }
+    // Grows with the text, as in SnoozeButtons.
+    val letter = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.fontSize.toDp() }
+    val button = Modifier.heightIn(min = 64.dp)
+    val padding = PaddingValues(horizontal = 8.dp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onAnswer(reminder.doses, Answer.TAKEN) }, button.widthIn(min = letter * TAKE_LETTERS).weight(1f), contentPadding = padding) {
+            Text(stringResource(R.string.take_all), style = MaterialTheme.typography.titleMedium)
+        }
+        // Less prominent, so that it isn't hit by mistake.
+        OutlinedButton(onClick = { onAnswer(reminder.doses, Answer.SKIPPED) }, button.widthIn(min = letter * SKIP_LETTERS), contentPadding = padding) {
+            Text(stringResource(R.string.skip_all), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
