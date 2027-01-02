@@ -102,9 +102,5 @@ private fun OutcomeLine(outcome: Outcome, words: Words) {
     }
 }
 
-/** A time stays on one line: "8:00 PM" isn't broken before "PM". */
 @Composable
-private fun medText(med: MedTimes, words: Words) =
-    stringResource(R.string.med_at_times, med.name, listText(med.times.map { words.time(it).replace(' ', NO_BREAK_SPACE) }))
-
-private const val NO_BREAK_SPACE = '\u00A0'
+private fun medText(med: MedTimes, words: Words) = stringResource(R.string.med_at_times, med.name, listText(med.times.map { words.time(it) }))

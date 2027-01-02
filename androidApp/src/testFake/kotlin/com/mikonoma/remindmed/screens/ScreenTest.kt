@@ -318,6 +318,8 @@ abstract class ScreenTest {
 
     protected fun widthOf(text: String): Int = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().size.width
 
+    protected fun topOf(text: String): Float = compose.onNode(hasWhole(text) and hasClickAction()).fetchSemanticsNode().positionInRoot.y
+
     /** Counted from where reading starts, for things as wide as this one. */
     protected fun columnOf(text: String): Int {
         see(text)

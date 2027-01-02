@@ -17,7 +17,7 @@ See proposal.md for why. `RingingScreen` has a scrolling column with the title, 
 
 ### 1. A panel above the meds
 
-The panel is a `Surface` in `surfaceContainer` with large rounded top corners, reaching the edges and the bottom of the screen. The meds scroll behind its corners. They have room at the end, so that the last one can be scrolled clear of the panel.
+The panel is a `Surface` in `surfaceContainer` with rounded top corners, reaching the edges and the bottom of the screen. The meds go on only behind its corners: whatever is scrolled into view, also by a screen reader, is then clear of the panel and can be tapped. They have room at the end for the same reason.
 
 The cards have `surfaceContainerHighest`, so they stand out from both. The colours come from the wallpaper's palette as everywhere else, and the pictures show whether the difference is clear enough in light and dark.
 
@@ -45,7 +45,7 @@ The bar is the first thing on the panel, which grows upwards. So nothing below i
 | Snoozes | a row of three, and "Other" below | a row of four |
 | Hint | always below the snoozes | after the meds |
 
-The buttons of a med keep the 48 dp that Android recommends, and "Take all" and the snoozes their 64 dp. Long amounts and large text wrap to more lines, and the row of snoozes to two rows.
+The buttons of a med keep the 48 dp that Android recommends, and "Take all" and the snoozes their 64 dp. Long amounts and large text wrap to more lines, and the snoozes flow to as many rows as they need: the least width of a button grows with the text. That may look uneven, but every button stays whole. A time such as "8:00 PM" stays on one line.
 
 The hint is something to learn once, not to read at each alarm, so it can scroll away. During a call it is left out, as now.
 
@@ -55,7 +55,7 @@ The hint is something to learn once, not to read at each alarm, so it can scroll
 
 ### 6. Tests
 
-Screen tests on a small screen check the three scenarios. New pictures: six meds, light and dark, also with the snooze bar, and six meds with large text. The present pictures of the ringing screen and Today change. No new Maestro flow: the texts of the buttons stay the same, so the present flows cover it.
+Screen tests on a small screen check the three scenarios. New pictures: six meds, light and dark, also with the snooze bar, with large text, and with both on a small phone. The present pictures of the ringing screen and Today change. No new Maestro flow: the texts of the buttons stay the same, so the present flows cover it.
 
 ## Risks / Trade-offs
 

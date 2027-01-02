@@ -17,7 +17,9 @@ internal val monday: LocalDate = LocalDate.of(2027, 1, 11)
 internal val morning: LocalTime = LocalTime.of(8, 0)
 internal val evening: LocalTime = LocalTime.of(20, 0)
 
-private val due = listOf("Vitamin D", "Magnesium").map { DueMed(DoseId(MedId(it), monday.atTime(evening)), it, "1 tablet") }
+private fun dueMeds(vararg names: String) = names.map { DueMed(DoseId(MedId(it), monday.atTime(evening)), it, "1 tablet") }
+
+private val due = dueMeds("Vitamin D", "Magnesium")
 
 internal val ringing = ReminderView(
     doses = due.mapTo(mutableSetOf()) { it.id },
@@ -29,5 +31,9 @@ internal val ringing = ReminderView(
     snoozeStep = Duration.ofMinutes(10),
     today = monday,
 )
+
+internal val ringingForMany = dueMeds("Vitamin D", "Magnesium", "Iron", "Zinc", "Calcium", "Folic acid").let { meds ->
+    ringing.copy(doses = meds.mapTo(mutableSetOf()) { it.id }, meds = meds)
+}
 
 internal val quiet = ringing.copy(doses = emptySet(), meds = emptyList(), dueAt = null, phase = Phase.Idle)
