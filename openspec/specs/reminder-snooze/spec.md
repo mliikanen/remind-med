@@ -7,7 +7,7 @@ Lets the user postpone a ringing reminder without looking at the phone or unlock
 ## Requirements
 
 ### Requirement: Volume keys snooze on the lock screen
-While a reminder rings on a locked phone, pressing either volume key SHALL silence it at once and snooze it for 10 minutes, without unlocking and without changing the volume.
+While the ringing screen is showing on a locked phone, pressing either volume key SHALL silence the reminder at once and snooze it for 10 minutes, without unlocking and without changing the volume.
 
 #### Scenario: One press
 - **WHEN** a reminder rings on a locked phone and the user presses volume down once
@@ -16,6 +16,10 @@ While a reminder rings on a locked phone, pressing either volume key SHALL silen
 #### Scenario: Key held down
 - **WHEN** the user holds a volume key down
 - **THEN** it counts as one press
+
+#### Scenario: Only the notification is showing
+- **WHEN** a reminder rings without full-screen alarms, and the user presses a volume key before tapping the notification
+- **THEN** the reminder isn't snoozed and keeps ringing
 
 ### Requirement: The power button snoozes
 While the ringing screen is showing, pressing the power button SHALL snooze the reminder for 10 minutes. If a longer snooze was just set with the volume keys, that one SHALL be kept.
