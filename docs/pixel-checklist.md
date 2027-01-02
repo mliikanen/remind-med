@@ -165,7 +165,7 @@ other end. Google Meet can have a meeting with nobody else in it.
 | 1 | A phone call, and hang up after the reminder is due | No sound or vibration during it, only a notification. It rings a few seconds after | |
 | 2 | Let it ring first, and then answer a phone call | The alarm goes quiet at once, and rings again after the call | |
 | 3 | The volume buttons during the call, with the reminder open | The call's volume changes, and the reminder isn't snoozed | |
-| 4 | A call in Google Meet | As in 1 | |
+| 4 | A call in Google Meet | As in 1 | Passed, 2027-01-02, Pixel 11 Pro, Remind Med Debug 24-526537c |
 | 5 | A call in Teams | As in 1 | |
 | 6 | A huddle in Slack | As in 1 | |
 | 7 | A call in WhatsApp | As in 1 | |
