@@ -143,12 +143,14 @@ From `read-notes-with-firebase-ai`. In the settings, choose Google Gemini and **
 From #34, before merging it, and again when Firebase, Google sign-in or Gemini gets a new version. Install Remind Med Debug with
 `./gradlew :androidApp:installProductionDebug -PshrinkDebug`. Use made-up notes and meds.
 
+Result, 2027-01-02, Pixel 11 Pro, version 21-074d896:
+
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 1 | Open the app over the one that isn't shrunk | The meds are there, and it is still signed in | |
-| 2 | Sign out, and sign in again | The meds come back from the account | |
-| 3 | Fill in from a note with Google Gemini, **Automatic** | It says "Read online" | |
-| 4 | The same in flight mode | It is read on the phone | |
-| 5 | Fill in from a note with OpenRouter | It is filled in | |
-| 6 | Scan a label | The name and instructions are right | |
-| 7 | Add a med for a minute or two ahead, and lock the phone | It rings, and a volume press snoozes it | |
+| 1 | Open the app over the one that isn't shrunk | The meds are there, and it is still signed in | Passed |
+| 2 | Sign out, and sign in again | The meds come back from the account | Passed |
+| 3 | Fill in from a note with Google Gemini, **Automatic** | It says "Read online" | Passed |
+| 4 | The same in flight mode | It is read on the phone | Passed |
+| 5 | Fill in from a note with OpenRouter | It is filled in | Not tried |
+| 6 | Scan a label | The name and instructions are right | Passed |
+| 7 | Add a med for a minute or two ahead, and lock the phone | It rings, and a volume press snoozes it | Passed |
