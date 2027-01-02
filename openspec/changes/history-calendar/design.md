@@ -23,9 +23,9 @@ After the app couldn't run, missed doses are recorded for the last 31 days at mo
 
 ### 1. A repository of its own
 
-`History` gives the screen what it needs: `month(month): Flow<MonthRecord>`, with the doses by day and the first month on record. The list of days (#60) can use the same. It gets the engine, the meds and a signal that something changed. `Reminders` is about the present and has as many functions as detekt allows.
+`History` gives the screen what it needs: `month(month): Flow<HistoryMonth>`, with the doses of each day and the first month on record. The list of days (#60) can use the same. `Reminders` is about the present and has as many functions as detekt allows.
 
-The signal is the engine's state together with the counter that `Reminders` raises after each edit. The state alone isn't enough: old doses from another phone are saved without changing it.
+Past days come from the database. Today and the coming days come from `Overview`, which has the plan already and shows Today the same way. The overview is also the signal to read again: `Reminders` makes a new one after each answer, each edit, old doses from another phone, and every minute.
 
 *Alternative:* more days in `AlarmState`. Every alarm would load and compare them.
 
@@ -45,29 +45,29 @@ One query gets the doses planned in a month, the other the first planned day. Th
 
 *Alternative:* saving the local date and time. That is enough for this change, but the time zone couldn't be shown later (#61), and could never be added to answers given meanwhile.
 
-### 4. What a day's mark means
+### 4. What a day's circle means
 
-The worst of the day counts: missed, then skipped, then taken. Today has no mark, as it isn't over, and Today shows how it is going. The day is the one that the dose was planned for, as on Today, and not the day it was answered.
+Taken doses out of all doses of the day: none, some or all. Skipped and missed look the same here, and the list tells them apart. The day is the one that the dose was planned for, as on Today, and not the day it was answered.
 
-Days on which everything was taken have to stand out as a row of the same mark, as that is what the overview is for. The screen doesn't count them or comment on them.
-
-A plain function without Android works out the marks from the doses.
+Days on which everything was taken have to stand out as a row of filled circles, as that is what the overview is for. The screen doesn't count them or comment on them.
 
 ### 5. The screen
 
-`HistoryNavKey`, `HistoryScreen` and `HistoryProcessor`, which uses `History` for the doses, `Reminders` for today's date, and `Accounts` for the account button.
+`HistoryNavKey`, `HistoryScreen` and `HistoryProcessor`, which uses `History` for the doses and today's date, and `Accounts` for the account button.
 
-- **State:** today, the month shown, the chosen day, the first month, the mark of each day, and the doses of the chosen day in groups, as Today has them. The month and the day survive a rotation and a restart of the process.
+- **State:** today, the month shown, the chosen day, the first month, and the doses of each day in groups, as Today has them. How much of a day is taken is worked out from those. The month and the day survive a rotation and a restart of the process.
 - **Intents:** `Show`, `ShowEarlier`, `ShowLater`, `Choose(day)`, `OpenSettings`.
 - **Side effects:** `ShowSettings`.
 
-The processor ignores months outside the record and days after today, and doesn't rely on the buttons being disabled. While today is chosen, the choice follows the date.
+The processor ignores months outside the record, and doesn't rely on the buttons being disabled. While today is chosen, the choice follows the date.
 
 ### 6. Our own calendar grid
 
-Seven columns, built from Compose's rows, with the month and two arrow buttons above. Each day is at least 48 dp high and as wide as its column, and has its number with the mark below it. The chosen day is filled, and today has an outline. Marks are the icons that Today uses for taken and missed, and a dash for skipped, as Today has the same cross for both now. Today gets the dash too, so that the screens agree.
+Seven columns, built from Compose's rows, with the month and two arrow buttons above and the names of the weekdays. The first day of the week comes from the phone's settings, which Android adds to the locale (`WeekFields.of(locale)`).
 
-With large text the day's number grows and the row with it. The whole screen scrolls.
+Each day is at least 48 dp high and as wide as its column, with its number inside the circle. A half filled circle is filled on the side where reading starts, and the number changes colour where the fill ends, as in the bar of a snooze. Past and coming days use the theme's main colour, and today the accent colour, which stands out also in Android's muted themes. The chosen day has a rounded background behind its circle.
+
+With large text the circle grows with the number as far as the column allows. The whole screen scrolls.
 
 *Alternatives:* Material's `DatePicker` can't show marks on its days. A calendar library would be one more dependency for a grid of at most 42 cells. Swiping between months can be added later.
 
@@ -77,7 +77,7 @@ With large text the day's number grows and the row with it. The whole screen scr
 
 ### 8. Tests
 
-The logic is in processor tests without Android, and what the user sees is in screen tests with the test's own clock. Two pictures with their dark versions: a month with every mark, and large text. No new Maestro flow: nothing here depends on the platform, and `launch` goes through the navigation bar already if it does at all.
+The logic is in processor tests without Android, and what the user sees is in screen tests with the test's own clock. Two pictures with their dark versions: a month with every kind of day, and large text. No new Maestro flow: nothing here depends on the platform, and `launch` goes through the navigation bar already if it does at all.
 
 ## Risks / Trade-offs
 

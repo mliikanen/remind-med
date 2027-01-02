@@ -2,34 +2,49 @@
 
 ## Purpose
 
-Lets the user look back at which doses were taken, skipped or missed on past days, on a calendar.
+Lets the user see on a calendar how much of each day's meds was taken, and look back at which doses were taken, skipped or missed.
 
 ## ADDED Requirements
 
-### Requirement: A month shows how each day went
-The history SHALL show one month at a time as a calendar, whose weeks start on the day that is usual for the phone's language and region. Each day before today with recorded doses SHALL have a mark for the first of these that fits: a dose was missed, a dose was skipped, or all were taken. A day with a dose that is still to be answered SHALL have no mark.
+### Requirement: A month shows how much of each day was taken
+The history SHALL show one month at a time as a calendar with the number of each day, whose weeks start on the day that the phone uses. Each day with doses SHALL have a circle: open if none of them is taken, half filled if some are, and filled if all are. All doses of the day SHALL count, whether skipped, missed, still to be answered or still to come.
 
-#### Scenario: Different days
-- **WHEN** all doses were taken on Monday, one was skipped on Tuesday, and one was skipped and another missed on Wednesday
-- **THEN** Monday is marked as taken, Tuesday as skipped and Wednesday as missed
+#### Scenario: Past days
+- **WHEN** all doses were taken on Monday, one of two was skipped on Tuesday, and all were missed on Wednesday
+- **THEN** Monday has a filled circle, Tuesday a half filled one and Wednesday an open one
+
+#### Scenario: Middle of today
+- **WHEN** the morning dose was taken and the evening dose is still to come
+- **THEN** today has a half filled circle, which is filled once the evening dose is taken
+
+#### Scenario: Coming days
+- **WHEN** a med is planned for a later day of this month
+- **THEN** that day has an open circle
 
 #### Scenario: Day without doses
-- **WHEN** no dose came due on a day
-- **THEN** the day has no mark
+- **WHEN** a day has no doses
+- **THEN** it has its number and no circle
 
-#### Scenario: Still to be answered
-- **WHEN** it is past midnight and a dose from yesterday evening is snoozed
-- **THEN** yesterday has no mark until the dose is answered
+#### Scenario: First day of the week
+- **WHEN** the phone is set to start weeks on Sunday
+- **THEN** the calendar's first column is Sunday
+
+### Requirement: Today stands out
+Today SHALL have a brighter colour than past and coming days, also when another day is chosen.
+
+#### Scenario: Another day chosen
+- **WHEN** the user chooses a day of last week
+- **THEN** that day is shown as chosen, and today still has its brighter colour
 
 ### Requirement: Marks don't depend on colour
-The marks SHALL differ in shape as well as in colour, and screen readers SHALL say each day's date and mark.
+How much was taken SHALL be visible from the shape alone, and screen readers SHALL say each day's date, whether it is today, and how many of its doses are taken.
 
 #### Scenario: Screen reader
-- **WHEN** a screen reader reads a day on which a dose was missed
-- **THEN** it says the date and that a dose was missed
+- **WHEN** a screen reader reads a day on which one of two doses was taken
+- **THEN** it says the date and that 1 of 2 doses is taken
 
 ### Requirement: A day lists its doses
-The history SHALL list the recorded doses of the chosen day by the time they rang, with the name and amount they had then, and whether each was taken, skipped, missed or is still due. A dose that the user answered SHALL have the time of the answer, with the date if that was another day.
+The history SHALL list the doses of the chosen day by the time they rang or will ring, with the name and amount they had then, and whether each was taken, skipped, missed, is still due or is to come. A dose that the user answered SHALL have the time of the answer, with the date if that was another day.
 
 #### Scenario: Taken late
 - **WHEN** the user chooses a day on which a dose of 20:00 was taken at 20:40
@@ -45,10 +60,14 @@ The history SHALL list the recorded doses of the chosen day by the time they ran
 
 #### Scenario: Deleted med
 - **WHEN** a med was deleted after some of its doses were recorded
-- **THEN** those doses are still listed and count for the marks
+- **THEN** those doses are still listed and count for the circles
 
-#### Scenario: Nothing recorded
-- **WHEN** the user chooses a day without recorded doses
+#### Scenario: Coming day
+- **WHEN** the user chooses a later day of this month on which a med is planned for 20:00
+- **THEN** the dose is listed at 20:00 as upcoming
+
+#### Scenario: No doses
+- **WHEN** the user chooses a past day without recorded doses
 - **THEN** the screen says that no doses were recorded that day
 
 ### Requirement: Travelling doesn't change the history
@@ -67,33 +86,33 @@ A dose SHALL stay on the day and at the time it was planned for, and its answer 
 - **THEN** it says taken at 20:10
 
 ### Requirement: The latest day comes first
-The history SHALL open on the present month with today chosen. When the user goes to another month, its last day with recorded doses SHALL be chosen. Days after today SHALL NOT be available.
+The history SHALL open on the present month with today chosen. When the user goes to another month, its last day with recorded doses SHALL be chosen.
 
 #### Scenario: Opened
 - **WHEN** the user opens the history in the afternoon, after taking the morning dose
-- **THEN** it shows this month and lists the morning dose as taken
+- **THEN** it shows this month and lists today's doses, with the morning dose as taken
 
 #### Scenario: Month before
 - **WHEN** the user goes back to a month whose last doses were on the 28th
 - **THEN** the 28th is chosen and its doses are listed
 
 ### Requirement: Months with records can be reached
-The user SHALL be able to go month by month back to the one with the first recorded dose, and forward to the present one, but not further. Without any recorded dose the screen SHALL say that doses appear here once they have come due.
+The user SHALL be able to go month by month back to the one with the first recorded dose, and forward to the present one, but not further. Without any meds or recorded doses the screen SHALL say that doses appear here once a med is added.
 
 #### Scenario: First month
 - **WHEN** the first dose was recorded in November and the user has gone back to November
 - **THEN** the history can't go back any further
 
 #### Scenario: New user
-- **WHEN** no dose has come due yet
-- **THEN** the screen explains that doses appear here once they have come due
+- **WHEN** there are no meds and no recorded doses
+- **THEN** the screen explains that doses appear here once a med is added
 
 ### Requirement: The history is up to date
 While it is open, the history SHALL follow answers given on this phone and those that arrive from the user's other phones, and SHALL move on to the new day at midnight if today was chosen.
 
 #### Scenario: Answer from another phone
 - **WHEN** a dose that this phone recorded as missed turns out to have been taken on another phone
-- **THEN** the history shows it as taken, and the day's mark changes with it
+- **THEN** the history shows it as taken, and the day's circle changes with it
 
 #### Scenario: New phone
 - **WHEN** the user signs in on a new phone to an account with doses from earlier months
