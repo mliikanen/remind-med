@@ -2,8 +2,14 @@
 # Phone settings that only adb can change, and what the app does about them.
 cd "$(dirname "$0")"; source ../device.sh
 VOLUME="$(adb shell cmd media_session volume --stream 4 --get | grep -oP 'volume is \K[0-9]+')"
-# Also after a failure: a PIN left behind would fail every later test.
-trap 'adb shell locksettings clear --old 1234 >/dev/null 2>&1; adb shell locksettings set-disabled true >/dev/null; adb shell appops set $APP USE_FULL_SCREEN_INTENT default; adb shell cmd audio set-volume 4 $VOLUME >/dev/null' EXIT
+# Also after a failure: a PIN left behind would fail every later test. Each step runs whatever became of the one before it.
+clean_up() {
+  adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
+  adb shell locksettings set-disabled true >/dev/null 2>&1 || true
+  adb shell appops set $APP USE_FULL_SCREEN_INTENT default || true
+  adb shell cmd audio set-volume 4 "$VOLUME" >/dev/null || true
+}
+trap clean_up EXIT
 
 FULL_SCREEN="Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons don't snooze until you tap the notification."
 LOW="The alarm volume is at its lowest, so you may not hear reminders."
