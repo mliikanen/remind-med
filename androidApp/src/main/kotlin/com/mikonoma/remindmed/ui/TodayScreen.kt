@@ -70,7 +70,7 @@ fun TodayScreen(processor: TodayProcessor, onAddMed: () -> Unit, navigationBar: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, navigationBar: @Composable () -> Unit) {
+internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (reminder, day) = state
     Scaffold(topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.today)) }) }, bottomBar = navigationBar) { insets ->
         Column(

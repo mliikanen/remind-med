@@ -9,6 +9,7 @@ one with the fix. This is a guideline, not a strict rule.
 | Unit tests | Schedules, grouping, waiting, answers, snooze, recovery, storage and its migrations | `./gradlew testFakeDebugUnitTest` |
 | Processor tests | The logic of each screen, without a UI: intents go to the real Kide processor, and its state and effects are checked. `TestApp` has the real app below it, with a clock the test moves | `./gradlew testFakeDebugUnitTest` |
 | Screen tests | What the user sees and taps, in the whole `fake` app with Robolectric: `ScreenTest` | `./gradlew testFakeDebugUnitTest` |
+| Screenshot tests | How each main screen looks, light and dark: Compose previews compared with their pictures | `./gradlew testFakeDebugUnitTest` |
 | `noteparser` tests | The engines' requests and replies, the checks on their answers, and the saved eval results | `./gradlew :noteparser:test` |
 | Evals | How well a real model reads notes. By hand, with a key (`docs/adding-an-engine.md`) | `./gradlew :noteparser:eval --engine=<id> --model=<id>` |
 | Maestro flows | The main path of each feature from start to end, and ringing, the lock screen, buttons and permissions, in the `fake` app | `maestro/run.sh <area>` |
@@ -29,6 +30,17 @@ all of them pass.
   time (`seeAlarmAt`), and in a test of its own what happens when Android lets it go off (`ring`).
 - Robolectric isn't a phone. `ScreenTest` does what Android does between the app's parts, such as opening the ringing screen, and replaces the
   secure hardware that encrypts a key. Only Maestro covers those, and the keyboard.
+
+## Writing screenshot tests
+
+- Annotate a preview in `src/debug/.../previews` with `@ScreenshotTest` and `@LightAndDark`, or `@LongLightAndDark` for a screen that
+  scrolls. Roborazzi makes a test of it. Previews there are never in a release.
+- Use made-up meds and fixed dates. A moment (`Instant`) has to give the same local time in every time zone.
+- `./gradlew :androidApp:recordRoborazziFakeDebug` takes the pictures in `src/testFake/screenshots`. Look at them before committing. Delete
+  the picture of a preview that is gone or renamed: no test misses it.
+- When one fails, `androidApp/build/outputs/roborazzi/` has a `_compare.png` with the difference. In CI it is in `test-report`.
+- The colors are Android's defaults, as Robolectric has no wallpaper. Some wallpapers give highlights that are light in a dark theme, which
+  has a preview of its own.
 
 ## What Maestro can do on a locked phone
 

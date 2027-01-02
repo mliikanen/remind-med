@@ -1,5 +1,7 @@
 import com.android.build.api.artifact.ScopedArtifact
 import com.android.build.api.variant.ScopedArtifacts
+import com.github.takahirom.roborazzi.AnnotationFilter
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import java.util.Properties
 import java.util.zip.ZipFile
@@ -36,7 +38,11 @@ android {
 
     buildFeatures { compose = true }
 
-    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        // Shadows and rounded corners in screenshots as on a phone.
+        all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+    }
 
     // `production` is the real app. `fake` is what Maestro installs: it alone contains the test controls (TestControls).
     flavorDimensions += "environment"
@@ -133,6 +139,18 @@ androidComponents {
     }
 }
 
+// Every preview annotated with ScreenshotTest is a test, which compares it with its picture in src/testFake/screenshots.
+roborazzi {
+    outputDir = layout.projectDirectory.dir("src/testFake/screenshots")
+    @OptIn(ExperimentalRoborazziApi::class)
+    generateComposePreviewRobolectricTests {
+        enable = true
+        packages = listOf("com.mikonoma.remindmed.previews")
+        annotationFilter = AnnotationFilter.Include("com.mikonoma.remindmed.previews.ScreenshotTest")
+        robolectricConfig = mapOf("sdk" to "[36]", "qualifiers" to "\"w411dp-h914dp-xhdpi\"")
+    }
+}
+
 // Two stores, split by sensitivity (design decision 7).
 sqldelight {
     databases {
@@ -168,7 +186,11 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
+    testImplementation(libs.junit)
     testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.previews)
+    testImplementation(libs.composable.preview.scanner)
     testImplementation(libs.kide.test)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.sqldelight.sqlite.driver)

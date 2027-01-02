@@ -60,7 +60,7 @@ fun MedsScreen(processor: MedsProcessor, onShowForm: (MedId?) -> Unit, onShowSet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navigationBar: @Composable () -> Unit) {
+internal fun MedsContent(state: MedsState, onIntent: (MedsIntent) -> Unit, navigationBar: @Composable () -> Unit) {
     val (today, meds, question) = state
     Scaffold(
         topBar = {
