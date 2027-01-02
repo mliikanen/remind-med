@@ -75,6 +75,14 @@ fun Meds() = RemindMedTheme {
 }
 
 @ScreenshotTest
+@LightAndDark
+@Composable
+fun MedsNeedsUpdate() = RemindMedTheme {
+    val item = MedItem(filledIn.toMed(), filledIn.toSchedule(), monday.atTime(evening))
+    MedsContent(MedsState(monday, listOf(item.copy(needsUpdate = true))), {}, { MainBar(isToday = false, onSwitch = {}) })
+}
+
+@ScreenshotTest
 @LongLightAndDark
 @Composable
 fun MedFormNew() = RemindMedTheme { MedForm(form, isNew = true, onIntent = {}) }

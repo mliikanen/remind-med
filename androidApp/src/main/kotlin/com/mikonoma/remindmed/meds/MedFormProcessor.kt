@@ -148,7 +148,17 @@ class MedFormProcessor(
     private fun observeAll() {
         observe(OVERVIEW, reminders.overview) { overview ->
             latest = overview
-            reduce { (if (draft == null) opened(med, overview) else this).copy(today = overview.day).proposing() }
+            reduce {
+                (
+                    if (draft ==
+                        null
+                    ) {
+                        opened(med, overview)
+                    } else {
+                        this
+                    }
+                    ).copy(today = overview.day, needsUpdate = overview.meds.any { it.med.id == med && it.needsUpdate }).proposing()
+            }
         }
         observe(SERVICE, settings.choice) { choice ->
             reduce { copy(service = choice.current) }
@@ -186,7 +196,7 @@ class MedFormProcessor(
     }
 
     private fun save(): Action<MedFormState, MedFormEffect>? {
-        val draft = state.draft ?: return null
+        val draft = state.draft?.takeIf { !state.needsUpdate } ?: return null
         if (draft.problems.isNotEmpty()) return reduce { copy(hasTriedToSave = true) }
         reminders.edit { save(draft.toMed(), draft.toSchedule()) }
         return close

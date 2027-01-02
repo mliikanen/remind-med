@@ -164,9 +164,11 @@ abstract class ScreenTest {
         returnTo(app, link)
     }
 
+    protected fun waitForCamera() = waitForPhone("the camera") { shadowOf(phone).peekNextStartedActivity() != null }
+
     /** The user takes a photo of one of the scripted labels in what stands in for the camera app. Null goes back without one. */
     protected fun photograph(app: ActivityScenario<MainActivity>, label: String?) {
-        waitForPhone("the camera") { shadowOf(phone).peekNextStartedActivity() != null }
+        waitForCamera()
         val request = shadowOf(phone).nextStartedActivityForResult
         val camera = ActivityScenario.launchActivityForResult<ScriptedCamera>(request.intent)
         shadowOf(phone).clearNextStartedActivities()

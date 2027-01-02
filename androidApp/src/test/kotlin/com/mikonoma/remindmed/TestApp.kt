@@ -99,7 +99,7 @@ class TestApp(private val cloud: Cloud = NoCloud) : ExternalResource() {
     )
     private val unlockedMeds = MedStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MedDatabase.Schema.create(it) })
     private val meds = MutableStateFlow<MedStore?>(unlockedMeds)
-    val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, dispatcher) }
+    val reminders by lazy { Reminders(engine, meds, { Timing() }, scope, { now }, { ZoneOffset.UTC }, syncStore.newerMeds, dispatcher) }
 
     val user = MutableStateFlow<User?>(null)
     val syncStore = SyncStore(alarms)

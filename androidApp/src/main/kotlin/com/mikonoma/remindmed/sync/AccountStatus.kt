@@ -100,7 +100,7 @@ class AccountStatus(
             upToDateAt = member.upToDateAt?.local(zone()),
             hasUnsent = store.hasUnsent,
             needsSignIn = isRefused || account.user.value == null,
-            needsUpdate = sync.needsUpdate,
+            needsUpdate = sync.needsUpdate || store.newerMeds.value.isNotEmpty(),
             photo = photos.saved(account.user.value?.photo),
         )
     }

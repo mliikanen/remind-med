@@ -9,6 +9,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
+import com.mikonoma.remindmed.reminder.MedId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -63,6 +64,7 @@ class FirestoreCloudTest : CloudTest() {
             val all = cloud.changes(user)
             assertEquals(listOf(med()), all.meds)
             assertEquals(true, all.hasUnreadable)
+            assertEquals(setOf(MedId("newer")), all.newerMeds)
         }
     }
 

@@ -5,7 +5,11 @@ import com.mikonoma.remindmed.reminder.Dose
 import com.mikonoma.remindmed.reminder.DoseId
 import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.store.alarm.AlarmDatabase
+import com.mikonoma.remindmed.store.alarm.SyncQueries
 import com.mikonoma.remindmed.sync.Seen
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -26,6 +30,10 @@ data class Unsent(val entry: Long, val med: MedId, val planned: LocalDateTime?, 
 /** What the sync has to remember. It is in the same database as the [AlarmStore], which lists each change as it saves it. */
 class SyncStore(driver: SqlDriver) {
     private val queries = AlarmDatabase(driver).syncQueries
+    private val newer = MutableStateFlow(queries.newerMeds())
+
+    /** The meds that a newer version of the app has saved. Here they can't be changed: this phone doesn't know all there is to them. */
+    val newerMeds: StateFlow<Set<MedId>> = newer.asStateFlow()
 
     var membership: Membership?
         get() = queries.selectMembership { _, user, since, isChoosing, seenMeds, seenDoses, upToDateAt ->
@@ -42,7 +50,9 @@ class SyncStore(driver: SqlDriver) {
                 queries.deleteMembership()
                 queries.deleteAllUnsent()
                 queries.forgetDeleted()
+                queries.forgetAllNewer()
             }
+            newer.value = emptySet()
         } else {
             value.save()
         }
@@ -55,10 +65,14 @@ class SyncStore(driver: SqlDriver) {
     }
 
     /** Forgets what was sent and seen, but not who is signed in. */
-    fun startOver() = queries.transaction {
-        membership?.copy(seen = Seen())?.save()
-        queries.deleteAllUnsent()
-        queries.forgetDeleted()
+    fun startOver() {
+        queries.transaction {
+            membership?.copy(seen = Seen())?.save()
+            queries.deleteAllUnsent()
+            queries.forgetDeleted()
+            queries.forgetAllNewer()
+        }
+        newer.value = emptySet()
     }
 
     val hasUnsent: Boolean get() = queries.countUnsent().executeAsOne() > 0
@@ -76,6 +90,15 @@ class SyncStore(driver: SqlDriver) {
 
     fun rememberDeleted(med: MedId, at: Instant) {
         queries.rememberDeleted(med.value, at.toEpochMilli())
+    }
+
+    /** The account has [added] from a newer version, and no longer [removed]. */
+    fun changeNewer(added: Set<MedId>, removed: Set<MedId> = emptySet()) {
+        queries.transaction {
+            removed.forEach { queries.forgetNewer(it.value) }
+            added.forEach { queries.rememberNewer(it.value) }
+        }
+        newer.value = queries.newerMeds()
     }
 
     /** Only this entry: if it has changed again meanwhile, there is a newer one. */
@@ -96,3 +119,5 @@ class SyncStore(driver: SqlDriver) {
         )
     }
 }
+
+private fun SyncQueries.newerMeds() = selectNewer().executeAsList().mapTo(mutableSetOf(), ::MedId).toSet()

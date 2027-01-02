@@ -2,6 +2,12 @@ package com.mikonoma.remindmed.settings
 
 import com.mikonoma.remindmed.Phone
 import com.mikonoma.remindmed.TestApp
+import com.mikonoma.remindmed.meds.MedFormIntent
+import com.mikonoma.remindmed.meds.MedFormProcessor
+import com.mikonoma.remindmed.meds.MedQuestion
+import com.mikonoma.remindmed.meds.MedsIntent
+import com.mikonoma.remindmed.meds.MedsProcessor
+import com.mikonoma.remindmed.reminder.MedId
 import com.mikonoma.remindmed.reminder.Schedule
 import com.mikonoma.remindmed.sync.AccountState
 import com.mikonoma.remindmed.sync.CloudException.Problem.UNREACHABLE
@@ -13,11 +19,13 @@ import com.mikonoma.remindmed.sync.SignInProblem
 import com.mikonoma.remindmed.today.TodayEffect
 import com.mikonoma.remindmed.today.TodayIntent
 import com.mikonoma.remindmed.today.TodayProcessor
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The account section of the settings, and the offer on the empty start screen. */
@@ -125,5 +133,32 @@ class AccountSettingsTest {
         assertEquals(listOf<TodayEffect>(TodayEffect.ShowAccount), effects)
         app.signIn()
         assertFalse(today.state.isSignInOffered)
+    }
+
+    @Test
+    fun `a med from a newer version can be looked at and not changed, until the app is updated`() {
+        app.add("Iron", "08:00")
+        app.add("Zinc", "08:00")
+        app.signIn()
+        val meds = MedsProcessor(app.reminders, app.accounts).apply { dispatch(MedsIntent.Show) }
+        val form = MedFormProcessor(MedId("Iron"), app.reminders, app.notes, app.engineSettings, app.connecting, app.labels)
+        form.dispatch(MedFormIntent.Show)
+        meds.dispatch(MedsIntent.Ask(MedQuestion.Delete(MedId("Iron"), "Iron")))
+        cloud.newer += MedId("Iron")
+        runBlocking { app.accounts.sync.now() }
+        assertEquals(mapOf("Iron" to true, "Zinc" to false), meds.state.meds.associate { it.med.name to it.needsUpdate })
+        meds.dispatch(MedsIntent.Confirm)
+        assertTrue(form.state.needsUpdate)
+        form.dispatch(MedFormIntent.Change(assertNotNull(form.state.draft).copy(name = "Iron 2")))
+        form.dispatch(MedFormIntent.Save)
+        assertEquals(listOf("Iron", "Zinc"), app.medNames)
+        app.restartAccounts()
+        assertTrue(assertIs<AccountState.SignedIn>(app.accounts.state.value).needsUpdate, "it is remembered")
+
+        cloud.newer.clear()
+        runBlocking { app.accounts.sync.now() }
+        assertFalse(form.state.needsUpdate)
+        form.dispatch(MedFormIntent.Save)
+        assertEquals(listOf("Iron 2", "Zinc"), app.medNames)
     }
 }

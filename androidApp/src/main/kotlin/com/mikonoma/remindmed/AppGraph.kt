@@ -57,9 +57,11 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
         zone = zone,
     )
 
+    private val syncStore = SyncStore(alarms)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope, now, zone) }
+    val reminders by lazy { Reminders(engine, meds, { alarmTiming(readableBeforeUnlock) }, scope, now, zone, syncStore.newerMeds) }
 
     private val savedSetup by lazy { SavedSetup(Preferences(context), KeystoreCipher()) }
 
@@ -86,11 +88,10 @@ class AppGraph(private val context: Context, private val recognizer: () -> TextR
     private val unlockedAccounts by lazy {
         val names = checkNotNull(meds.value)
         val cloud = cloud(context)
-        val store = SyncStore(alarms)
-        val sync = Sync(cloud, store, engine, names, now, reminders::editNow)
+        val sync = Sync(cloud, syncStore, engine, names, now, reminders::editNow)
         val account = account(context)
-        val status = AccountStatus(account, store, engine, names, sync, AccountPhotos(File(context.cacheDir, "account"), ::fetchPhoto), zone)
-        Accounts(account, cloud, store, engine, sync, status, WorkManagerJobs(context), scope, now, zone)
+        val status = AccountStatus(account, syncStore, engine, names, sync, AccountPhotos(File(context.cacheDir, "account"), ::fetchPhoto), zone)
+        Accounts(account, cloud, syncStore, engine, sync, status, WorkManagerJobs(context), scope, now, zone)
     }
 
     /** Off the main thread, and only after the alarms are up to date. */

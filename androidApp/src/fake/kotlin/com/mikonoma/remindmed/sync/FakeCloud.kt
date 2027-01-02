@@ -83,10 +83,11 @@ class FakeCloud(private val accounts: FakeAccounts) : Cloud {
 
     private fun read(user: String, since: Seen) = synchronized(accounts) {
         Changes(
-            accounts.meds.filter { (key, saved) -> key.first == user && saved.isAfter(since.meds) }.values.map { it.value },
+            accounts.meds.filter { (key, saved) -> key.first == user && key.second !in newer && saved.isAfter(since.meds) }.values.map { it.value },
             accounts.doses.filter { (key, saved) -> key.first == user && saved.isAfter(since.doses) }.values.map { it.value },
             Seen(accounts.time.value, accounts.time.value),
-            hasUnreadable,
+            hasUnreadable || newer.isNotEmpty(),
+            newer.filterIsInstance<MedId>().toSet(),
         )
     }
 

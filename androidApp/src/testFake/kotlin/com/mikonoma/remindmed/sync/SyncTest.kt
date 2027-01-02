@@ -350,6 +350,7 @@ class SyncTest {
         a.save(ZINC, "12:00")
         a.sync()
         assertTrue(a.sync.needsUpdate)
+        assertEquals(setOf(IRON), a.store.newerMeds.value)
         assertEquals(listOf(IRON), a.store.unsent().map { it.med })
         b.sync()
         assertEquals(listOf("08:00"), b.times(IRON))
@@ -358,7 +359,23 @@ class SyncTest {
         syncAll()
         assertFalse(a.sync.needsUpdate)
         assertFalse(a.store.hasUnsent)
+        assertEquals(emptySet(), a.store.newerMeds.value)
         assertEquals(listOf("20:00"), b.times(IRON))
+    }
+
+    @Test
+    fun `a newer version's med rings as this phone knew it, and can still be answered`() {
+        bothHaveIron()
+        b.cloud.newer += IRON
+        b.sync()
+        assertEquals(setOf(IRON), b.store.newerMeds.value)
+        moveTo("08:00")
+        assertIs<Phase.Ringing>(b.phase)
+        b.engine.answer(setOf(dose(IRON, "08:00")), Answer.TAKEN)
+        b.sync()
+        a.sync()
+        assertEquals(DoseStatus.TAKEN, a.status(dose(IRON, "08:00")))
+        assertFalse(b.store.hasUnsent)
     }
 
     @Test

@@ -271,6 +271,7 @@ class SyncMigrationTest {
             "DROP TABLE unsent",
             "DROP TABLE membership",
             "DROP TABLE deletedMed",
+            "DROP TABLE newerMed",
             "ALTER TABLE dose DROP COLUMN waitFrom",
             "PRAGMA user_version = 2",
         )

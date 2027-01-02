@@ -15,6 +15,7 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
+import com.mikonoma.remindmed.reminder.MedId
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +35,7 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
     override suspend fun changes(user: String, since: Seen): Changes = telling {
         val doses = doses(user).changedAfter(since.doses).get(Source.SERVER).await().toDoses()
         val meds = meds(user).changedAfter(since.meds).get(Source.SERVER).await().toMeds()
-        Changes(meds.items, doses.items, Seen(meds.until, doses.until), meds.hasUnreadable || doses.hasUnreadable)
+        Changes(meds.items, doses.items, Seen(meds.until, doses.until), meds.hasUnreadable || doses.hasUnreadable, meds.newer())
     }
 
     override fun follow(user: String, since: Seen): Flow<Changes> = callbackFlow {
@@ -44,7 +45,7 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
                 pass(snapshot, error) { all -> all.toDoses().run { Changes(doses = items, hasUnreadable = hasUnreadable) } }
             },
             meds(user).changedAfter(since.meds).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable) } }
+                pass(snapshot, error) { all -> all.toMeds().run { Changes(meds = items, hasUnreadable = hasUnreadable, newerMeds = newer()) } }
             },
         )
         awaitClose { registrations.forEach { it.remove() } }
@@ -89,7 +90,11 @@ class FirestoreCloud(private val database: FirebaseFirestore) : Cloud {
 
 private fun CollectionReference.changedAfter(since: Instant?): Query = if (since == null) this else whereGreaterThan(CHANGED_AT, Date.from(since - OVERLAP))
 
-private class Read<T>(val items: List<T>, val hasUnreadable: Boolean, val until: Instant?)
+private class Read<T>(val items: List<T>, val unreadable: List<String>, val until: Instant?) {
+    val hasUnreadable get() = unreadable.isNotEmpty()
+}
+
+private fun Read<SharedMed>.newer() = unreadable.mapTo(mutableSetOf(), ::MedId)
 
 private fun DocumentSnapshot.toMed() = data.orEmpty().toSharedMed(id)
 
@@ -100,8 +105,14 @@ private fun QuerySnapshot.toMeds() = read { it.toMed() }
 private fun QuerySnapshot.toDoses() = read { it.toDose() }
 
 private fun <T : Any> QuerySnapshot.read(item: (DocumentSnapshot) -> T?): Read<T> {
-    val items = documents.mapNotNull(item)
-    return Read(items, items.size < documents.size, documents.mapNotNull { it.getDate(CHANGED_AT)?.toInstant() }.maxOrNull())
+    val read = documents.map { it.id to item(it) }
+    return Read(
+        read.mapNotNull {
+            it.second
+        },
+        read.filter { it.second == null }.map { it.first },
+        documents.mapNotNull { it.getDate(CHANGED_AT)?.toInstant() }.maxOrNull(),
+    )
 }
 
 private suspend fun <T> telling(use: suspend () -> T): T = try {

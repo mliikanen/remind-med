@@ -9,6 +9,27 @@ has them. The `fake` app has `FakeCloud` instead. App Distribution is described 
 project's owner can read it in the console, which the app says before signing in. To delete someone's data, delete both collections and the
 user in the console.
 
+## When the data's form changes
+
+Phones with the same account can have different versions of the app. Each document has a `schema`: the form that an app must know to handle
+it. An app that doesn't know it shows its own last version of that med, doesn't let the user change it, never replaces it in the account,
+and asks for an update. Answers still work. This is in every released version, so a later one can rely on it.
+
+When adding or changing something in `SharedDocuments.kt`:
+
+- **Old data, new app:** the app reads every earlier form for good, with a default for what is missing. Nothing in the account is rewritten
+  in bulk: a med gets the new form when it is next edited, and an answer never does.
+- **New data, old app:** if an old app would do something wrong by ignoring the change, or the user would lose something when an old app
+  saves the med without it, the change needs the next `schema`. Write it only in the documents that use the change, so that old apps keep
+  handling the rest. Without it, a change may only be something that can be lost.
+- The fields `schema`, `editedAt`, `changedAt` and `deleted` keep their meaning in every form.
+
+One case is left for the version that adds a `schema`: a med edited on an old phone before it could hear of the newer version. That edit
+waits on the phone until the app is updated, and may then be the later one. The updated app knows both forms, so it can merge them: the
+edit counts, with the account's values for the fields that the old app didn't know. In the phone's database those fields are empty after
+the migration, which is how to tell. If the two don't fit together, the account's med counts whole, and the user is told that the edit
+wasn't used.
+
 ## Access rules
 
 `firestore.rules` lets each user use only their own data. CI tests them, and the app's own use of Firestore with them, in Firebase's

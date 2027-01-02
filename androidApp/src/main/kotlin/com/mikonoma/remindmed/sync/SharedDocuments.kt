@@ -19,7 +19,13 @@ import java.time.LocalTime
 
 // Meds and doses as the account keeps them: documents of texts, whole numbers, lists and maps. Times are as in the phone's own databases.
 
-fun SharedMed.toDocument(): Map<String, Any?> = mapOf("editedAt" to editedAt.toEpochMilli(), "deleted" to (content == null)) +
+/**
+ * The newest form of these documents that this version knows. Each document says which one it needs, and an app that doesn't know it leaves
+ * the document alone. docs/firebase.md tells when a change needs a new one.
+ */
+private const val SCHEMA = 1L
+
+fun SharedMed.toDocument(): Map<String, Any?> = mapOf("schema" to SCHEMA, "editedAt" to editedAt.toEpochMilli(), "deleted" to (content == null)) +
     content?.run {
         mapOf(
             "name" to med.name,
@@ -36,6 +42,7 @@ fun SharedMed.toDocument(): Map<String, Any?> = mapOf("editedAt" to editedAt.toE
     }.orEmpty()
 
 fun SharedDose.toDocument(): Map<String, Any?> = mapOf(
+    "schema" to SCHEMA,
     "med" to dose.id.med.value,
     "planned" to "${dose.id.planned}",
     "answer" to dose.status.name.takeIf { dose.answeredAt != null },
@@ -47,13 +54,13 @@ fun SharedDose.toDocument(): Map<String, Any?> = mapOf(
 )
 
 /** Null if a newer version of the app has saved something that this one doesn't know. */
-fun Map<String, Any?>.toSharedMed(id: String): SharedMed? = orNull {
+fun Map<String, Any?>.toSharedMed(id: String): SharedMed? = ifKnown {
     val med = MedId(id)
     SharedMed(med, Instant.ofEpochMilli(number("editedAt")), if (this["deleted"] == true) null else toContent(med))
 }
 
 /** Null if a newer version of the app has saved something that this one doesn't know. */
-fun Map<String, Any?>.toSharedDose(): SharedDose? = orNull {
+fun Map<String, Any?>.toSharedDose(): SharedDose? = ifKnown {
     val answer = (this["answer"] as String?)?.let(DoseStatus::valueOf)
     val dose = Dose(
         DoseId(MedId(text("med")), LocalDateTime.parse(text("planned"))),
@@ -97,8 +104,10 @@ private fun Map<String, Any?>.day(name: String) = (this[name] as String?)?.let(L
 @Suppress("UNCHECKED_CAST")
 private fun Map<String, Any?>.map(name: String) = this[name] as Map<String, Any?>
 
+private fun <T> Map<String, Any?>.ifKnown(read: () -> T): T? = orNull { if (((this["schema"] ?: SCHEMA) as Long) > SCHEMA) null else read() }
+
 /** Whatever is missing, or of another kind, makes the whole unreadable. */
-private fun <T> orNull(read: () -> T): T? = try {
+private fun <T> orNull(read: () -> T?): T? = try {
     read()
 } catch (_: ClassCastException) {
     null

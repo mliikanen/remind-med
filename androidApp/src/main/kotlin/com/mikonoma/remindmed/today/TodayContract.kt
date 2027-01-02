@@ -24,6 +24,8 @@ data class TodayState(
 ) : ViewState {
     /** Shown only if there are no meds. */
     val isSignInOffered get() = account is AccountState.SignedOut
+
+    val needsUpdate get() = (account as? AccountState.SignedIn)?.needsUpdate == true
 }
 
 data class Day(

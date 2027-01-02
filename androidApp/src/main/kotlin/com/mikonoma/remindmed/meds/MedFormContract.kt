@@ -40,6 +40,8 @@ data class MedFormState(
     @Transient val service: EngineItem? = null,
     @Transient val connecting: Connecting.Progress = Connecting.Progress.None,
     @Transient val today: LocalDate? = null,
+    /** It can't be saved, as the account has a newer version of it than this app can read. */
+    @Transient val needsUpdate: Boolean = false,
     /** When each time would ring, by its ID. Null while the days or times don't make sense yet. */
     @Transient val proposals: Map<String, Proposal>? = null,
 ) : ViewState {

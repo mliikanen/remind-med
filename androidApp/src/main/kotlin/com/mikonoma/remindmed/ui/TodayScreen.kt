@@ -87,6 +87,7 @@ internal fun TodayContent(state: TodayState, onIntent: (TodayIntent) -> Unit, na
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.problems.forEach { ProblemCard(it, onFix = { onIntent(TodayIntent.Fix(it)) }) }
+            if (state.needsUpdate) UpdateCard()
             if (reminder.doses.isNotEmpty()) {
                 Text(stringResource(R.string.reminder_due), style = MaterialTheme.typography.headlineMedium)
                 ReminderStatus(reminder)
@@ -174,6 +175,11 @@ private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
             TextButton(onFix, Modifier.align(Alignment.End), colors = buttonColors) { Text(stringResource(R.string.fix)) }
         }
     }
+}
+
+@Composable
+private fun UpdateCard() = Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
+    Text(stringResource(R.string.needs_update), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
 }
 
 /** Why notifications are needed, shown before Android asks for them. */

@@ -44,6 +44,18 @@ class SharedDocumentsTest {
     }
 
     @Test
+    fun `what needs a newer form is left alone, even if it looks the same`() {
+        for (isKnown in listOf(true, false)) {
+            val schema = "schema" to if (isKnown) 1L else 2L
+            assertEquals(isKnown, (med + schema).toSharedMed("iron") != null)
+            assertEquals(isKnown, (med + schema + ("deleted" to true)).toSharedMed("iron") != null)
+            assertEquals(isKnown, (dose + schema).toSharedDose() != null)
+        }
+        assertEquals(1L, assertNotNull(med.toSharedMed("iron")).toDocument()["schema"])
+        assertEquals(1L, assertNotNull(dose.toSharedDose()).toDocument()["schema"])
+    }
+
+    @Test
     fun `a deleted med needs nothing else`() {
         assertEquals(SharedMed(MedId("iron"), Instant.ofEpochMilli(5), null), mapOf("editedAt" to 5L, "deleted" to true).toSharedMed("iron"))
     }

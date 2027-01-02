@@ -55,11 +55,23 @@ The system SHALL send each change as soon as there is a connection, also if the 
 - **THEN** the answer reaches the account without the app being opened
 
 ### Requirement: Newer data is never replaced
-The system SHALL NOT replace anything in the account that only a newer version of the app can read. A change to it SHALL wait on the phone until the app is updated, while other changes are sent, and the system SHALL ask to update the app.
+The system SHALL NOT replace anything in the account that needs a newer version of the app. On a phone with an older version, such a med SHALL go on ringing as that phone last knew it, and its doses can be answered, but the user SHALL NOT be able to edit, pause or delete it. Today and the settings SHALL ask to update the app.
 
-#### Scenario: Edit on an older version
-- **WHEN** the account has a med that a newer version has saved, and the user edits that med on a phone with an older version
-- **THEN** the account's med stays as it is, the edit counts on that phone, and the system asks to update the app
+#### Scenario: Med from a newer version
+- **WHEN** a med has been changed on another phone in a way that needs a newer version of the app
+- **THEN** this phone says that it can't be changed here before an update, and other meds can be changed as usual
+
+#### Scenario: Reminder of such a med
+- **WHEN** a dose of that med comes due on this phone
+- **THEN** it rings as this phone last knew it, and an answer counts on all phones
+
+#### Scenario: Edited before hearing of it
+- **WHEN** the user edited the med on this phone before it heard of the newer version
+- **THEN** the account's med stays as it is, and the edit waits on the phone until the app is updated
+
+#### Scenario: Updated
+- **WHEN** the app is updated
+- **THEN** the med is read from the account and can be changed again
 
 ### Requirement: Phones check for changes by themselves
 A signed-in phone SHALL get changes while its app is open or it is ringing, and otherwise about once an hour when Android allows it and there is a connection.

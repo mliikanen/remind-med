@@ -26,6 +26,8 @@ data class Changes(
     val until: Seen = Seen(),
     /** Whether there is more that only a newer version of the app can read. */
     val hasUnreadable: Boolean = false,
+    /** The meds among that. */
+    val newerMeds: Set<MedId> = emptySet(),
 )
 
 class CloudException(val problem: Problem, cause: Throwable? = null) : Exception(cause) {

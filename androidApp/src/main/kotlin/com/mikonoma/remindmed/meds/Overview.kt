@@ -24,7 +24,8 @@ data class DoseItem(val id: DoseId, val name: String, val amount: String, val st
 /** Doses that ring together at [rings]. */
 data class DoseGroup(val rings: LocalDateTime, val doses: List<DoseItem>)
 
-data class MedItem(val med: Med, val schedule: Schedule, val next: LocalDateTime?)
+/** With [needsUpdate] the account has a newer version of it, which this version of the app can't read. So it can't be changed here. */
+data class MedItem(val med: Med, val schedule: Schedule, val next: LocalDateTime?, val needsUpdate: Boolean = false)
 
 /** When a time in the form would ring, and together with which meds. */
 data class Proposal(val rings: LocalDateTime, val with: List<String>)
@@ -37,6 +38,7 @@ class Overview(
     private val groupWindow: Duration,
     private val now: Instant,
     private val zone: ZoneId,
+    newerMeds: Set<MedId> = emptySet(),
 ) {
     private val medsById = meds.associateBy { it.id }
     private val plan = Plan(state.schedules, groupWindow, zone, state.doses)
@@ -65,7 +67,7 @@ class Overview(
     val next: LocalDateTime? = nextOf(null)
 
     val meds: List<MedItem> = meds.mapNotNull { med ->
-        state.schedules.find { it.med == med.id }?.let { MedItem(med, it, nextOf(med.id)) }
+        state.schedules.find { it.med == med.id }?.let { MedItem(med, it, nextOf(med.id), med.id in newerMeds) }
     }
 
     /** For each time of [draft], by its ID, when it would ring next if it was saved now. */

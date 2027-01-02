@@ -72,7 +72,7 @@ class ScanScreenTest : ScreenTest() {
         type("Name", "Own name")
         AppAtNoon.onLabel = sticker("1 tabletti")
         tap("Scan label")
-        waitForPhone("the camera") { true }
+        waitForCamera()
         app.recreate()
         photograph(app, "sticker")
         see("Own name")

@@ -33,6 +33,11 @@ private fun dose(name: String, state: DoseState) = DoseItem(DoseId(MedId(name), 
 fun TodayNothingDue() = Today(TodayState(quiet, day, account = AccountState.SignedIn("anna@example.com")))
 
 @ScreenshotTest
+@LightAndDark
+@Composable
+fun TodayNeedsUpdate() = Today(TodayState(quiet, day, account = AccountState.SignedIn("anna@example.com", needsUpdate = true)))
+
+@ScreenshotTest
 @LongLightAndDark
 @Composable
 fun TodayDueWithProblems() = Today(TodayState(ringing, day.copy(groups = day.groups.take(1)), Problem.entries))

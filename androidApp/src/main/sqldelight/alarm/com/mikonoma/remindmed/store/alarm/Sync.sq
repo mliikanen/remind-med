@@ -25,6 +25,11 @@ CREATE TABLE deletedMed (
     at INTEGER NOT NULL
 );
 
+-- What a newer version of the app has saved in the account, so that this one can only leave it as it is.
+CREATE TABLE newerMed (
+    med TEXT NOT NULL PRIMARY KEY
+);
+
 -- Lists nothing while nobody is signed in.
 list:
 INSERT INTO unsent(med, planned, at) SELECT :med, :planned, :at FROM membership;
@@ -60,6 +65,19 @@ SELECT at FROM deletedMed WHERE med = ?;
 
 forgetDeleted:
 DELETE FROM deletedMed;
+
+selectNewer:
+SELECT med FROM newerMed;
+
+-- Remembers nothing while nobody is signed in.
+rememberNewer:
+INSERT OR REPLACE INTO newerMed(med) SELECT :med FROM membership;
+
+forgetNewer:
+DELETE FROM newerMed WHERE med = ?;
+
+forgetAllNewer:
+DELETE FROM newerMed;
 
 selectMembership:
 SELECT * FROM membership;

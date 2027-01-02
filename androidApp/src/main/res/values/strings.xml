@@ -254,6 +254,7 @@
     <string name="changes_waiting">Changes on this phone are waiting to be sent.</string>
     <string name="sign_in_again_text">The account doesn\'t accept this phone any more, so changes aren\'t shared. Reminders go on as before.</string>
     <string name="needs_update">Something in your account can only be read by a newer version of the app. Update the app on this phone.</string>
+    <string name="med_needs_update">Changed with a newer version of the app. Until you update the app on this phone, it rings as before and can\'t be changed here.</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out?</string>

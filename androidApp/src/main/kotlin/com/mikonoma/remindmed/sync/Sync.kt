@@ -74,6 +74,7 @@ class Sync(
     private suspend fun takeIn(user: String, changes: Changes) = storing.withLock {
         // The user may have signed out meanwhile.
         val member = member()?.takeIf { it.user == user } ?: return@withLock
+        store.changeNewer(added = changes.newerMeds, removed = changes.meds.mapTo(mutableSetOf()) { it.id })
         changes.meds.filter { it.content == null }.forEach { store.rememberDeleted(it.id, it.editedAt) }
         edit { takeIn(changes.copy(meds = changes.meds.filterNot(::isDeletedLater)), member.since) }
         // What can't be read is asked for again each time, until the app is updated.
@@ -124,7 +125,10 @@ class Sync(
             val isSent = (med == null || cloud.send(user, med)) && (dose == null || cloud.send(user, dose))
             isAllSent = isAllSent && isSent
             // A med that is being edited right now is listed again by the edit.
-            if (!isSent) continue
+            if (!isSent) {
+                if (med != null) storing.withLock { store.changeNewer(added = setOf(med.id)) }
+                continue
+            }
             if (med != null || unsent.planned != null) store.remove(unsent)
         }
     }
