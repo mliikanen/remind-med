@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The history is also a list of days
-The user SHALL be able to switch the history between the calendar and a list of days, which SHALL show the same month. The history SHALL open on the calendar. The list SHALL have the days of the month with the latest first, from today or the month's last day back to the month's first day, but none from before the first recorded dose. Coming days SHALL NOT be in it.
+The user SHALL be able to switch the history between the calendar and a list of days, which SHALL show the same month: switching SHALL keep the month, in both directions. The history SHALL open on the calendar. The list SHALL have the days of the month with the latest first, from today or the month's last day back to the month's first day, but none from before the first recorded dose. Coming days SHALL NOT be in it.
 
 #### Scenario: Switched in the present month
 - **WHEN** the user switches to the list on January 11
@@ -12,6 +12,14 @@ The user SHALL be able to switch the history between the calendar and a list of 
 #### Scenario: Earlier month
 - **WHEN** the calendar shows December and the user switches to the list
 - **THEN** it shows December from the 31st down, and the month before and after can be reached as on the calendar
+
+#### Scenario: Back to the calendar
+- **WHEN** the user goes from December to November in the list and switches to the calendar
+- **THEN** the calendar shows November
+
+#### Scenario: Chosen day
+- **WHEN** January 5 is chosen on the calendar, and the user switches to the list and back
+- **THEN** January 5 is still chosen
 
 #### Scenario: First dose in the middle of a month
 - **WHEN** the first recorded dose was on November 20 and the list shows November
