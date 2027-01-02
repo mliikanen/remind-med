@@ -115,6 +115,18 @@ class RingingScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `the power button keeps a longer snooze of the volume keys`() {
+        val ringing = ringFor("-1: Iron")
+        repeat(2) { ringing.press(KeyEvent.KEYCODE_VOLUME_DOWN) }
+        seeAlarmAt("12:20")
+        phone.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        ringing.awaitClosed()
+        openApp()
+        see("Snoozed 20 minutes")
+        seeAlarmAt("12:20")
+    }
+
+    @Test
     fun `the notification snoozes`() {
         ringFor("-1: Iron")
         val button = notification().actions.single()

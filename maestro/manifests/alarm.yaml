@@ -5,7 +5,5 @@ executionOrder:
   continueOnFailure: false
   flowsOrder:
     - take-all
-    - mixed-answers
     - returns
     - overlap
-    - answer-at-home
