@@ -2,9 +2,10 @@
 # Phone settings that only adb can change, and what the app does about them.
 cd "$(dirname "$0")"; source ../device.sh
 VOLUME="$(adb shell cmd media_session volume --stream 4 --get | grep -oP 'volume is \K[0-9]+')"
-trap 'adb shell appops set $APP USE_FULL_SCREEN_INTENT default; adb shell cmd audio set-volume 4 $VOLUME >/dev/null' EXIT
+# Also after a failure: a PIN left behind would fail every later test.
+trap 'adb shell locksettings clear --old 1234 >/dev/null 2>&1; adb shell locksettings set-disabled true >/dev/null; adb shell appops set $APP USE_FULL_SCREEN_INTENT default; adb shell cmd audio set-volume 4 $VOLUME >/dev/null' EXIT
 
-FULL_SCREEN="Full-screen alarms are not allowed, so reminders can't show over the lock screen."
+FULL_SCREEN="Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons don't snooze until you tap the notification."
 LOW="The alarm volume is at its lowest, so you may not hear reminders."
 
 start
@@ -32,4 +33,24 @@ within 5 shows "Taken" || fail "can't be answered in the app"
 tap "Taken"
 within 5 silent || fail "still ringing after the answer"
 ok "a reminder sounds and can be answered without the permissions"
+
+# Locked, without full-screen alarms: only the notification shows. The keys snooze once it has opened the ringing screen.
+start "--ei snoozeSeconds 60 --es reminders '7: Iron'"
+adb shell appops set $APP USE_FULL_SCREEN_INTENT deny
+adb shell locksettings set-disabled false >/dev/null
+adb shell locksettings set-pin 1234 >/dev/null
+adb shell input keyevent SLEEP
+locked() { adb shell dumpsys window | grep -q 'isKeyguardShowing=true'; }
+within 25 sounding || fail "silent on a locked phone"
+adb shell input keyevent WAKEUP
+within 10 shows "Time for your meds" || fail "the notification isn't on the lock screen"
+! shows "Take all" && ! shows "Taken" || fail "the ringing screen opened by itself"
+adb shell input keyevent VOLUME_DOWN; adb shell input keyevent VOLUME_UP; sleep 1
+sounding || fail "a volume key snoozed without the ringing screen"
+tap "Time for your meds"
+within 10 shows "Taken" || fail "the notification doesn't open the ringing screen"
+locked || fail "the phone was unlocked"
+adb shell input keyevent VOLUME_DOWN
+within 5 silent || fail "a volume key doesn't snooze on the ringing screen"
+ok "without full-screen alarms the notification opens the ringing screen on a locked phone"
 adb shell pm clear $APP >/dev/null

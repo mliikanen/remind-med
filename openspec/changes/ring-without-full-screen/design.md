@@ -40,7 +40,11 @@ On the lock screen it would be hidden until the notification is expanded, so it 
 
 > Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons don't snooze until you tap the notification.
 
-No screen's contract changes: Today's state has the same `Problem`, with another text, and there are no new intents, side effects or repositories.
+Each `Problem` says whether it can make the user miss a reminder. If so, its card is in the theme's error color, otherwise in the secondary one. "Fix" takes the color of the card's text, as the theme's button color can't be read on every card. The enum's order puts the serious ones first. The text says it too, as not everyone sees the difference in color.
+
+Today's contract stays: its state has the same list of `Problem`, and there are no new intents, side effects or repositories.
+
+*Alternatives:* the tertiary color, which the med form uses for what is worth a look. In the dark theme it is brighter than the error color, so the milder warning would stand out more. Or the error color only for notifications. But with the alarm volume at its lowest a reminder can go unheard, which is no better than unseen.
 
 ## Risks / Trade-offs
 

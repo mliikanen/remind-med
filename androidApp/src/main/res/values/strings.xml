@@ -129,7 +129,7 @@
     <string name="continue_button">Continue</string>
     <string name="fix">Fix</string>
     <string name="problem_notifications">Notifications are off, so you may not see reminders.</string>
-    <string name="problem_full_screen">Full-screen alarms are not allowed, so reminders can\'t show over the lock screen.</string>
+    <string name="problem_full_screen">Full-screen alarms are not allowed. Reminders still ring, but the screen stays dark, and the volume and power buttons don\'t snooze until you tap the notification.</string>
     <string name="problem_volume">The alarm volume is at its lowest, so you may not hear reminders.</string>
 
     <string name="note">Note</string>
